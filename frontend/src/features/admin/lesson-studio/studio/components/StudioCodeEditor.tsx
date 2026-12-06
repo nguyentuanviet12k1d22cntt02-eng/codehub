@@ -1,4 +1,6 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import { SUPPORTED_LANGUAGES } from '../utils';
+import { toLightPalette } from '../codePalette';
 
 interface StudioCodeEditorProps {
     code: string;
@@ -6,9 +8,14 @@ interface StudioCodeEditorProps {
     onChangeCode: (newCode: string) => void;
     onChangeLanguage: (newLang: string) => void;
     isDarkTheme?: boolean;
+    showLineNumbers?: boolean;
+    allowCopy?: boolean;
+    theme?: 'Dark' | 'Light';
+    fontSize?: string;
+    /** Change block settings from the ⋮ menu; without it the menu only offers full screen */
+    onChangeSettings?: (fields: { showLineNumbers?: boolean; allowCopy?: boolean; theme?: 'Dark' | 'Light' }) => void;
 }
 
-const SUPPORTED_LANGUAGES = ['Python', 'SQL', 'JavaScript', 'TypeScript', 'HTML', 'CSS', 'JSON', 'Bash', 'C++', 'Java'];
 
 const escapeHtml = (str: string): string => {
     return str
@@ -130,8 +137,29 @@ export const StudioCodeEditor: React.FC<StudioCodeEditorProps> = ({
     code,
     language = 'Python',
     onChangeCode,
-    onChangeLanguage
+    onChangeLanguage,
+    showLineNumbers = true,
+    allowCopy = true,
+    theme = 'Dark',
+    fontSize,
+    onChangeSettings
 }) => {
+    const [isExpanded, setIsExpanded] = useState(false);
+    const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+    // Esc leaves full screen
+    useEffect(() => {
+        if (!isExpanded) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') setIsExpanded(false);
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [isExpanded]);
+    const isLight = theme === 'Light';
+    const sizePx = Math.min(32, Math.max(10, parseInt(fontSize || '', 10) || 13));
+    const textStyle: React.CSSProperties = { fontSize: `${sizePx}px`, lineHeight: `${Math.round(sizePx * 1.7)}px` };
+    const languageOptions = SUPPORTED_LANGUAGES.includes(language) ? SUPPORTED_LANGUAGES : [...SUPPORTED_LANGUAGES, language];
     const [copied, setCopied] = useState(false);
     const [isLangMenuOpen, setIsLangMenuOpen] = useState(false);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -172,9 +200,19 @@ export const StudioCodeEditor: React.FC<StudioCodeEditorProps> = ({
     };
 
     return (
-        <div className="w-full rounded-[6px] bg-[#12131a] border border-[#222430] shadow-md overflow-hidden text-slate-200 text-xs font-mono select-text transition-all">
-            {/* Minimalist Dark Top Bar */}
-            <div className="flex items-center justify-between px-3.5 py-2 bg-[#171822] border-b border-[#222430] select-none">
+        <>
+        {isExpanded && (
+            <div className="fixed inset-0 z-[100000] bg-black/50" onClick={() => setIsExpanded(false)} />
+        )}
+        <div className={`rounded-[6px] border shadow-md overflow-hidden text-xs font-mono select-text transition-all ${
+            isExpanded ? 'fixed inset-8 z-[100001] flex flex-col shadow-2xl' : 'w-full'
+        } ${
+            isLight ? 'bg-slate-50 border-slate-300 text-slate-800' : 'bg-[#12131a] border-[#222430] text-slate-200'
+        }`}>
+            {/* Minimalist Top Bar */}
+            <div className={`flex items-center justify-between px-3.5 py-2 border-b select-none ${
+                isLight ? 'bg-slate-100 border-slate-300' : 'bg-[#171822] border-[#222430]'
+            }`}>
                 {/* Left: Clean Language Identifier */}
                 <div className="relative">
                     <button
@@ -183,7 +221,9 @@ export const StudioCodeEditor: React.FC<StudioCodeEditorProps> = ({
                             e.stopPropagation();
                             setIsLangMenuOpen(!isLangMenuOpen);
                         }}
-                        className="flex items-center gap-1.5 text-slate-300 hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors"
+                        className={`flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider transition-colors ${
+                            isLight ? 'text-slate-600 hover:text-slate-900' : 'text-slate-300 hover:text-white'
+                        }`}
                         title="Bấm để đổi ngôn ngữ"
                     >
                         <span>{language || 'Python'}</span>
@@ -195,7 +235,7 @@ export const StudioCodeEditor: React.FC<StudioCodeEditorProps> = ({
                     {/* Language Dropdown Menu */}
                     {isLangMenuOpen && (
                         <div className="absolute top-7 left-0 mt-1 w-36 bg-[#1a1c26] border border-slate-700 rounded-md shadow-2xl py-1 z-50 animate-in fade-in zoom-in-95 duration-100 max-h-56 overflow-y-auto">
-                            {SUPPORTED_LANGUAGES.map((lang) => (
+                            {languageOptions.map((lang) => (
                                 <button
                                     key={lang}
                                     type="button"
@@ -222,11 +262,11 @@ export const StudioCodeEditor: React.FC<StudioCodeEditorProps> = ({
 
                 {/* Right: Minimalist Action Icons */}
                 <div className="flex items-center gap-2.5 text-slate-400">
-                    {/* Copy Button */}
-                    <button
+                    {/* Copy Button (hidden when the block disallows copying) */}
+                    {allowCopy && <button
                         type="button"
                         onClick={handleCopy}
-                        className="hover:text-white transition-colors"
+                        className={`transition-colors ${isLight ? 'hover:text-slate-900' : 'hover:text-white'}`}
                         title={copied ? 'Đã sao chép!' : 'Sao chép mã'}
                     >
                         {copied ? (
@@ -237,50 +277,81 @@ export const StudioCodeEditor: React.FC<StudioCodeEditorProps> = ({
                                 <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
                             </svg>
                         )}
-                    </button>
+                    </button>}
 
-                    {/* Expand icon */}
+                    {/* Full screen */}
                     <button
                         type="button"
-                        className="hover:text-white transition-colors"
-                        title="Toàn màn hình"
+                        onClick={(e) => { e.stopPropagation(); setIsExpanded(!isExpanded); setIsMenuOpen(false); }}
+                        className={`transition-colors ${isLight ? 'hover:text-slate-900' : 'hover:text-white'}`}
+                        title={isExpanded ? 'Thu nhỏ (Esc)' : 'Toàn màn hình'}
                     >
                         <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
                             <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
                         </svg>
                     </button>
 
-                    {/* More icon */}
-                    <button
-                        type="button"
-                        className="hover:text-white transition-colors"
-                        title="Tùy chọn"
-                    >
-                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                            <circle cx="12" cy="5" r="1" fill="currentColor" />
-                            <circle cx="12" cy="12" r="1" fill="currentColor" />
-                            <circle cx="12" cy="19" r="1" fill="currentColor" />
-                        </svg>
-                    </button>
+                    {/* Options menu */}
+                    <div className="relative">
+                        <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); setIsMenuOpen(!isMenuOpen); setIsLangMenuOpen(false); }}
+                            className={`transition-colors ${isLight ? 'hover:text-slate-900' : 'hover:text-white'}`}
+                            title="Tùy chọn"
+                            aria-haspopup="menu"
+                            aria-expanded={isMenuOpen}
+                        >
+                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                <circle cx="12" cy="5" r="1" fill="currentColor" />
+                                <circle cx="12" cy="12" r="1" fill="currentColor" />
+                                <circle cx="12" cy="19" r="1" fill="currentColor" />
+                            </svg>
+                        </button>
+                        {isMenuOpen && (
+                            <div role="menu" className="absolute right-0 top-6 w-48 bg-[#1a1c26] border border-slate-700 rounded-md shadow-2xl py-1 z-50 font-sans normal-case">
+                                {[
+                                    ...(onChangeSettings ? [
+                                        { label: showLineNumbers ? 'Ẩn số dòng' : 'Hiện số dòng', run: () => onChangeSettings({ showLineNumbers: !showLineNumbers }) },
+                                        { label: allowCopy ? 'Không cho học viên sao chép' : 'Cho học viên sao chép', run: () => onChangeSettings({ allowCopy: !allowCopy }) },
+                                        { label: isLight ? 'Giao diện tối' : 'Giao diện sáng', run: () => onChangeSettings({ theme: isLight ? 'Dark' : 'Light' }) }
+                                    ] : []),
+                                    { label: isExpanded ? 'Thu nhỏ' : 'Toàn màn hình', run: () => setIsExpanded(!isExpanded) }
+                                ].map(item => (
+                                    <button
+                                        key={item.label}
+                                        type="button"
+                                        role="menuitem"
+                                        onClick={(e) => { e.stopPropagation(); item.run(); setIsMenuOpen(false); }}
+                                        className="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-700/50 transition-colors"
+                                    >
+                                        {item.label}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
                 </div>
             </div>
 
             {/* Code Body with Real Line Numbers & Real-Time Syntax Highlighting */}
-            <div className="flex items-stretch bg-[#12131a] pb-3 pt-2">
+            <div className={`flex items-stretch pb-3 pt-2 ${isExpanded ? 'flex-1 overflow-auto' : ''} ${isLight ? 'bg-slate-50' : 'bg-[#12131a]'} ${showLineNumbers ? '' : 'pl-1'}`}>
                 {/* Left Gutter: Line Numbers */}
-                <div className="w-8 pl-3.5 select-none text-slate-600 text-[13px] font-mono leading-[22px] flex-shrink-0 text-left">
-                    {Array.from({ length: lineCount }).map((_, idx) => (
-                        <div key={idx}>{idx + 1}</div>
-                    ))}
-                </div>
+                {showLineNumbers && (
+                    <div style={textStyle} className={`min-w-8 pl-3.5 select-none font-mono flex-shrink-0 text-left ${isLight ? 'text-slate-400' : 'text-slate-600'}`}>
+                        {Array.from({ length: lineCount }).map((_, idx) => (
+                            <div key={idx}>{idx + 1}</div>
+                        ))}
+                    </div>
+                )}
 
                 {/* Right: Code Area with Layered Syntax Highlighting */}
                 <div className="flex-1 pl-3 pr-4 relative min-h-[1.5rem]">
                     {/* Layer 1: Highlighted Code Pre */}
                     <pre
                         ref={preRef}
-                        dangerouslySetInnerHTML={{ __html: tokenizeAndHighlight(code, language) }}
-                        className="w-full m-0 p-0 font-mono text-[13px] leading-[22px] whitespace-pre pointer-events-none overflow-hidden select-none"
+                        dangerouslySetInnerHTML={{ __html: isLight ? toLightPalette(tokenizeAndHighlight(code, language)) : tokenizeAndHighlight(code, language) }}
+                        style={textStyle}
+                        className="w-full m-0 p-0 font-mono whitespace-pre pointer-events-none overflow-hidden select-none"
                     />
 
                     {/* Layer 2: Transparent Textarea for Typing */}
@@ -292,14 +363,16 @@ export const StudioCodeEditor: React.FC<StudioCodeEditorProps> = ({
                         onKeyDown={handleKeyDown}
                         onScroll={handleScroll}
                         spellCheck={false}
+                        style={textStyle}
                         autoCapitalize="off"
                         autoComplete="off"
                         autoCorrect="off"
-                        className="absolute inset-0 pl-3 pr-4 m-0 bg-transparent text-transparent caret-white font-mono text-[13px] leading-[22px] border-none outline-none focus:outline-none focus:ring-0 resize-none whitespace-pre overflow-hidden selection:bg-purple-600/40"
+                        className={`absolute inset-0 pl-3 pr-4 m-0 bg-transparent text-transparent ${isLight ? 'caret-slate-900' : 'caret-white'} font-mono border-none outline-none focus:outline-none focus:ring-0 resize-none whitespace-pre overflow-hidden selection:bg-purple-600/40`}
                         placeholder=""
                     />
                 </div>
             </div>
         </div>
+        </>
     );
 };

@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { createContext, useContext, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
 import { Check, Copy, Info, Lightbulb, Quote, TriangleAlert } from 'lucide-react';
 import { stripQuizSectionFromMarkdown } from '../../../../utils/quizParser';
 import { tokenizeAndHighlight } from '../../../../features/admin/lesson-studio/studio/components/StudioCodeEditor';
+import { toLightPalette } from '../../../../features/admin/lesson-studio/studio/codePalette';
 
 interface LessonContentRendererProps {
     content: string;
@@ -45,12 +46,68 @@ const cleanAlertPrefix = (node: any): any => {
     return node;
 };
 
-// Student View Code Block with dark matte terminal theme, copy button, line numbers and syntax highlighting
+// Settings a lesson author chose for a code block in Lesson Studio. The studio writes them in a
+// `<!-- studio: {...} -->` comment right above the code fence; only values that differ from the
+// defaults (dark, line numbers, copy button, default size) are written.
+interface CodeBlockSettings {
+    theme?: 'Dark' | 'Light';
+    fontSize?: string;
+    showLineNumbers?: boolean;
+    allowCopy?: boolean;
+}
+
+const CodeBlockSettingsContext = createContext<CodeBlockSettings>({});
+
+const STUDIO_CODE_RE = /^[ \t]*<!--\s*studio:\s*(\{.*\})\s*-->[ \t]*\r?\n([ \t]*)(`{3,}|~{3,})([^\n]*)\n([\s\S]*?)\n[ \t]*\3[ \t]*$/gm;
+
+// Wrap each code fence that has studio settings in <div data-studio-code="...">, so the code block
+// component can read them; everything else is left as it is.
+const attachCodeBlockSettings = (markdown: string): string => markdown.replace(
+    STUDIO_CODE_RE,
+    (whole, json: string, indent: string, fence: string, info: string, body: string) => {
+        let meta: Record<string, unknown>;
+        try {
+            meta = JSON.parse(json);
+        } catch {
+            return whole;
+        }
+        const settings: CodeBlockSettings = {};
+        if (meta.theme === 'Light' || meta.theme === 'Dark') settings.theme = meta.theme;
+        if (typeof meta.fontSize === 'string') settings.fontSize = meta.fontSize;
+        if (typeof meta.showLineNumbers === 'boolean') settings.showLineNumbers = meta.showLineNumbers;
+        if (typeof meta.allowCopy === 'boolean') settings.allowCopy = meta.allowCopy;
+        if (Object.keys(settings).length === 0 || indent) return whole;
+        const encoded = encodeURIComponent(JSON.stringify(settings));
+        return `<div data-studio-code="${encoded}">\n\n${fence}${info}\n${body}\n${fence}\n\n</div>`;
+    }
+);
+
+const readCodeBlockSettings = (encoded: unknown): CodeBlockSettings | null => {
+    if (typeof encoded !== 'string' || !encoded) return null;
+    try {
+        const parsed = JSON.parse(decodeURIComponent(encoded));
+        return parsed && typeof parsed === 'object' ? parsed as CodeBlockSettings : null;
+    } catch {
+        return null;
+    }
+};
+
+// Student View Code Block: dark or light theme, copy button, line numbers and syntax highlighting,
+// as the lesson author set them in Lesson Studio
 const StudentCodeBlockView: React.FC<{ code: string; language: string }> = ({ code, language }) => {
+    const settings = useContext(CodeBlockSettingsContext);
+    const isLight = settings.theme === 'Light';
+    const showLineNumbers = settings.showLineNumbers !== false;
+    const allowCopy = settings.allowCopy !== false;
+    const sizePx = settings.fontSize ? Math.min(32, Math.max(10, parseInt(settings.fontSize, 10) || 14)) : null;
+    const textStyle: React.CSSProperties | undefined = sizePx
+        ? { fontSize: `${sizePx}px`, lineHeight: `${Math.round(sizePx * 1.7)}px` }
+        : undefined;
     const [copied, setCopied] = useState(false);
     const visibleCode = (code || '').trimEnd();
     const lines = visibleCode.split('\n');
     const lineCount = Math.max(1, lines.length);
+    const highlighted = tokenizeAndHighlight(visibleCode, language);
 
     const handleCopy = () => {
         navigator.clipboard.writeText(visibleCode);
@@ -59,43 +116,59 @@ const StudentCodeBlockView: React.FC<{ code: string; language: string }> = ({ co
     };
 
     return (
-        <div className="not-prose my-4 rounded-2xl bg-[#0B1020] border border-slate-700/70 shadow-[0_18px_45px_-24px_rgba(15,23,42,0.9)] overflow-hidden text-slate-200 text-xs font-mono select-text transition-all">
-            <div className="flex items-center justify-between px-4 sm:px-5 py-3 bg-[#11182A] border-b border-slate-700/70 select-none">
-                <span className="text-slate-300 text-[11px] font-bold uppercase tracking-[0.16em] font-mono">
+        <div className={`not-prose my-4 rounded-2xl border overflow-hidden text-xs font-mono select-text transition-all ${
+            isLight
+                ? 'bg-slate-50 border-slate-300 text-slate-800 shadow-sm'
+                : 'bg-[#0B1020] border-slate-700/70 text-slate-200 shadow-[0_18px_45px_-24px_rgba(15,23,42,0.9)]'
+        }`}>
+            <div className={`flex items-center justify-between px-4 sm:px-5 py-3 border-b select-none min-h-[3.25rem] ${
+                isLight ? 'bg-slate-100 border-slate-300' : 'bg-[#11182A] border-slate-700/70'
+            }`}>
+                <span className={`text-[11px] font-bold uppercase tracking-[0.16em] font-mono ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>
                     {language || 'Python'}
                 </span>
+                {allowCopy && (
                 <button
                     type="button"
                     onClick={handleCopy}
                     aria-label={copied ? 'Đã sao chép mã' : 'Sao chép mã'}
-                    className="inline-flex min-h-9 items-center gap-2 rounded-lg px-3 text-[11px] font-semibold text-slate-400 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 transition-colors"
+                    className={`inline-flex min-h-9 items-center gap-2 rounded-lg px-3 text-[11px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 transition-colors ${
+                        isLight ? 'text-slate-500 hover:bg-slate-200 hover:text-slate-900' : 'text-slate-400 hover:bg-white/10 hover:text-white'
+                    }`}
                 >
-                    {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copied ? <Check className={`w-3.5 h-3.5 ${isLight ? 'text-emerald-600' : 'text-emerald-400'}`} /> : <Copy className="w-3.5 h-3.5" />}
                     <span>{copied ? 'Đã sao chép' : 'Sao chép'}</span>
                 </button>
+                )}
             </div>
 
             {/* Code Body with Real Line Numbers & Real-Time Syntax Highlighting */}
-            <div className="flex items-stretch bg-[#0B1020] py-4">
+            <div className={`flex items-stretch py-4 ${isLight ? 'bg-slate-50' : 'bg-[#0B1020]'}`}>
                 {/* Left Gutter: Line Numbers */}
-                <div className="w-11 pl-4 select-none text-slate-600 text-[13px] font-mono leading-6 flex-shrink-0 text-left">
-                    {Array.from({ length: lineCount }).map((_, idx) => (
-                        <div key={idx}>{idx + 1}</div>
-                    ))}
-                </div>
+                {showLineNumbers && (
+                    <div
+                        style={textStyle}
+                        className={`min-w-11 pl-4 select-none text-[13px] font-mono leading-6 flex-shrink-0 text-left ${isLight ? 'text-slate-400' : 'text-slate-600'}`}
+                    >
+                        {Array.from({ length: lineCount }).map((_, idx) => (
+                            <div key={idx}>{idx + 1}</div>
+                        ))}
+                    </div>
+                )}
 
                 {/* Right: Code Area with Syntax Highlighting */}
-                <div className="flex-1 pl-3 pr-5 overflow-x-auto">
+                <div className={`flex-1 pr-5 overflow-x-auto ${showLineNumbers ? 'pl-3' : 'pl-5'}`}>
                     <pre
-                        dangerouslySetInnerHTML={{ __html: tokenizeAndHighlight(visibleCode, language) }}
+                        dangerouslySetInnerHTML={{ __html: isLight ? toLightPalette(highlighted) : highlighted }}
                         style={{
+                            ...textStyle,
                             padding: '0 !important',
                             margin: '0 !important',
                             background: 'transparent !important',
                             border: 'none !important',
                             boxShadow: 'none !important'
                         }}
-                        className="w-full !p-0 !m-0 !bg-transparent !border-0 !shadow-none font-mono text-[13px] sm:text-sm leading-6 text-slate-100 whitespace-pre overflow-x-auto select-text"
+                        className={`w-full !p-0 !m-0 !bg-transparent !border-0 !shadow-none font-mono text-[13px] sm:text-sm leading-6 whitespace-pre overflow-x-auto select-text ${isLight ? 'text-slate-900' : 'text-slate-100'}`}
                     />
                 </div>
             </div>
@@ -129,7 +202,7 @@ const sanitizeMathAndFormatting = (markdown: string): string => {
 };
 
 export const LessonContentRenderer: React.FC<LessonContentRendererProps> = ({ content }) => {
-    const cleanedContent = sanitizeMathAndFormatting(stripQuizSectionFromMarkdown(stripFrontmatter(content || '')));
+    const cleanedContent = attachCodeBlockSettings(sanitizeMathAndFormatting(stripQuizSectionFromMarkdown(stripFrontmatter(content || ''))));
 
     return (
         <div className="select-text prose prose-slate dark:prose-invert max-w-none text-[16px] leading-7">
@@ -193,6 +266,18 @@ export const LessonContentRenderer: React.FC<LessonContentRendererProps> = ({ co
                         );
                     },
                     pre: ({ children }) => <>{children}</>,
+                    // A code block with Lesson Studio settings (see attachCodeBlockSettings)
+                    div: (props) => {
+                        const { node, ...rest } = props;
+                        void node;
+                        const settings = readCodeBlockSettings((rest as Record<string, unknown>)['data-studio-code']);
+                        if (!settings) return <div {...rest} />;
+                        return (
+                            <CodeBlockSettingsContext.Provider value={settings}>
+                                {rest.children}
+                            </CodeBlockSettingsContext.Provider>
+                        );
+                    },
                     code: ({ className, children, ...props }) => {
                         const contentStr = String(children || '');
                         const hasNewline = contentStr.includes('\n');

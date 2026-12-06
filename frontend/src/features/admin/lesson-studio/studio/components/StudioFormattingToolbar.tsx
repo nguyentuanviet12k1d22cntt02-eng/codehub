@@ -1,28 +1,105 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { BlockType } from '../types';
+
+type TextLevel = 'H1' | 'H2' | 'H3' | 'P';
 
 interface StudioFormattingToolbarProps {
     isDarkTheme: boolean;
-    activeHeadingLevel?: 'H1' | 'H2' | 'H3' | 'P';
-    onChangeHeadingLevel?: (level: 'H1' | 'H2' | 'H3') => void;
+    /** What the selected block is: a heading level, 'P' for a paragraph, or null for any other block */
+    activeHeadingLevel?: TextLevel | null;
+    onChangeHeadingLevel?: (level: TextLevel) => void;
     onApplyFormat: (command: string, value?: string) => void;
     onInsertBlock?: (type: BlockType) => void;
+    /** Text formatting does nothing for the selected block (code, image...): the buttons are greyed out */
+    formattingDisabled?: boolean;
 }
+
+const LEVEL_LABEL: Record<TextLevel, string> = { H1: 'H1', H2: 'H2', H3: 'H3', P: 'Đoạn văn' };
+
+// The editable field that holds the current text selection, if any
+const editableOfSelection = (): HTMLElement | null => {
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) return null;
+    let node: Node | null = sel.getRangeAt(0).commonAncestorContainer;
+    if (node && node.nodeType === Node.TEXT_NODE) node = node.parentElement;
+    return (node as HTMLElement | null)?.closest('[contenteditable="true"]') as HTMLElement | null;
+};
 
 export const StudioFormattingToolbar: React.FC<StudioFormattingToolbarProps> = ({
     isDarkTheme,
-    activeHeadingLevel = 'H2',
+    activeHeadingLevel = 'P',
     onChangeHeadingLevel,
     onApplyFormat,
-    onInsertBlock
+    onInsertBlock,
+    formattingDisabled = false
 }) => {
     const [headingMenuOpen, setHeadingMenuOpen] = useState(false);
     const [fontSizeMenuOpen, setFontSizeMenuOpen] = useState(false);
-    const [currentFontSize, setCurrentFontSize] = useState('14px');
+    // Font size of the text where the cursor is; null when the cursor is not in a text field
+    const [currentFontSize, setCurrentFontSize] = useState<string | null>(null);
+    // Link box: the selection to link is kept while the user types the address
+    const [linkBox, setLinkBox] = useState<{ range: Range; url: string; error?: string } | null>(null);
+    const [linkHint, setLinkHint] = useState<string | null>(null);
+    const linkInputRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        const update = () => {
+            const editable = editableOfSelection();
+            const sel = window.getSelection();
+            if (!editable || !sel || sel.rangeCount === 0) {
+                setCurrentFontSize(null);
+                return;
+            }
+            let node: Node | null = sel.getRangeAt(0).startContainer;
+            if (node && node.nodeType === Node.TEXT_NODE) node = node.parentElement;
+            const size = parseFloat(window.getComputedStyle((node as HTMLElement) || editable).fontSize);
+            setCurrentFontSize(Number.isFinite(size) ? `${Math.round(size)}px` : null);
+        };
+        document.addEventListener('selectionchange', update);
+        return () => document.removeEventListener('selectionchange', update);
+    }, []);
+
+    useEffect(() => {
+        if (linkBox) linkInputRef.current?.focus();
+    }, [linkBox !== null]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const handleCommand = (cmd: string, val?: string) => {
+        if (formattingDisabled) return;
         onApplyFormat(cmd, val);
     };
+
+    const openLinkBox = () => {
+        const sel = window.getSelection();
+        if (formattingDisabled || !editableOfSelection() || !sel || sel.rangeCount === 0 || sel.getRangeAt(0).collapsed) {
+            setLinkHint('Bôi đen đoạn chữ cần gắn liên kết trước.');
+            window.setTimeout(() => setLinkHint(null), 2500);
+            return;
+        }
+        setLinkHint(null);
+        setLinkBox({ range: sel.getRangeAt(0).cloneRange(), url: 'https://' });
+    };
+
+    const applyLink = () => {
+        if (!linkBox) return;
+        const url = linkBox.url.trim();
+        if (!/^(https?:\/\/[^\s]+|mailto:[^\s]+|\/[^\s]*|#[^\s]*)$/i.test(url) || url === 'https://') {
+            setLinkBox({ ...linkBox, error: 'Địa chỉ cần bắt đầu bằng https://, mailto:, / hoặc #' });
+            return;
+        }
+        // Put the selection back in its field, then link it
+        let node: Node | null = linkBox.range.commonAncestorContainer;
+        if (node && node.nodeType === Node.TEXT_NODE) node = node.parentElement;
+        const editable = (node as HTMLElement | null)?.closest('[contenteditable="true"]') as HTMLElement | null;
+        editable?.focus();
+        const sel = window.getSelection();
+        sel?.removeAllRanges();
+        sel?.addRange(linkBox.range);
+        onApplyFormat('createLink', url);
+        setLinkBox(null);
+    };
+
+    const levelEnabled = Boolean(onChangeHeadingLevel) && activeHeadingLevel !== null;
+    const disabledTitle = 'Chọn một đoạn văn hoặc tiêu đề để định dạng chữ';
 
     return (
         <div className={`border rounded-xl px-4 py-2 flex items-center justify-between select-none shadow-sm relative z-30 transition-colors ${
@@ -33,22 +110,24 @@ export const StudioFormattingToolbar: React.FC<StudioFormattingToolbarProps> = (
                 <div className="relative">
                     <button
                         type="button"
+                        disabled={!levelEnabled}
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => { setHeadingMenuOpen(!headingMenuOpen); setFontSizeMenuOpen(false); }}
-                        className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
+                        title={levelEnabled ? 'Đổi khối đang chọn thành tiêu đề hoặc đoạn văn' : 'Chỉ đổi được kiểu cho đoạn văn và tiêu đề'}
+                        className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-all disabled:opacity-40 disabled:cursor-default ${
                             isDarkTheme
                                 ? 'bg-white/5 hover:bg-white/10 text-white'
                                 : 'bg-slate-100 hover:bg-slate-200 text-slate-800'
                         }`}
                     >
-                        <span>{activeHeadingLevel}</span>
+                        <span>{activeHeadingLevel ? LEVEL_LABEL[activeHeadingLevel] : 'Khối khác'}</span>
                         <svg className="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
                         </svg>
                     </button>
 
                     {headingMenuOpen && (
-                        <div className={`absolute top-8 left-0 mt-1 w-28 rounded-xl border shadow-xl py-1 z-50 text-xs font-semibold ${
+                        <div className={`absolute top-8 left-0 mt-1 w-32 rounded-xl border shadow-xl py-1 z-50 text-xs font-semibold ${
                             isDarkTheme ? 'bg-[#181820] border-white/10 text-white' : 'bg-white border-slate-200 text-slate-800'
                         }`}>
                             <button
@@ -75,6 +154,14 @@ export const StudioFormattingToolbar: React.FC<StudioFormattingToolbarProps> = (
                             >
                                 H3 (Nhỏ)
                             </button>
+                            <button
+                                type="button"
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => { onChangeHeadingLevel?.('P'); setHeadingMenuOpen(false); }}
+                                className="w-full text-left px-3 py-1.5 hover:bg-purple-50 hover:text-purple-600 font-normal"
+                            >
+                                Đoạn văn
+                            </button>
                         </div>
                     )}
                 </div>
@@ -83,16 +170,17 @@ export const StudioFormattingToolbar: React.FC<StudioFormattingToolbarProps> = (
                 <div className="relative">
                     <button
                         type="button"
+                        disabled={formattingDisabled}
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => { setFontSizeMenuOpen(!fontSizeMenuOpen); setHeadingMenuOpen(false); }}
-                        className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold transition-all ${
+                        className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold transition-all disabled:opacity-40 disabled:cursor-default ${
                             isDarkTheme
                                 ? 'bg-white/5 hover:bg-white/10 text-white'
                                 : 'bg-slate-100 hover:bg-slate-200 text-slate-800'
                         }`}
                         title="Đổi cỡ chữ cho phần văn bản đang bôi đen"
                     >
-                        <span>{currentFontSize}</span>
+                        <span>{currentFontSize || 'Cỡ chữ'}</span>
                         <svg className="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
                         </svg>
@@ -115,7 +203,6 @@ export const StudioFormattingToolbar: React.FC<StudioFormattingToolbarProps> = (
                                     type="button"
                                     onMouseDown={(e) => e.preventDefault()}
                                     onClick={() => {
-                                        setCurrentFontSize(item.val);
                                         handleCommand('fontSize', item.val);
                                         setFontSizeMenuOpen(false);
                                     }}
@@ -136,7 +223,8 @@ export const StudioFormattingToolbar: React.FC<StudioFormattingToolbarProps> = (
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => handleCommand('bold')}
-                    className={`w-7 h-7 flex items-center justify-center rounded-lg text-xs font-extrabold transition-colors ${
+                    disabled={formattingDisabled}
+                    className={`disabled:opacity-30 disabled:cursor-default w-7 h-7 flex items-center justify-center rounded-lg text-xs font-extrabold transition-colors ${
                         isDarkTheme ? 'hover:bg-white/10 text-white' : 'hover:bg-slate-100 text-slate-800'
                     }`}
                     title="In đậm (Ctrl+B)"
@@ -149,7 +237,8 @@ export const StudioFormattingToolbar: React.FC<StudioFormattingToolbarProps> = (
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => handleCommand('italic')}
-                    className={`w-7 h-7 flex items-center justify-center rounded-lg text-xs italic font-serif transition-colors ${
+                    disabled={formattingDisabled}
+                    className={`disabled:opacity-30 disabled:cursor-default w-7 h-7 flex items-center justify-center rounded-lg text-xs italic font-serif transition-colors ${
                         isDarkTheme ? 'hover:bg-white/10 text-white' : 'hover:bg-slate-100 text-slate-800'
                     }`}
                     title="In nghiêng (Ctrl+I)"
@@ -162,7 +251,8 @@ export const StudioFormattingToolbar: React.FC<StudioFormattingToolbarProps> = (
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => handleCommand('underline')}
-                    className={`w-7 h-7 flex items-center justify-center rounded-lg text-xs underline font-semibold transition-colors ${
+                    disabled={formattingDisabled}
+                    className={`disabled:opacity-30 disabled:cursor-default w-7 h-7 flex items-center justify-center rounded-lg text-xs underline font-semibold transition-colors ${
                         isDarkTheme ? 'hover:bg-white/10 text-white' : 'hover:bg-slate-100 text-slate-800'
                     }`}
                     title="Gạch chân (Ctrl+U)"
@@ -175,7 +265,8 @@ export const StudioFormattingToolbar: React.FC<StudioFormattingToolbarProps> = (
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => handleCommand('strikeThrough')}
-                    className={`w-7 h-7 flex items-center justify-center rounded-lg text-xs line-through font-semibold transition-colors ${
+                    disabled={formattingDisabled}
+                    className={`disabled:opacity-30 disabled:cursor-default w-7 h-7 flex items-center justify-center rounded-lg text-xs line-through font-semibold transition-colors ${
                         isDarkTheme ? 'hover:bg-white/10 text-white' : 'hover:bg-slate-100 text-slate-800'
                     }`}
                     title="Gạch ngang"
@@ -188,7 +279,8 @@ export const StudioFormattingToolbar: React.FC<StudioFormattingToolbarProps> = (
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => handleCommand('code')}
-                    className={`w-7 h-7 flex items-center justify-center rounded-lg font-mono text-xs transition-colors ${
+                    disabled={formattingDisabled}
+                    className={`disabled:opacity-30 disabled:cursor-default w-7 h-7 flex items-center justify-center rounded-lg font-mono text-xs transition-colors ${
                         isDarkTheme ? 'hover:bg-white/10 text-white' : 'hover:bg-slate-100 text-slate-800'
                     }`}
                     title="Đoạn mã (Code)"
@@ -203,11 +295,9 @@ export const StudioFormattingToolbar: React.FC<StudioFormattingToolbarProps> = (
                 <button
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => {
-                        const url = prompt('Nhập liên kết URL:');
-                        if (url) handleCommand('createLink', url);
-                    }}
-                    className={`w-7 h-7 flex items-center justify-center rounded-lg text-xs transition-colors ${
+                    onClick={openLinkBox}
+                    disabled={formattingDisabled}
+                    className={`disabled:opacity-30 disabled:cursor-default w-7 h-7 flex items-center justify-center rounded-lg text-xs transition-colors ${
                         isDarkTheme ? 'hover:bg-white/10 text-white' : 'hover:bg-slate-100 text-slate-800'
                     }`}
                     title="Chèn liên kết"
@@ -259,7 +349,8 @@ export const StudioFormattingToolbar: React.FC<StudioFormattingToolbarProps> = (
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => handleCommand('insertUnorderedList')}
-                    className={`w-7 h-7 flex items-center justify-center rounded-lg text-xs transition-colors ${
+                    disabled={formattingDisabled}
+                    className={`disabled:opacity-30 disabled:cursor-default w-7 h-7 flex items-center justify-center rounded-lg text-xs transition-colors ${
                         isDarkTheme ? 'hover:bg-white/10 text-white' : 'hover:bg-slate-100 text-slate-800'
                     }`}
                     title="Danh sách dấu chấm (Bullet List)"
@@ -279,7 +370,8 @@ export const StudioFormattingToolbar: React.FC<StudioFormattingToolbarProps> = (
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => handleCommand('insertOrderedList')}
-                    className={`w-7 h-7 flex items-center justify-center rounded-lg text-xs transition-colors ${
+                    disabled={formattingDisabled}
+                    className={`disabled:opacity-30 disabled:cursor-default w-7 h-7 flex items-center justify-center rounded-lg text-xs transition-colors ${
                         isDarkTheme ? 'hover:bg-white/10 text-white' : 'hover:bg-slate-100 text-slate-800'
                     }`}
                     title="Danh sách số thứ tự (Numbered List)"
@@ -300,7 +392,8 @@ export const StudioFormattingToolbar: React.FC<StudioFormattingToolbarProps> = (
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => handleCommand('justifyLeft')}
-                    className={`w-7 h-7 flex items-center justify-center rounded-lg text-xs transition-colors ${
+                    disabled={formattingDisabled}
+                    className={`disabled:opacity-30 disabled:cursor-default w-7 h-7 flex items-center justify-center rounded-lg text-xs transition-colors ${
                         isDarkTheme ? 'hover:bg-white/10 text-white' : 'hover:bg-slate-100 text-slate-800'
                     }`}
                     title="Căn trái"
@@ -317,7 +410,8 @@ export const StudioFormattingToolbar: React.FC<StudioFormattingToolbarProps> = (
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => handleCommand('justifyCenter')}
-                    className={`w-7 h-7 flex items-center justify-center rounded-lg text-xs transition-colors ${
+                    disabled={formattingDisabled}
+                    className={`disabled:opacity-30 disabled:cursor-default w-7 h-7 flex items-center justify-center rounded-lg text-xs transition-colors ${
                         isDarkTheme ? 'hover:bg-white/10 text-white' : 'hover:bg-slate-100 text-slate-800'
                     }`}
                     title="Căn giữa"
@@ -334,7 +428,8 @@ export const StudioFormattingToolbar: React.FC<StudioFormattingToolbarProps> = (
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => handleCommand('justifyRight')}
-                    className={`w-7 h-7 flex items-center justify-center rounded-lg text-xs transition-colors ${
+                    disabled={formattingDisabled}
+                    className={`disabled:opacity-30 disabled:cursor-default w-7 h-7 flex items-center justify-center rounded-lg text-xs transition-colors ${
                         isDarkTheme ? 'hover:bg-white/10 text-white' : 'hover:bg-slate-100 text-slate-800'
                     }`}
                     title="Căn phải"
@@ -347,9 +442,48 @@ export const StudioFormattingToolbar: React.FC<StudioFormattingToolbarProps> = (
                 </button>
             </div>
 
-            <span className={`text-[11px] font-medium hidden sm:inline ${isDarkTheme ? 'text-white/40' : 'text-slate-400'}`}>
-                WYSIWYG Editor
+            <span className={`text-[11px] font-medium hidden 2xl:inline ${isDarkTheme ? 'text-white/40' : 'text-slate-400'}`}>
+                {formattingDisabled ? disabledTitle : 'WYSIWYG Editor'}
             </span>
+
+            {(linkBox || linkHint) && (
+                <div className={`absolute left-4 top-full mt-1 z-50 rounded-lg border shadow-xl p-2 text-xs ${
+                    isDarkTheme ? 'bg-[#181820] border-white/10 text-white' : 'bg-white border-slate-200 text-slate-800'
+                }`}>
+                    {linkHint && !linkBox && <span className="font-semibold">{linkHint}</span>}
+                    {linkBox && (
+                        <form
+                            className="flex flex-col gap-1.5"
+                            onSubmit={(e) => { e.preventDefault(); applyLink(); }}
+                        >
+                            <label className="font-semibold">Gắn liên kết cho đoạn chữ đã chọn</label>
+                            <div className="flex items-center gap-1.5">
+                                <input
+                                    ref={linkInputRef}
+                                    type="text"
+                                    value={linkBox.url}
+                                    onChange={(e) => setLinkBox({ ...linkBox, url: e.target.value, error: undefined })}
+                                    onKeyDown={(e) => { if (e.key === 'Escape') setLinkBox(null); }}
+                                    className={`w-72 px-2 py-1 rounded-[4px] border font-mono focus:outline-none focus:border-purple-500 ${
+                                        isDarkTheme ? 'bg-white/5 border-white/10' : 'bg-slate-50 border-slate-300'
+                                    }`}
+                                />
+                                <button type="submit" className="px-2.5 py-1 rounded-[4px] bg-purple-600 hover:bg-purple-700 text-white font-bold cursor-pointer">
+                                    Chèn
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setLinkBox(null)}
+                                    className={`px-2 py-1 rounded-[4px] cursor-pointer ${isDarkTheme ? 'hover:bg-white/10' : 'hover:bg-slate-100'}`}
+                                >
+                                    Hủy
+                                </button>
+                            </div>
+                            {linkBox.error && <span className="text-rose-500 font-semibold">{linkBox.error}</span>}
+                        </form>
+                    )}
+                </div>
+            )}
         </div>
     );
 };

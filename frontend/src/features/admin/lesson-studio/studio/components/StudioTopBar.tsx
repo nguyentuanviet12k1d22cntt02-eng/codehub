@@ -1,26 +1,36 @@
 import React from 'react';
-import { 
-    ArrowLeft, 
-    FileText, 
-    Code2, 
-    HelpCircle, 
-    Sun, 
-    Moon, 
-    RotateCcw, 
-    RotateCw, 
-    Eye, 
-    Save, 
-    Send,
+import {
+    ArrowLeft,
+    FileText,
+    Code2,
+    HelpCircle,
+    Sun,
+    Moon,
+    RotateCcw,
+    RotateCw,
+    Eye,
+    Save,
+    LogOut,
     CheckCircle2,
-    AlertCircle
+    AlertCircle,
+    PanelLeft,
+    PanelRight
 } from 'lucide-react';
+
+type StudioTab = 'content' | 'exercises' | 'quizzes';
 
 interface StudioTopBarProps {
     title: string;
     setTitle: (title: string) => void;
-    activeTab: 'content' | 'exercises' | 'quizzes';
-    setActiveTab: (tab: 'content' | 'exercises' | 'quizzes') => void;
+    activeTab: StudioTab;
+    setActiveTab: (tab: StudioTab) => void;
+    /** Why the exercise and quiz tabs cannot be opened yet (a lesson that was never saved has no id) */
+    lockedTabsReason?: string | null;
     isSaved: boolean;
+    /** Shown instead of "Chưa lưu" when the unsaved work is not the lesson text (e.g. an exercise) */
+    unsavedLabel?: string;
+    /** Time of the last successful save, shown next to "Đã lưu" */
+    savedAt?: string | null;
     isSaving: boolean;
     isDarkTheme: boolean;
     setIsDarkTheme: (val: boolean) => void;
@@ -30,16 +40,28 @@ interface StudioTopBarProps {
     onRedo: () => void;
     previewMode: boolean;
     setPreviewMode: (val: boolean) => void;
-    onSaveAll: () => Promise<void>;
+    /** Save everything unsaved (lesson and exercises); with close, leave the editor once all of it went through */
+    onSaveAll: (options: { close: boolean }) => Promise<void>;
     onClose: () => void;
+    /** Show/hide the block library and the settings panel (content tab) */
+    panels?: { left: boolean; right: boolean; toggleLeft: () => void; toggleRight: () => void };
 }
+
+const TABS: { id: StudioTab; label: string; short: string; icon: React.ReactNode }[] = [
+    { id: 'content', label: 'Soạn nội dung', short: 'Nội dung', icon: <FileText className="w-3.5 h-3.5" /> },
+    { id: 'exercises', label: 'Bài tập & Test Cases', short: 'Bài tập', icon: <Code2 className="w-3.5 h-3.5" /> },
+    { id: 'quizzes', label: 'Trắc nghiệm', short: 'Trắc nghiệm', icon: <HelpCircle className="w-3.5 h-3.5" /> }
+];
 
 export const StudioTopBar: React.FC<StudioTopBarProps> = ({
     title,
     setTitle,
     activeTab,
     setActiveTab,
+    lockedTabsReason,
     isSaved,
+    unsavedLabel,
+    savedAt,
     isSaving,
     isDarkTheme,
     setIsDarkTheme,
@@ -50,146 +72,140 @@ export const StudioTopBar: React.FC<StudioTopBarProps> = ({
     previewMode,
     setPreviewMode,
     onSaveAll,
-    onClose
+    onClose,
+    panels
 }) => {
+    const subtleButton = `text-xs font-semibold px-2.5 py-1.5 rounded-[4px] border transition-colors flex items-center gap-1.5 cursor-pointer flex-shrink-0 ${
+        isDarkTheme
+            ? 'border-white/10 bg-white/5 hover:bg-white/10 text-white/80'
+            : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700'
+    }`;
+    const statusText = isSaved ? (savedAt ? `Đã lưu lúc ${savedAt}` : 'Đã lưu') : (unsavedLabel || 'Chưa lưu');
+
     return (
-        <div className={`h-16 px-6 flex items-center justify-between flex-shrink-0 z-20 border-b shadow-sm ${
+        <div className={`min-h-16 px-3 xl:px-6 py-2 flex items-center justify-between gap-3 flex-shrink-0 z-20 border-b shadow-sm ${
             isDarkTheme ? 'bg-[#121217] border-white/10' : 'bg-white border-slate-200'
         }`}>
-            {/* Left Brand & Breadcrumb */}
-            <div className="flex items-center gap-3">
-                <button
-                    onClick={onClose}
-                    className={`text-xs font-semibold px-3 py-1.5 rounded-[4px] border transition-colors flex items-center gap-1.5 cursor-pointer ${
-                        isDarkTheme
-                            ? 'border-white/10 bg-white/5 hover:bg-white/10 text-white/80'
-                            : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700'
-                    }`}
-                >
+            {/* Left: back, title, panel toggles */}
+            <div className="flex items-center gap-2 xl:gap-3 min-w-0 flex-1">
+                <button onClick={onClose} className={subtleButton} title="Quay lại danh sách bài học">
                     <ArrowLeft className="w-3.5 h-3.5" />
-                    <span>Quay lại danh sách</span>
+                    <span className="hidden 2xl:inline">Quay lại danh sách</span>
                 </button>
-                <div className={`h-4 w-[1px] ${isDarkTheme ? 'bg-white/10' : 'bg-slate-200'}`} />
                 <input
                     type="text"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    className={`border rounded-[4px] px-3 py-1.5 text-xs font-bold w-48 md:w-64 focus:outline-none transition-all ${
+                    aria-label="Tiêu đề bài học"
+                    title={title}
+                    className={`border rounded-[4px] px-3 py-1.5 text-xs font-bold min-w-[7rem] w-full max-w-72 focus:outline-none transition-all ${
                         isDarkTheme
                             ? 'bg-white/5 hover:bg-white/10 focus:bg-[#181820] border-white/10 focus:border-purple-500 text-white'
                             : 'bg-slate-50 hover:bg-slate-100/80 focus:bg-white border-slate-300 focus:border-purple-600 text-slate-900 shadow-inner'
                     }`}
                     placeholder="Nhập tiêu đề bài học..."
                 />
+                {panels && activeTab === 'content' && !previewMode && (
+                    <div className="flex items-center gap-1 flex-shrink-0">
+                        <button
+                            type="button"
+                            onClick={panels.toggleLeft}
+                            aria-pressed={panels.left}
+                            className={`${subtleButton} ${panels.left ? '' : 'opacity-60'}`}
+                            title={panels.left ? 'Ẩn thư viện khối' : 'Hiện thư viện khối'}
+                        >
+                            <PanelLeft className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={panels.toggleRight}
+                            aria-pressed={panels.right}
+                            className={`${subtleButton} ${panels.right ? '' : 'opacity-60'}`}
+                            title={panels.right ? 'Ẩn bảng cài đặt' : 'Hiện bảng cài đặt'}
+                        >
+                            <PanelRight className="w-3.5 h-3.5" />
+                        </button>
+                    </div>
+                )}
             </div>
 
-            {/* Center Mode Switcher Tabs */}
-            <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-white/5 p-1 rounded-[5px] border border-slate-200 dark:border-white/10">
-                <button
-                    type="button"
-                    onClick={() => setActiveTab('content')}
-                    className={`px-3 py-1.5 rounded-[4px] text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                        activeTab === 'content'
-                            ? 'bg-purple-600 text-white shadow-xs'
-                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                    }`}
-                >
-                    <FileText className="w-3.5 h-3.5" />
-                    <span>Soạn nội dung</span>
-                </button>
-
-                <button
-                    type="button"
-                    onClick={() => setActiveTab('exercises')}
-                    className={`px-3 py-1.5 rounded-[4px] text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                        activeTab === 'exercises'
-                            ? 'bg-purple-600 text-white shadow-xs'
-                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                    }`}
-                >
-                    <Code2 className="w-3.5 h-3.5" />
-                    <span>Bài tập &amp; Test Cases</span>
-                </button>
-
-                <button
-                    type="button"
-                    onClick={() => setActiveTab('quizzes')}
-                    className={`px-3 py-1.5 rounded-[4px] text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                        activeTab === 'quizzes'
-                            ? 'bg-purple-600 text-white shadow-xs'
-                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                    }`}
-                >
-                    <HelpCircle className="w-3.5 h-3.5" />
-                    <span>Trắc nghiệm</span>
-                </button>
+            {/* Center: tabs (short labels on smaller screens) */}
+            <div className={`flex items-center gap-1 p-1 rounded-[5px] border flex-shrink-0 ${
+                isDarkTheme ? 'bg-white/5 border-white/10' : 'bg-slate-100 border-slate-200'
+            }`}>
+                {TABS.map(tab => {
+                    const locked = tab.id !== 'content' && Boolean(lockedTabsReason);
+                    return (
+                        <button
+                            key={tab.id}
+                            type="button"
+                            disabled={locked}
+                            onClick={() => setActiveTab(tab.id)}
+                            title={locked ? lockedTabsReason || '' : tab.label}
+                            className={`px-2.5 xl:px-3 py-1.5 rounded-[4px] text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                                activeTab === tab.id
+                                    ? 'bg-purple-600 text-white shadow-xs'
+                                    : isDarkTheme ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-900'
+                            }`}
+                        >
+                            {tab.icon}
+                            <span className="hidden xl:inline 2xl:hidden">{tab.short}</span>
+                            <span className="hidden 2xl:inline">{tab.label}</span>
+                        </button>
+                    );
+                })}
             </div>
 
-            {/* Right Actions */}
-            <div className="flex items-center gap-2">
-                {/* Theme Toggle */}
+            {/* Right: actions; the two save buttons always keep their text */}
+            <div className="flex items-center gap-1.5 xl:gap-2 flex-1 justify-end min-w-0">
                 <button
                     onClick={() => setIsDarkTheme(!isDarkTheme)}
-                    className={`text-xs font-semibold px-2.5 py-1.5 rounded-[4px] border transition-colors flex items-center gap-1.5 cursor-pointer ${
-                        isDarkTheme
-                            ? 'border-white/10 bg-white/5 hover:bg-white/10 text-white/80'
-                            : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700'
-                    }`}
-                    title="Chuyển đổi giao diện Sáng / Tối"
+                    className={subtleButton}
+                    title={isDarkTheme ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
                 >
-                    {isDarkTheme ? (
-                        <>
-                            <Moon className="w-3.5 h-3.5 text-purple-400" />
-                            <span>Tối</span>
-                        </>
-                    ) : (
-                        <>
-                            <Sun className="w-3.5 h-3.5 text-amber-500" />
-                            <span>Sáng</span>
-                        </>
-                    )}
+                    {isDarkTheme ? <Moon className="w-3.5 h-3.5 text-purple-400" /> : <Sun className="w-3.5 h-3.5 text-amber-500" />}
+                    <span className="hidden 2xl:inline">{isDarkTheme ? 'Tối' : 'Sáng'}</span>
                 </button>
 
-                {/* Status badge */}
-                <div className={`flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-[4px] border ${
-                    isSaved
-                        ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
-                        : 'text-amber-700 bg-amber-50 border-amber-200'
-                }`}>
-                    {isSaved ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                    ) : (
-                        <AlertCircle className="w-3.5 h-3.5 text-amber-500" />
-                    )}
-                    <span>{isSaved ? 'Đã lưu' : 'Chưa lưu'}</span>
+                <div
+                    role="status"
+                    title={statusText}
+                    className={`flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-[4px] border flex-shrink-0 whitespace-nowrap ${
+                        isSaved
+                            ? isDarkTheme ? 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30' : 'text-emerald-700 bg-emerald-50 border-emerald-200'
+                            : isDarkTheme ? 'text-amber-300 bg-amber-500/10 border-amber-500/30' : 'text-amber-700 bg-amber-50 border-amber-200'
+                    }`}
+                >
+                    {isSaved ? <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" /> : <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />}
+                    <span className="hidden lg:inline">{statusText}</span>
                 </div>
 
-                {/* Undo / Redo */}
-                <div className={`flex items-center rounded-[4px] border p-0.5 ${
+                <div className={`flex items-center rounded-[4px] border p-0.5 flex-shrink-0 ${
                     isDarkTheme ? 'bg-white/5 border-white/10' : 'bg-slate-50 border-slate-200'
                 }`}>
                     <button
                         onClick={onUndo}
-                        disabled={historyIndex === 0}
+                        disabled={activeTab !== 'content' || historyIndex === 0}
                         className={`p-1.5 rounded-[2px] disabled:opacity-30 cursor-pointer ${isDarkTheme ? 'text-white/70 hover:text-white hover:bg-white/10' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200'}`}
-                        title="Hoàn tác (Undo)"
+                        title="Hoàn tác (Ctrl+Z)"
                     >
                         <RotateCcw className="w-3.5 h-3.5" />
                     </button>
                     <button
                         onClick={onRedo}
-                        disabled={historyIndex >= historyLength - 1}
+                        disabled={activeTab !== 'content' || historyIndex >= historyLength - 1}
                         className={`p-1.5 rounded-[2px] disabled:opacity-30 cursor-pointer ${isDarkTheme ? 'text-white/70 hover:text-white hover:bg-white/10' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200'}`}
-                        title="Làm lại (Redo)"
+                        title="Làm lại (Ctrl+Y)"
                     >
                         <RotateCw className="w-3.5 h-3.5" />
                     </button>
                 </div>
 
-                {/* Preview Button */}
                 <button
                     onClick={() => setPreviewMode(!previewMode)}
-                    className={`text-xs font-semibold px-3 py-1.5 rounded-[4px] border transition-colors flex items-center gap-1.5 cursor-pointer ${
+                    disabled={activeTab !== 'content'}
+                    title={previewMode ? 'Quay lại chế độ soạn' : 'Xem bài học như học viên nhìn thấy'}
+                    className={`text-xs font-semibold px-2.5 py-1.5 rounded-[4px] border transition-colors flex items-center gap-1.5 cursor-pointer flex-shrink-0 disabled:opacity-40 disabled:cursor-default ${
                         previewMode
                             ? 'bg-purple-600 text-white border-purple-500'
                             : isDarkTheme
@@ -198,31 +214,32 @@ export const StudioTopBar: React.FC<StudioTopBarProps> = ({
                     }`}
                 >
                     <Eye className="w-3.5 h-3.5" />
-                    <span>{previewMode ? 'Sửa bài' : 'Xem thử'}</span>
+                    <span className={previewMode ? '' : 'hidden xl:inline'}>{previewMode ? 'Sửa bài' : 'Xem thử'}</span>
                 </button>
 
-                {/* Save Draft */}
                 <button
-                    onClick={onSaveAll}
+                    onClick={() => void onSaveAll({ close: false })}
                     disabled={isSaving}
-                    className={`text-xs font-semibold px-3.5 py-1.5 rounded-[4px] border transition-colors flex items-center gap-1.5 cursor-pointer ${
+                    title="Lưu mọi thay đổi (bài học và bài tập) rồi soạn tiếp (Ctrl+S)"
+                    className={`text-xs font-semibold px-3 py-1.5 rounded-[4px] border transition-colors flex items-center gap-1.5 cursor-pointer flex-shrink-0 disabled:opacity-50 ${
                         isDarkTheme
                             ? 'border-white/10 bg-white/5 hover:bg-white/10 text-white'
                             : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-xs'
                     }`}
                 >
                     <Save className="w-3.5 h-3.5" />
-                    <span>Lưu nháp</span>
+                    <span>{isSaving ? 'Đang lưu...' : 'Lưu'}</span>
                 </button>
 
-                {/* Publish CTA */}
+                {/* Lessons have no draft/published state: whatever is saved is what students see */}
                 <button
-                    onClick={onSaveAll}
+                    onClick={() => void onSaveAll({ close: true })}
                     disabled={isSaving}
-                    className="text-xs font-bold px-4 py-2 rounded-[4px] bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white shadow-md shadow-purple-600/20 transition-all active:scale-95 disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
+                    title="Lưu mọi thay đổi rồi quay lại danh sách. Bài đã lưu sẽ hiển thị ngay cho học viên."
+                    className="text-xs font-bold px-3 xl:px-4 py-2 rounded-[4px] bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white shadow-md shadow-purple-600/20 transition-all active:scale-95 disabled:opacity-50 flex items-center gap-1.5 cursor-pointer flex-shrink-0 whitespace-nowrap"
                 >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>{isSaving ? 'Đang lưu...' : 'Xuất bản'}</span>
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Lưu &amp; đóng</span>
                 </button>
             </div>
         </div>

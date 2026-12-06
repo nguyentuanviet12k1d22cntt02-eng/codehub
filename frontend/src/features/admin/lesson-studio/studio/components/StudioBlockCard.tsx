@@ -2,29 +2,44 @@ import React from 'react';
 import type { DraggableProvided } from '@hello-pangea/dnd';
 import { RichTextEditable } from './RichTextEditable';
 import { StudioCodeEditor } from './StudioCodeEditor';
-import type { LessonBlock } from '../types';
+import type { BlockType, LessonBlock } from '../types';
+import { BLOCK_LABELS } from '../blockLabels';
+
+const TITLED_TEXT_BLOCKS: BlockType[] = ['theory', 'erd', 'quiz', 'image', 'video'];
 
 interface StudioBlockCardProps {
     block: LessonBlock;
-    index: number;
+    /** Position in the document (kept for callers; the card shows paragraphNumber instead) */
+    index?: number;
     isSelected: boolean;
     isDarkTheme: boolean;
-    providedDraggable: DraggableProvided;
+    /** Drag handle; without it the card shows move up/down buttons when onMoveUp/onMoveDown are given */
+    providedDraggable?: DraggableProvided;
     onSelect: () => void;
     onDelete: () => void;
     onUpdateActiveBlock: (fields: Partial<LessonBlock>) => void;
+    onMoveUp?: () => void;
+    onMoveDown?: () => void;
+    /** Simpler card for short documents (exercise statements): no heading description field unless it has text */
+    compact?: boolean;
+    /** Position among the paragraph blocks only (1, 2, 3...), shown as "Đoạn văn #n" */
+    paragraphNumber?: number;
 }
 
 export const StudioBlockCard: React.FC<StudioBlockCardProps> = ({
     block,
-    index,
     isSelected,
     isDarkTheme,
     providedDraggable,
     onSelect,
     onDelete,
-    onUpdateActiveBlock
+    onUpdateActiveBlock,
+    onMoveUp,
+    onMoveDown,
+    compact = false,
+    paragraphNumber
 }) => {
+    const dark = isDarkTheme;
     // 1px pure dashed border with crisp 3px corner radius and NO solid lines
     const getCardStyle = () => {
         if (isDarkTheme) {
@@ -86,15 +101,18 @@ export const StudioBlockCard: React.FC<StudioBlockCardProps> = ({
 
     return (
         <div
+            data-block-id={block.id}
             onClick={onSelect}
-            className={`rounded-[3px] transition-colors relative group ${getCardStyle()}`}
+            onFocusCapture={onSelect}
+            className={`rounded-[3px] transition-colors relative group scroll-mt-4 ${getCardStyle()}`}
         >
             {/* Top Block Header: NO solid divider line beneath it */}
             <div className="px-3 pt-2.5 pb-1 flex items-center justify-between">
                 {/* Left: Drag Handle & Title */}
                 <div className="flex items-center gap-2 flex-1 min-w-0 mr-2">
-                    <div
+                    {providedDraggable && <div
                         {...providedDraggable.dragHandleProps}
+                        onMouseDown={onSelect}
                         className={`cursor-grab active:cursor-grabbing flex items-center flex-shrink-0 ${
                             block.type === 'code' && !isDarkTheme
                                 ? 'text-slate-500 hover:text-white'
@@ -105,7 +123,7 @@ export const StudioBlockCard: React.FC<StudioBlockCardProps> = ({
                         title="Kéo để thay đổi vị trí"
                     >
                         <span className="font-mono text-xs tracking-tighter select-none">:::</span>
-                    </div>
+                    </div>}
 
                     {/* Block Title in Header */}
                     {block.type === 'code' && (
@@ -118,49 +136,71 @@ export const StudioBlockCard: React.FC<StudioBlockCardProps> = ({
                             Iframe nhúng
                         </span>
                     )}
-                    {(block.type === 'output' || block.type === 'sql_output' || block.type === 'table') && (
-                        <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 flex-1 min-w-0">
+                    {compact && (block.type === 'output' || block.type === 'sql_output' || block.type === 'table') && (
+                        <span className={`text-xs font-bold ${isDarkTheme ? 'text-white/70' : 'text-slate-700'}`}>Bảng dữ liệu</span>
+                    )}
+                    {!compact && (block.type === 'output' || block.type === 'sql_output' || block.type === 'table') && (
+                        <div className="flex items-center gap-1.5 text-xs font-bold flex-1 min-w-0">
                             <input
                                 type="text"
                                 value={block.title || ''}
                                 onChange={(e) => onUpdateActiveBlock({ title: e.target.value })}
                                 placeholder="Kết quả (ví dụ)..."
-                                className="bg-transparent border-none outline-none font-bold text-xs text-slate-800 focus:text-slate-950 placeholder-slate-400 w-full min-w-0"
+                                className={`bg-transparent border-none outline-none font-bold text-xs w-full min-w-0 ${
+                                    dark ? 'text-sky-200 placeholder-white/30' : 'text-slate-800 focus:text-slate-950 placeholder-slate-400'
+                                }`}
                             />
                         </div>
                     )}
                     {(block.type === 'explanation' || block.type === 'callout' || block.type === 'note') && (
-                        <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900 flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5 text-xs font-bold flex-1 min-w-0">
                             <span className="flex-shrink-0">💡</span>
                             <input
                                 type="text"
                                 value={block.title || ''}
                                 onChange={(e) => onUpdateActiveBlock({ title: e.target.value })}
                                 placeholder="Giải thích / Tiêu đề câu hỏi..."
-                                className="bg-transparent border-none outline-none font-bold text-xs text-amber-900 focus:text-amber-950 placeholder-amber-700/50 w-full min-w-0"
+                                className={`bg-transparent border-none outline-none font-bold text-xs w-full min-w-0 ${
+                                    dark ? 'text-amber-200 placeholder-amber-200/40' : 'text-amber-900 focus:text-amber-950 placeholder-amber-700/50'
+                                }`}
                             />
                         </div>
                     )}
                     {block.type === 'exercise' && (
-                        <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-900 flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5 text-xs font-bold flex-1 min-w-0">
                             <span className="flex-shrink-0">✎</span>
                             <input
                                 type="text"
                                 value={block.title || ''}
                                 onChange={(e) => onUpdateActiveBlock({ title: e.target.value })}
                                 placeholder="Bài tập vận dụng..."
-                                className="bg-transparent border-none outline-none font-bold text-xs text-indigo-900 focus:text-indigo-950 placeholder-indigo-700/50 w-full min-w-0"
+                                className={`bg-transparent border-none outline-none font-bold text-xs w-full min-w-0 ${
+                                    dark ? 'text-indigo-200 placeholder-indigo-200/40' : 'text-indigo-900 focus:text-indigo-950 placeholder-indigo-700/50'
+                                }`}
                             />
                         </div>
                     )}
                     {block.type === 'heading' && (
-                        <span className="text-xs font-semibold text-purple-700">
+                        <span className={`text-xs font-semibold ${dark ? 'text-purple-300' : 'text-purple-700'}`}>
                             {block.headingLevel || 'H2'} • Tiêu đề
                         </span>
                     )}
-                    {block.type === 'paragraph' && (
+                    {TITLED_TEXT_BLOCKS.includes(block.type) && (
+                        <div className={`flex items-center gap-1.5 text-xs font-bold flex-1 min-w-0 ${isDarkTheme ? 'text-white/80' : 'text-slate-800'}`}>
+                            <input
+                                type="text"
+                                value={block.title || ''}
+                                onChange={(e) => onUpdateActiveBlock({ title: e.target.value })}
+                                placeholder={block.type === 'image' ? 'Chú thích ảnh (alt)...' : 'Tiêu đề khối...'}
+                                className={`bg-transparent border-none outline-none font-bold text-xs w-full min-w-0 ${
+                                    isDarkTheme ? 'text-white placeholder-white/30' : 'text-slate-800 placeholder-slate-400'
+                                }`}
+                            />
+                        </div>
+                    )}
+                    {block.type === 'paragraph' && paragraphNumber !== undefined && (
                         <span className={`text-[11px] font-medium ${isDarkTheme ? 'text-white/40' : 'text-slate-400'}`}>
-                            Đoạn văn #{index + 1}
+                            Đoạn văn #{paragraphNumber}
                         </span>
                     )}
                 </div>
@@ -179,16 +219,33 @@ export const StudioBlockCard: React.FC<StudioBlockCardProps> = ({
                                         ? 'bg-indigo-50 text-indigo-700 border border-dashed border-indigo-200/80'
                                         : 'bg-slate-100 text-slate-700 border border-dashed border-slate-300'
                     }`}>
-                        {block.type === 'code' ? `Khối mã (${block.language || 'SQL'})` :
-                         block.type === 'iframe' ? 'Iframe nhúng' :
-                         block.type === 'sql_output' ? 'Kết quả SQL' :
-                         block.type === 'output' ? 'Kết quả (Output)' :
-                         block.type === 'table' ? 'Bảng (Table)' :
-                         block.type === 'explanation' ? 'Giải thích' :
-                         block.type === 'exercise' ? 'Bài tập (Exercise)' :
-                         block.type === 'heading' ? 'Tiêu đề' :
-                         'Đoạn văn'}
+                        {block.type === 'code' ? `Khối mã (${block.language || 'Python'})`
+                            : compact && (block.type === 'output' || block.type === 'table') ? 'Bảng'
+                            : (BLOCK_LABELS[block.type] || 'Đoạn văn')}
                     </span>
+
+                    {(onMoveUp || onMoveDown) && (
+                        <>
+                            <button
+                                type="button"
+                                disabled={!onMoveUp}
+                                onClick={(e) => { e.stopPropagation(); onMoveUp?.(); }}
+                                className="text-slate-400 hover:text-purple-600 disabled:opacity-30 disabled:cursor-default text-xs px-1 rounded-[2px] transition-colors"
+                                title="Chuyển khối lên trên"
+                            >
+                                ↑
+                            </button>
+                            <button
+                                type="button"
+                                disabled={!onMoveDown}
+                                onClick={(e) => { e.stopPropagation(); onMoveDown?.(); }}
+                                className="text-slate-400 hover:text-purple-600 disabled:opacity-30 disabled:cursor-default text-xs px-1 rounded-[2px] transition-colors"
+                                title="Chuyển khối xuống dưới"
+                            >
+                                ↓
+                            </button>
+                        </>
+                    )}
 
                     {/* Quick Delete */}
                     <button
@@ -218,18 +275,20 @@ export const StudioBlockCard: React.FC<StudioBlockCardProps> = ({
                             }`}
                             placeholder="1. Tiêu đề mục..."
                         />
-                        <RichTextEditable
-                            value={block.content || ''}
-                            onChange={(val) => onUpdateActiveBlock({ content: val })}
-                            placeholder="Nhập mô tả chi tiết..."
-                            fontSize={block.fontSize || '14px'}
-                            isDarkTheme={isDarkTheme}
-                        />
+                        {((block.content || '').trim() !== '' || (!compact && isSelected)) && (
+                            <RichTextEditable
+                                value={block.content || ''}
+                                onChange={(val) => onUpdateActiveBlock({ content: val })}
+                                placeholder="Thêm mô tả ngắn dưới tiêu đề (không bắt buộc)..."
+                                fontSize={block.fontSize || '14px'}
+                                isDarkTheme={isDarkTheme}
+                            />
+                        )}
                     </div>
                 )}
 
                 {/* 2. PARAGRAPH / LIST BLOCK */}
-                {(block.type === 'paragraph' || block.type === 'list' || block.type === 'theory') && (
+                {(block.type === 'paragraph' || block.type === 'list' || block.type === 'theory' || block.type === 'erd' || block.type === 'quiz') && (
                     <RichTextEditable
                         value={block.content || ''}
                         onChange={(val) => onUpdateActiveBlock({ content: val })}
@@ -247,7 +306,34 @@ export const StudioBlockCard: React.FC<StudioBlockCardProps> = ({
                         onChangeCode={(newCode) => onUpdateActiveBlock({ content: newCode })}
                         onChangeLanguage={(newLang) => onUpdateActiveBlock({ language: newLang })}
                         isDarkTheme={isDarkTheme}
+                        showLineNumbers={block.showLineNumbers ?? true}
+                        allowCopy={block.allowCopy ?? true}
+                        theme={block.theme || 'Dark'}
+                        fontSize={block.fontSize}
+                        onChangeSettings={(fields) => onUpdateActiveBlock(fields)}
                     />
+                )}
+
+                {/* IMAGE / VIDEO: a link, edited as a URL */}
+                {(block.type === 'image' || block.type === 'video') && (
+                    <div className="space-y-2">
+                        <input
+                            type="url"
+                            value={block.content || ''}
+                            onChange={(e) => onUpdateActiveBlock({ content: e.target.value })}
+                            placeholder={block.type === 'image' ? 'Đường dẫn ảnh (https://...)' : 'Đường dẫn video (https://...)'}
+                            className={`w-full px-2.5 py-1.5 text-xs font-mono rounded-[3px] border border-dashed focus:outline-none focus:border-purple-500 ${
+                                isDarkTheme ? 'bg-white/5 border-white/15 text-white' : 'bg-slate-50 border-slate-300 text-slate-800'
+                            }`}
+                        />
+                        {block.type === 'image' && /^(https?:|\/)/i.test((block.content || '').trim()) && (
+                            <img
+                                src={(block.content || '').trim()}
+                                alt={block.title || ''}
+                                className="max-h-56 rounded-[3px] border border-dashed border-slate-300 object-contain"
+                            />
+                        )}
+                    </div>
                 )}
 
                 {block.type === 'iframe' && (
@@ -346,8 +432,9 @@ export const StudioBlockCard: React.FC<StudioBlockCardProps> = ({
                                                                 <RichTextEditable
                                                                     value={cell}
                                                                     onChange={(val) => {
-                                                                        const newRows = [...(block.tableRows || [])];
-                                                                        newRows[rIdx][cIdx] = val;
+                                                                        const newRows = (block.tableRows || []).map((r, i) =>
+                                                                            i === rIdx ? r.map((c, j) => (j === cIdx ? val : c)) : r
+                                                                        );
                                                                         onUpdateActiveBlock({ tableRows: newRows });
                                                                     }}
                                                                     placeholder="Dữ liệu"

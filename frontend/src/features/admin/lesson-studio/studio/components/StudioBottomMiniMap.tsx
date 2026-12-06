@@ -1,5 +1,6 @@
 import React from 'react';
 import type { BlockType, LessonBlock } from '../types';
+import { blockDisplayName, blockIcon } from '../blockLabels';
 
 interface StudioBottomMiniMapProps {
     blocks: LessonBlock[];
@@ -20,7 +21,7 @@ export const StudioBottomMiniMap: React.FC<StudioBottomMiniMapProps> = ({
         <div className={`h-14 px-6 flex items-center justify-between text-xs flex-shrink-0 z-20 border-t shadow-sm ${
             isDarkTheme ? 'bg-[#121217] border-white/10' : 'bg-white border-slate-200'
         }`}>
-            <div className="flex items-center gap-2 overflow-x-auto py-1 max-w-5xl">
+            <div className="flex items-center gap-2 overflow-x-auto py-1 min-w-0 flex-1">
                 <span className={`text-[11px] font-bold uppercase tracking-wider whitespace-nowrap mr-2 ${
                     isDarkTheme ? 'text-white/50' : 'text-slate-500'
                 }`}>
@@ -32,7 +33,9 @@ export const StudioBottomMiniMap: React.FC<StudioBottomMiniMapProps> = ({
                     return (
                         <React.Fragment key={b.id}>
                             <button
+                                type="button"
                                 onClick={() => onSelectBlock(b.id)}
+                                title={`Đi tới khối ${idx + 1}: ${blockDisplayName(b)}`}
                                 className={`px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 ${
                                     isSelected
                                         ? 'bg-purple-600 text-white shadow-sm ring-2 ring-purple-300'
@@ -41,15 +44,7 @@ export const StudioBottomMiniMap: React.FC<StudioBottomMiniMapProps> = ({
                                             : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200'
                                 }`}
                             >
-                                <span>
-                                    {b.type === 'heading' ? `H Tiêu đề (${b.headingLevel || 'H2'})` :
-                                     b.type === 'paragraph' ? '¶ Đoạn văn' :
-                                     b.type === 'code' ? `</> Khối mã (${b.language || 'SQL'})` :
-                                     b.type === 'output' ? '▶ Kết quả (Output)' :
-                                     b.type === 'explanation' ? '💡 Giải thích' :
-                                     b.type === 'exercise' ? '✎ Bài tập' :
-                                     b.type}
-                                </span>
+                                <span>{blockIcon(b.type)} {blockDisplayName(b)}</span>
                             </button>
                             {idx < blocks.length - 1 && (
                                 <span className={`text-[11px] ${isDarkTheme ? 'text-white/30' : 'text-slate-400'}`}>&gt;</span>

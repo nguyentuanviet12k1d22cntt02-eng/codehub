@@ -1,5 +1,7 @@
 import React from 'react';
 import type { LessonBlock } from '../types';
+import { SUPPORTED_LANGUAGES } from '../utils';
+import { blockDisplayName } from '../blockLabels';
 
 interface StudioBlockPropertiesProps {
     lessonIdCode: string;
@@ -12,10 +14,14 @@ interface StudioBlockPropertiesProps {
     setObjective: (val: string) => void;
     activeBlock: LessonBlock | undefined;
     isDarkTheme: boolean;
-    setIsSaved: (val: boolean) => void;
     onUpdateActiveBlock: (fields: Partial<LessonBlock>) => void;
     onDeleteBlock: (id: string) => void;
+    /** HTML ids used by the other blocks, to warn about duplicates */
+    usedHtmlIds?: string[];
 }
+
+// A usable HTML id: starts with a letter, then letters, digits, "-" or "_"
+const HTML_ID_RE = /^[A-Za-z][\w-]*$/;
 
 export const StudioBlockProperties: React.FC<StudioBlockPropertiesProps> = ({
     lessonIdCode,
@@ -28,12 +34,16 @@ export const StudioBlockProperties: React.FC<StudioBlockPropertiesProps> = ({
     setObjective,
     activeBlock,
     isDarkTheme,
-    setIsSaved,
     onUpdateActiveBlock,
-    onDeleteBlock
+    onDeleteBlock,
+    usedHtmlIds = []
 }) => {
+    const htmlId = (activeBlock?.htmlId || '').trim();
+    const htmlIdError = !htmlId ? null
+        : !HTML_ID_RE.test(htmlId) ? 'Chỉ dùng chữ không dấu, số, "-" hoặc "_", bắt đầu bằng chữ.'
+            : usedHtmlIds.includes(htmlId) ? 'ID này đã được khối khác dùng.' : null;
     return (
-        <div className={`w-72 border-l p-5 flex flex-col gap-5 overflow-y-auto flex-shrink-0 text-left ${
+        <div className={`w-72 max-w-full border-l p-5 flex flex-col gap-5 overflow-y-auto flex-shrink-0 text-left ${
             isDarkTheme ? 'bg-[#121217] border-white/10' : 'bg-white border-slate-200'
         }`}>
             {/* General Lesson Properties */}
@@ -50,7 +60,7 @@ export const StudioBlockProperties: React.FC<StudioBlockPropertiesProps> = ({
                     <input
                         type="text"
                         value={lessonIdCode}
-                        onChange={(e) => { setLessonIdCode(e.target.value); setIsSaved(false); }}
+                        onChange={(e) => { setLessonIdCode(e.target.value); }}
                         className={`w-full border rounded-lg px-2.5 py-1.5 text-xs font-mono focus:outline-none ${
                             isDarkTheme ? 'bg-[#181820] border-white/10 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'
                         }`}
@@ -64,13 +74,13 @@ export const StudioBlockProperties: React.FC<StudioBlockPropertiesProps> = ({
                         </label>
                         <select
                             value={difficulty}
-                            onChange={(e) => { setDifficulty(e.target.value); setIsSaved(false); }}
+                            onChange={(e) => { setDifficulty(e.target.value); }}
                             className={`w-full border rounded-lg px-2 py-1.5 text-xs focus:outline-none ${
                                 isDarkTheme ? 'bg-[#181820] border-white/10 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'
                             }`}
                         >
                             <option value="EASY">Dễ</option>
-                            <option value="MEDIUM">Vừa</option>
+                            <option value="MEDIUM">Trung bình</option>
                             <option value="HARD">Khó</option>
                         </select>
                     </div>
@@ -81,7 +91,7 @@ export const StudioBlockProperties: React.FC<StudioBlockPropertiesProps> = ({
                         <input
                             type="number"
                             value={durationMinutes}
-                            onChange={(e) => { setDurationMinutes(Number(e.target.value)); setIsSaved(false); }}
+                            onChange={(e) => { setDurationMinutes(Number(e.target.value)); }}
                             className={`w-full border rounded-lg px-2 py-1.5 text-xs focus:outline-none ${
                                 isDarkTheme ? 'bg-[#181820] border-white/10 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'
                             }`}
@@ -95,7 +105,7 @@ export const StudioBlockProperties: React.FC<StudioBlockPropertiesProps> = ({
                     <textarea
                         rows={2}
                         value={objective}
-                        onChange={(e) => { setObjective(e.target.value); setIsSaved(false); }}
+                        onChange={(e) => { setObjective(e.target.value); }}
                         className={`w-full border rounded-lg px-2.5 py-1.5 text-xs focus:outline-none resize-none ${
                             isDarkTheme ? 'bg-[#181820] border-white/10 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'
                         }`}
@@ -113,8 +123,7 @@ export const StudioBlockProperties: React.FC<StudioBlockPropertiesProps> = ({
                 <h4 className={`text-sm font-bold flex items-center gap-2 ${
                     isDarkTheme ? 'text-white' : 'text-slate-900'
                 }`}>
-                    <span>{activeBlock?.type === 'code' ? '</> Khối mã' : activeBlock?.type === 'heading' ? 'H Tiêu đề' : activeBlock?.type}</span>
-                    {activeBlock?.language && <span className="text-xs text-purple-600">({activeBlock.language})</span>}
+                    <span>{activeBlock ? blockDisplayName(activeBlock) : 'Chưa chọn khối'}</span>
                 </h4>
             </div>
 
@@ -126,16 +135,18 @@ export const StudioBlockProperties: React.FC<StudioBlockPropertiesProps> = ({
                             Ngôn ngữ
                         </label>
                         <select
-                            value={activeBlock.language || 'SQL'}
+                            value={activeBlock.language || 'Python'}
                             onChange={(e) => onUpdateActiveBlock({ language: e.target.value })}
                             className={`w-full border rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:border-purple-500 ${
                                 isDarkTheme ? 'bg-[#181820] border-white/10 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
                             }`}
                         >
-                            <option value="SQL">SQL</option>
-                            <option value="Python">Python</option>
-                            <option value="JavaScript">JavaScript</option>
-                            <option value="HTML">HTML / CSS</option>
+                            {(SUPPORTED_LANGUAGES.includes(activeBlock.language || 'Python')
+                                ? SUPPORTED_LANGUAGES
+                                : [...SUPPORTED_LANGUAGES, activeBlock.language || 'Python']
+                            ).map(lang => (
+                                <option key={lang} value={lang}>{lang}</option>
+                            ))}
                         </select>
                     </div>
 
@@ -170,21 +181,21 @@ export const StudioBlockProperties: React.FC<StudioBlockPropertiesProps> = ({
                 <span className={`text-xs font-bold block ${isDarkTheme ? 'text-white/60' : 'text-slate-700'}`}>
                     Giao diện
                 </span>
-                <div>
+                {activeBlock?.type === 'code' && <div>
                     <label className={`block text-[11px] font-semibold mb-1 ${isDarkTheme ? 'text-white/50' : 'text-slate-600'}`}>
-                        Chủ đề
+                        Chủ đề khối mã
                     </label>
                     <select
                         value={activeBlock?.theme || 'Dark'}
-                        onChange={(e) => onUpdateActiveBlock({ theme: e.target.value as any })}
+                        onChange={(e) => onUpdateActiveBlock({ theme: e.target.value === 'Light' ? 'Light' : 'Dark' })}
                         className={`w-full border rounded-lg px-3 py-1.5 text-xs focus:outline-none ${
                             isDarkTheme ? 'bg-[#181820] border-white/10 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'
                         }`}
                     >
-                        <option value="Dark">Dark</option>
-                        <option value="Light">Light</option>
+                        <option value="Dark">Tối</option>
+                        <option value="Light">Sáng</option>
                     </select>
-                </div>
+                </div>}
                 <div>
                     <label className={`block text-[11px] font-semibold mb-1 ${isDarkTheme ? 'text-white/50' : 'text-slate-600'}`}>
                         Kích thước chữ
@@ -216,11 +227,17 @@ export const StudioBlockProperties: React.FC<StudioBlockPropertiesProps> = ({
                         type="text"
                         value={activeBlock?.htmlId || ''}
                         onChange={(e) => onUpdateActiveBlock({ htmlId: e.target.value })}
-                        placeholder={`block-${activeBlock?.id || 'id'}`}
+                        placeholder="vd: vi-du-1 (không bắt buộc)"
+                        aria-invalid={Boolean(htmlIdError)}
                         className={`w-full border rounded-lg px-3 py-1.5 text-xs font-mono focus:outline-none ${
+                            htmlIdError ? 'border-rose-400' : ''
+                        } ${
                             isDarkTheme ? 'bg-[#181820] border-white/10 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'
                         }`}
                     />
+                    {htmlIdError
+                        ? <span className="block mt-1 text-[10px] font-semibold text-rose-500">{htmlIdError}</span>
+                        : <span className={`block mt-1 text-[10px] ${isDarkTheme ? 'text-white/40' : 'text-slate-400'}`}>Dùng để liên kết tới khối này (#id).</span>}
                 </div>
                 <div>
                     <label className={`block text-[11px] font-semibold mb-1 ${isDarkTheme ? 'text-white/50' : 'text-slate-600'}`}>
@@ -235,6 +252,9 @@ export const StudioBlockProperties: React.FC<StudioBlockPropertiesProps> = ({
                             isDarkTheme ? 'bg-[#181820] border-white/10 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'
                         }`}
                     />
+                    <span className={`block mt-1 text-[10px] ${isDarkTheme ? 'text-white/40' : 'text-slate-400'}`}>
+                        Không hiện trên trang học viên, nhưng vẫn nằm trong dữ liệu bài học. Đừng ghi thông tin bí mật.
+                    </span>
                 </div>
             </div>
 

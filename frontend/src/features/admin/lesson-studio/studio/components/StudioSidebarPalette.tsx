@@ -2,6 +2,7 @@ import React from 'react';
 import { Droppable, Draggable, type DroppableProvided, type DraggableProvided } from '@hello-pangea/dnd';
 import { paletteCategories } from '../paletteConfig';
 import type { BlockType, PaletteItem } from '../types';
+import { foldForSearch } from '../blockLabels';
 
 interface StudioSidebarPaletteProps {
     searchBlockQuery: string;
@@ -16,18 +17,14 @@ export const StudioSidebarPalette: React.FC<StudioSidebarPaletteProps> = ({
     isDarkTheme,
     onAddBlock
 }) => {
-    // Flatten palette items for search & draggable indexing
-    let flattenedPaletteItems: PaletteItem[] = [];
-    paletteCategories.forEach(cat => {
-        cat.items.forEach(item => {
-            if (!searchBlockQuery || item.label.toLowerCase().includes(searchBlockQuery.toLowerCase()) || item.type.toLowerCase().includes(searchBlockQuery.toLowerCase())) {
-                flattenedPaletteItems.push(item);
-            }
-        });
-    });
+    // Search by Vietnamese name, accents optional ("bang" finds "Bảng"); the type name only on an exact word
+    const query = foldForSearch(searchBlockQuery.trim());
+    const matches = (item: PaletteItem) =>
+        !query || foldForSearch(item.label).includes(query) || item.type.toLowerCase() === query;
+    const flattenedPaletteItems: PaletteItem[] = paletteCategories.flatMap(cat => cat.items.filter(matches));
 
     return (
-        <div className={`w-80 border-r p-4 flex flex-col gap-4 overflow-y-auto flex-shrink-0 ${
+        <div className={`w-80 max-w-full border-r p-4 flex flex-col gap-4 overflow-y-auto flex-shrink-0 ${
             isDarkTheme ? 'bg-[#121217] border-white/10' : 'bg-white border-slate-200'
         }`}>
             {/* Header */}
@@ -67,11 +64,7 @@ export const StudioSidebarPalette: React.FC<StudioSidebarPaletteProps> = ({
                         className="space-y-4 text-left"
                     >
                         {paletteCategories.map((category, catIdx) => {
-                            const filteredItems = category.items.filter(item =>
-                                !searchBlockQuery ||
-                                item.label.toLowerCase().includes(searchBlockQuery.toLowerCase()) ||
-                                item.type.toLowerCase().includes(searchBlockQuery.toLowerCase())
-                            );
+                            const filteredItems = category.items.filter(matches);
 
                             if (filteredItems.length === 0) return null;
 
@@ -108,7 +101,7 @@ export const StudioSidebarPalette: React.FC<StudioSidebarPaletteProps> = ({
                                                             <div className="w-6 h-6 flex items-center justify-center">
                                                                 {item.icon}
                                                             </div>
-                                                            <span className="text-[10px] font-semibold text-center leading-tight line-clamp-1">
+                                                            <span className="text-[10px] font-semibold text-center leading-tight line-clamp-2 break-words w-full" title={item.label}>
                                                                 {item.label}
                                                             </span>
                                                         </div>
@@ -120,13 +113,18 @@ export const StudioSidebarPalette: React.FC<StudioSidebarPaletteProps> = ({
                                 </div>
                             );
                         })}
+                        {flattenedPaletteItems.length === 0 && (
+                            <p className={`text-xs text-center py-6 ${isDarkTheme ? 'text-white/50' : 'text-slate-500'}`}>
+                                Không có khối nào khớp với "{searchBlockQuery.trim()}".
+                            </p>
+                        )}
                         {paletteProvided.placeholder}
                     </div>
                 )}
             </Droppable>
 
             {/* Bottom Instruction Help Box (3px border radius) */}
-            <div className="mt-auto pt-4 border-t border-slate-100">
+            <div className={`mt-auto pt-4 border-t ${isDarkTheme ? 'border-white/10' : 'border-slate-100'}`}>
                 <div className={`border rounded-[3px] p-3 text-left space-y-1.5 shadow-none ${
                     isDarkTheme ? 'bg-[#181820] border-white/10' : 'bg-slate-50/90 border-slate-200/80'
                 }`}>

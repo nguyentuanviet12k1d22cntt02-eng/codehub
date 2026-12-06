@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { DragDropContext, type DropResult } from '@hello-pangea/dnd';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import rehypeRaw from 'rehype-raw';
 import {
     Table,
-    Database,
     Code2,
     Tag,
     Bold,
@@ -27,13 +27,19 @@ import {
 } from 'lucide-react';
 
 import type { BlockType, LessonBlock } from './studio/types';
-import { createDefaultBlock, parseMarkdownToBlocks, convertBlocksToMarkdown } from './studio/utils';
+import { createDefaultBlock, parseLessonMarkdown, serializeLessonMarkdown } from './studio/utils';
+import { blockDisplayName } from './studio/blockLabels';
 import { StudioTopBar } from './studio/components/StudioTopBar';
 import { StudioSidebarPalette } from './studio/components/StudioSidebarPalette';
 import { StudioCanvas } from './studio/components/StudioCanvas';
 import { StudioBlockProperties } from './studio/components/StudioBlockProperties';
 import { StudioBottomMiniMap } from './studio/components/StudioBottomMiniMap';
+import { ExerciseDescriptionEditor } from './studio/components/ExerciseDescriptionEditor';
+import { StudioDialogLayer } from './studio/components/StudioDialogLayer';
+import { useStudioDialogs } from './studio/useStudioDialogs';
+import { LessonContentRenderer } from '../../lesson/components/lesson/LessonContentRenderer';
 import { API_BASE_URL } from '../../../config/api';
+import { applyTheme, getInitialTheme } from '../../../utils/themeHelper';
 
 export * from './studio/types';
 
@@ -75,7 +81,8 @@ interface QuizQuestion {
 
 interface LessonStudioEditorProps {
     lesson: any;
-    onSave: (updatedLesson: any) => Promise<void>;
+    /** Save the lesson; resolves with the saved lesson (its id matters for a new lesson), rejects on failure */
+    onSave: (updatedLesson: any, options: { close: boolean }) => Promise<{ id?: string | number } | null | undefined>;
     onClose: () => void;
 }
 
@@ -87,10 +94,13 @@ const LiveMarkdownViewer: React.FC<{ content: string; isDarkTheme?: boolean }> =
         <div className={`prose max-w-none text-xs leading-relaxed ${isDarkTheme ? 'text-slate-200' : 'text-slate-800'}`}>
             <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
+                rehypePlugins={[rehypeRaw]}
                 components={{
                     p: ({ node, ...props }) => <p className="mb-2.5 last:mb-0 leading-relaxed font-sans" {...props} />,
                     strong: ({ node, ...props }) => <strong className="font-extrabold text-purple-600 dark:text-purple-400" {...props} />,
                     em: ({ node, ...props }) => <em className="italic text-slate-600 dark:text-slate-400" {...props} />,
+                    // The code component draws the whole code box; the outer <pre> would add a second frame
+                    pre: ({ children }) => <>{children}</>,
                     code: ({ node, className, children, ...props }) => {
                         const contentStr = String(children || '');
                         const hasNewline = contentStr.includes('\n');
@@ -102,17 +112,20 @@ const LiveMarkdownViewer: React.FC<{ content: string; isDarkTheme?: boolean }> =
                                 {children}
                             </code>
                         ) : (
-                            <div className="my-2.5 rounded-[5px] overflow-hidden border border-slate-700/60 bg-[#12131a] shadow-xs">
+                            <div className="not-prose my-2.5 rounded-[5px] overflow-hidden border border-slate-700/60 bg-[#12131a] shadow-xs">
                                 {match && (
                                     <div className="bg-[#181a24] border-b border-slate-700/50 px-3 py-1 flex items-center justify-between text-[10px] font-mono text-slate-400">
                                         <span className="font-bold uppercase tracking-wider text-purple-400">{match[1]}</span>
                                     </div>
                                 )}
-                                <pre className="p-3 overflow-x-auto text-xs font-mono text-[#00ff88] leading-relaxed">
-                                    <code className={className} {...props}>
-                                        {children}
-                                    </code>
-                                </pre>
+                                {/* Padding on a wrapper: the global .not-prose pre rule resets it on <pre> */}
+                                <div className="p-3 overflow-x-auto">
+                                    <pre className="text-xs font-mono text-[#00ff88] leading-relaxed">
+                                        <code className={className} {...props}>
+                                            {children}
+                                        </code>
+                                    </pre>
+                                </div>
                             </div>
                         );
                     },
@@ -149,40 +162,163 @@ const LiveMarkdownViewer: React.FC<{ content: string; isDarkTheme?: boolean }> =
     );
 };
 
+// The grading-rules comment kept at the end of an exercise statement; it is edited with the rule inputs,
+// not as part of the statement, and is added back when the exercise is saved
+const stripConstraintsComment = (description: string) =>
+    description.replace(/\s*<!--\s*CONSTRAINTS:\s*\{[\s\S]*?\}\s*-->/g, '');
+
+// Grading rules stored in the CONSTRAINTS comment of a statement (empty rules when there is none)
+const parseExerciseRules = (description: string) => {
+    const match = /<!--\s*CONSTRAINTS:\s*(\{[\s\S]*?\})\s*-->/.exec(description || '');
+    const cfg: { requireComment?: unknown; requiredKeywords?: unknown; forbiddenKeywords?: unknown; customErrorMessage?: unknown } = (() => {
+        try {
+            const parsed = match ? JSON.parse(match[1]) : {};
+            return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch {
+            return {};
+        }
+    })();
+    const list = (v: unknown) => (Array.isArray(v) ? v.map(String) : []);
+    return {
+        requireComment: Boolean(cfg.requireComment),
+        requiredKeywords: list(cfg.requiredKeywords),
+        forbiddenKeywords: list(cfg.forbiddenKeywords),
+        customErrorMessage: typeof cfg.customErrorMessage === 'string' ? cfg.customErrorMessage : ''
+    };
+};
+
+// Everything that is saved for an exercise, in a form that can be compared: tells which exercises
+// have unsaved edits. Grading rules are read from the CONSTRAINTS comment, so formatting does not matter.
+const exerciseFingerprint = (ex: CodingExercise) => {
+    const rules = parseExerciseRules(ex.problemDescription || '');
+    return JSON.stringify({
+        title: ex.title || '',
+        difficulty: ex.difficulty || '',
+        description: stripConstraintsComment(ex.problemDescription || '').trim(),
+        starterCode: ex.starterCode || '',
+        solutionCode: ex.solutionCode || '',
+        testCases: (ex.testCases || []).map(tc => [tc.id || '', tc.input || '', tc.expectedOutput || '', Boolean(tc.isHidden)]),
+        requireComment: rules.requireComment,
+        requiredKeywords: rules.requiredKeywords,
+        forbiddenKeywords: rules.forbiddenKeywords,
+        customErrorMessage: rules.customErrorMessage.trim()
+    });
+};
+
+// Grading rules typed in the exercise form, written back as the CONSTRAINTS comment after the statement
+interface ExerciseRules {
+    requireComment: boolean;
+    requiredKeywords: string;
+    forbiddenKeywords: string;
+    customErrorMessage: string;
+}
+
+const buildExerciseDescription = (description: string, rules: ExerciseRules) => {
+    const cleanDesc = stripConstraintsComment(description || '').trim();
+    const reqArr = rules.requiredKeywords.split(',').map(s => s.trim()).filter(Boolean);
+    const forbArr = rules.forbiddenKeywords.split(',').map(s => s.trim()).filter(Boolean);
+    if (!rules.requireComment && reqArr.length === 0 && forbArr.length === 0 && !rules.customErrorMessage.trim()) {
+        return cleanDesc;
+    }
+    const constraintObj = {
+        requireComment: rules.requireComment,
+        requiredKeywords: reqArr,
+        forbiddenKeywords: forbArr,
+        customErrorMessage: rules.customErrorMessage.trim() || undefined
+    };
+    return `${cleanDesc}\n\n<!-- CONSTRAINTS: ${JSON.stringify(constraintObj)} -->`;
+};
+
+// What still has to be filled in before an exercise can be saved
+const exerciseProblems = (ex: CodingExercise): string[] => {
+    const problems: string[] = [];
+    if (!(ex.title || '').trim()) problems.push('chưa có tiêu đề');
+    if (!stripConstraintsComment(ex.problemDescription || '').trim()) problems.push('chưa có đề bài');
+    if (!ex.testCases || ex.testCases.length === 0) problems.push('chưa có test case nào');
+    (ex.testCases || []).forEach((tc, i) => {
+        if (!(tc.expectedOutput || '').trim()) problems.push(`test case #${i + 1} chưa có kết quả mong đợi`);
+    });
+    return problems;
+};
+
+// What still has to be filled in before a quiz question can be saved
+const quizProblems = (q: QuizQuestion): string[] => {
+    const problems: string[] = [];
+    if (!(q.question || '').trim()) problems.push('chưa có nội dung câu hỏi');
+    (q.options || []).forEach(o => {
+        if (!(o.text || '').trim()) problems.push(`đáp án ${o.key} còn trống`);
+    });
+    const correct = (q.options || []).filter(o => o.isCorrect).length;
+    if (correct !== 1) problems.push('cần chọn đúng 1 đáp án đúng');
+    return problems;
+};
+
+// Lessons store difficulty either as EASY/MEDIUM/HARD or as the Vietnamese label; the editor works with the code
+type DifficultyCode = 'EASY' | 'MEDIUM' | 'HARD';
+const DIFFICULTY_LABELS: Record<DifficultyCode, string> = { EASY: 'Dễ', MEDIUM: 'Trung bình', HARD: 'Khó' };
+const normalizeDifficulty = (value?: string): DifficultyCode => {
+    const v = (value || '').trim().toUpperCase();
+    if (v === 'HARD' || v === 'KHÓ' || v === 'KHO') return 'HARD';
+    if (v === 'MEDIUM' || v === 'TRUNG BÌNH' || v === 'TRUNGBINH' || v === 'TRUNG BINH' || v === 'VỪA') return 'MEDIUM';
+    return 'EASY';
+};
+// The value to store: unchanged if the level was not changed, otherwise in the style the lesson already used
+const difficultyToStore = (chosen: DifficultyCode, original?: string) => {
+    if (original && normalizeDifficulty(original) === chosen) return original;
+    const usesLabels = Boolean(original) && !/^(EASY|MEDIUM|HARD)$/i.test((original || '').trim());
+    return usesLabels ? DIFFICULTY_LABELS[chosen] : chosen;
+};
+
+const EXERCISE_DIFFICULTY_STYLE: Record<DifficultyCode, string> = {
+    EASY: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/30',
+    MEDIUM: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/30',
+    HARD: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:border-rose-500/30'
+};
+
+// Comment marker of a language, for starter code templates
+const commentPrefixFor = (language: string) => {
+    const l = (language || '').toLowerCase();
+    if (l === 'sql') return '--';
+    if (['javascript', 'typescript', 'c++', 'cpp', 'java', 'c#', 'c'].includes(l)) return '//';
+    return '#';
+};
+
+// Error text of a failed request: the server's message when it sent one
+const describeFailure = async (res: Response) => {
+    const body = await res.json().catch(() => null);
+    return (body && typeof body.message === 'string' && body.message) || `mã lỗi ${res.status}`;
+};
+
 // ==========================================
 // 🛠️ QUICK FORMAT INSERTION TOOLBAR
 // ==========================================
 interface QuickInsertToolbarProps {
     onInsert: (textToInsert: string) => void;
     isDarkTheme?: boolean;
+    /** Language of the lesson's code (Python, SQL...), used for the code block template */
+    language?: string;
 }
 
-const QuickInsertToolbar: React.FC<QuickInsertToolbarProps> = ({ onInsert, isDarkTheme }) => {
+const QuickInsertToolbar: React.FC<QuickInsertToolbarProps> = ({ onInsert, isDarkTheme, language = 'Python' }) => {
     const insertTableTemplate = () => {
-        const tableMD = `\n| EMPLOYEEID | FULLNAME | AGE | DEPARTMENT |\n| :--- | :--- | :--- | :--- |\n| 1 | Nguyễn Văn A | 22 | IT |\n| 2 | Trần Thị B | 25 | Sales |\n| 3 | Lê Văn C | 35 | Sales |\n| 4 | Phạm Minh D | 28 | HR |\n\n`;
-        onInsert(tableMD);
+        onInsert(`\n| Cột 1 | Cột 2 | Cột 3 |\n| :--- | :--- | :--- |\n| ... | ... | ... |\n| ... | ... | ... |\n\n`);
     };
 
-    const insertSqlBlockTemplate = () => {
-        const sqlMD = `\n\`\`\`sql\nSELECT *\nFROM hr.Employees\nWHERE Age > 30\n  AND Department = 'Sales'\n  OR Department = 'IT';\n\`\`\`\n\n`;
-        onInsert(sqlMD);
-    };
-
-    const insertPythonBlockTemplate = () => {
-        const pyMD = `\n\`\`\`python\ndef tinh_tong(a, b):\n    return a + b\n\nprint(tinh_tong(5, 10))\n\`\`\`\n\n`;
-        onInsert(pyMD);
+    const insertCodeBlockTemplate = () => {
+        const fence = language.toLowerCase() === 'c++' ? 'cpp' : language.toLowerCase();
+        onInsert(`\n\`\`\`${fence}\n${commentPrefixFor(language)} Viết đoạn code ở đây\n\`\`\`\n\n`);
     };
 
     const insertBadge = () => {
-        onInsert(' `hr.Employees` ');
+        onInsert(' `ten_bien` ');
     };
 
     const insertBold = () => {
-        onInsert(' **chắc chắn sẽ xuất hiện** ');
+        onInsert(' **chữ in đậm** ');
     };
 
     const insertCallout = () => {
-        onInsert('\n> 💡 **Lưu ý:** Ghi chú quan trọng ở đây...\n\n');
+        onInsert('\n> 💡 **Lưu ý:** ...\n\n');
     };
 
     const btnStyle = `px-2 py-1 rounded-[3px] border text-[11px] font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
@@ -198,19 +334,15 @@ const QuickInsertToolbar: React.FC<QuickInsertToolbarProps> = ({ onInsert, isDar
             </span>
             <button type="button" onClick={insertTableTemplate} className={btnStyle} title="Chèn bảng dữ liệu mẫu">
                 <Table className="w-3.5 h-3.5 text-indigo-500" />
-                <span>Bảng dữ liệu</span>
+                <span>Bảng</span>
             </button>
-            <button type="button" onClick={insertSqlBlockTemplate} className={btnStyle} title="Chèn khối lệnh SQL">
-                <Database className="w-3.5 h-3.5 text-blue-500" />
-                <span>Khối SQL</span>
-            </button>
-            <button type="button" onClick={insertPythonBlockTemplate} className={btnStyle} title="Chèn khối code Python">
+            <button type="button" onClick={insertCodeBlockTemplate} className={btnStyle} title={`Chèn khối code ${language}`}>
                 <Code2 className="w-3.5 h-3.5 text-emerald-500" />
-                <span>Code Python</span>
+                <span>Khối code ({language})</span>
             </button>
-            <button type="button" onClick={insertBadge} className={btnStyle} title="Chèn badge tên bảng/cột">
+            <button type="button" onClick={insertBadge} className={btnStyle} title="Chèn tên biến/hàm dạng code">
                 <Tag className="w-3.5 h-3.5 text-amber-500" />
-                <span>Badge tên</span>
+                <span>Tên dạng code</span>
             </button>
             <button type="button" onClick={insertBold} className={btnStyle} title="In đậm văn bản">
                 <Bold className="w-3.5 h-3.5 text-slate-700 dark:text-slate-200" />
@@ -231,24 +363,76 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
     const [title, setTitle] = useState(lesson.title || '');
     const [lessonIdCode, setLessonIdCode] = useState(lesson.lessonId || '');
     const [objective, setObjective] = useState(lesson.objective || '');
-    const [difficulty, setDifficulty] = useState(lesson.difficulty || 'EASY');
+    const [difficulty, setDifficulty] = useState<string>(() => normalizeDifficulty(lesson.difficulty));
     const [durationMinutes, setDurationMinutes] = useState(lesson.durationMinutes || 15);
-    const [blocks, setBlocks] = useState<LessonBlock[]>(() => parseMarkdownToBlocks(lesson.content || '', lesson.title || ''));
-    const [selectedBlockId, setSelectedBlockId] = useState<string>(blocks[0]?.id || '');
+    // The loaded document: its blocks, plus the text around them (frontmatter...) that the editor does not show
+    const [loaded] = useState(() => parseLessonMarkdown(lesson.content || '', lesson.title || ''));
+    // Undo/redo timeline; the shown blocks are always timeline.entries[timeline.index]
+    const [timeline, setTimeline] = useState<{ entries: LessonBlock[][]; index: number }>(() => ({ entries: [loaded.blocks], index: 0 }));
+    const blocks = timeline.entries[timeline.index];
+    const historyIndex = timeline.index;
+    const lastEditRef = useRef<{ key: string; at: number } | null>(null);
+    const [selectedBlockId, setSelectedBlockId] = useState<string>(loaded.blocks[0]?.id || '');
     const [searchBlockQuery, setSearchBlockQuery] = useState('');
-    const [isSaved, setIsSaved] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
-    const [history, setHistory] = useState<LessonBlock[][]>([blocks]);
-    const [historyIndex, setHistoryIndex] = useState(0);
+    const [saveError, setSaveError] = useState<string | null>(null);
+    const [savedAt, setSavedAt] = useState<string | null>(null);
+    // The lesson's database id; a new lesson gets one on its first save, and later saves update it
+    const [lessonRecordId, setLessonRecordId] = useState<string | undefined>(lesson.id);
+    // What was last loaded or saved; "saved" means the current state is exactly that
+    const [savedState, setSavedState] = useState(() => ({
+        blocks: loaded.blocks,
+        title: lesson.title || '',
+        lessonIdCode: lesson.lessonId || '',
+        objective: lesson.objective || '',
+        difficulty: normalizeDifficulty(lesson.difficulty) as string,
+        durationMinutes: lesson.durationMinutes || 15
+    }));
+    // Blocks count as saved when they would write the same markdown (e.g. a deleted block was put back)
+    const savedMarkdown = useMemo(() => serializeLessonMarkdown(savedState.blocks), [savedState.blocks]);
+    const isSaved = (blocks === savedState.blocks || serializeLessonMarkdown(blocks) === savedMarkdown)
+        && title === savedState.title
+        && lessonIdCode === savedState.lessonIdCode
+        && objective === savedState.objective
+        && difficulty === savedState.difficulty
+        && durationMinutes === savedState.durationMinutes;
     const [previewMode, setPreviewMode] = useState(false);
-    const [isDarkTheme, setIsDarkTheme] = useState(false);
-    const [insertMenuOpenIndex, setInsertMenuOpenIndex] = useState<number | null>(null);
+    // The editor follows the app's light/dark theme, and switching it here switches the app too,
+    // so the `dark:` styles everywhere in the editor always agree with the theme shown
+    const [isDarkTheme, setIsDarkThemeState] = useState(() => getInitialTheme() === 'dark');
+    const setIsDarkTheme = (dark: boolean) => {
+        applyTheme(dark ? 'dark' : 'light');
+        setIsDarkThemeState(dark);
+        window.dispatchEvent(new Event('theme-change'));
+    };
+    useEffect(() => {
+        const sync = () => setIsDarkThemeState(getInitialTheme() === 'dark');
+        window.addEventListener('theme-change', sync);
+        return () => window.removeEventListener('theme-change', sync);
+    }, []);
+    // Side panels: both on wide screens; on smaller ones the block library starts hidden
+    const [showLibrary, setShowLibrary] = useState(() => window.innerWidth >= 1280);
+    const [showSettings, setShowSettings] = useState(() => window.innerWidth >= 1024);
+    const dialogs = useStudioDialogs();
+    const { notify, confirm } = dialogs;
+    // Main language of the lesson's code blocks, for exercise and question templates
+    const lessonLanguage = (() => {
+        const counts = new Map<string, number>();
+        loaded.blocks.forEach(b => {
+            if (b.type === 'code' && b.language) counts.set(b.language, (counts.get(b.language) || 0) + 1);
+        });
+        return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || 'Python';
+    })();
 
     // ============ EXERCISES & TESTCASES STATES ============
     const [exercises, setExercises] = useState<CodingExercise[]>([]);
+    // The exercises as last loaded from the server: what "saved" means for the exercises tab
+    const [serverExercises, setServerExercises] = useState<CodingExercise[]>([]);
+    const [exercisesLoaded, setExercisesLoaded] = useState(false);
+    const [exercisesError, setExercisesError] = useState<string | null>(null);
     const [selectedExerciseId, setSelectedExerciseId] = useState<string>('');
     const [editingExercise, setEditingExercise] = useState<CodingExercise | null>(null);
-    const [exerciseDescriptionViewMode, setExerciseDescriptionViewMode] = useState<'edit' | 'preview' | 'split'>('split');
+    const [exerciseDescriptionViewMode, setExerciseDescriptionViewMode] = useState<'visual' | 'markdown' | 'preview'>('visual');
     const [deletedTestCaseIds, setDeletedTestCaseIds] = useState<string[]>([]);
     const [isSavingExercise, setIsSavingExercise] = useState(false);
 
@@ -257,30 +441,14 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
     const [requiredKeywords, setRequiredKeywords] = useState<string>('');
     const [forbiddenKeywords, setForbiddenKeywords] = useState<string>('');
     const [customErrorMessage, setCustomErrorMessage] = useState<string>('');
+    const currentRules: ExerciseRules = { requireComment, requiredKeywords, forbiddenKeywords, customErrorMessage };
 
     const loadExerciseConstraints = (ex: CodingExercise | null) => {
-        if (!ex) {
-            setRequireComment(false);
-            setRequiredKeywords('');
-            setForbiddenKeywords('');
-            setCustomErrorMessage('');
-            return;
-        }
-        const match = /<!--\s*CONSTRAINTS:\s*(\{[\s\S]*?\})\s*-->/.exec(ex.problemDescription || '');
-        if (match) {
-            try {
-                const cfg = JSON.parse(match[1]);
-                setRequireComment(Boolean(cfg.requireComment));
-                setRequiredKeywords(Array.isArray(cfg.requiredKeywords) ? cfg.requiredKeywords.join(', ') : '');
-                setForbiddenKeywords(Array.isArray(cfg.forbiddenKeywords) ? cfg.forbiddenKeywords.join(', ') : '');
-                setCustomErrorMessage(cfg.customErrorMessage || '');
-                return;
-            } catch {}
-        }
-        setRequireComment(false);
-        setRequiredKeywords('');
-        setForbiddenKeywords('');
-        setCustomErrorMessage('');
+        const rules = parseExerciseRules(ex?.problemDescription || '');
+        setRequireComment(rules.requireComment);
+        setRequiredKeywords(rules.requiredKeywords.join(', '));
+        setForbiddenKeywords(rules.forbiddenKeywords.join(', '));
+        setCustomErrorMessage(rules.customErrorMessage);
     };
 
     // ============ QUIZZES STATES ============
@@ -299,18 +467,44 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
         };
     };
 
-    // Load exercises & quizzes for this lesson
-    const fetchExercises = async () => {
-        if (!lesson.id) return;
+    // Load the exercises from the server. Unsaved edits of other exercises are kept; focusId is the
+    // exercise to show afterwards. pending: per exercise, test case changes the server did not take
+    // (kept so that the next save retries them); notDeleted: test cases that could not be deleted.
+    const fetchExercises = async (
+        focusId?: string,
+        pending: Record<string, TestCase[]> = {},
+        notDeleted: string[] = [],
+        saved: string[] = []
+    ) => {
+        if (!lessonRecordId) return;
+        setExercisesError(null);
         try {
-            const res = await fetch(`${API_BASE_URL}/api/admin/exercises?lessonId=${lesson.id}`, {
+            const res = await fetch(`${API_BASE_URL}/api/admin/exercises?lessonId=${lessonRecordId}`, {
                 headers: getAuthHeaders()
             });
+            if (!res.ok) throw new Error(await describeFailure(res));
             const data = await res.json();
-            const list = Array.isArray(data) ? data : [];
+            const fromServer: CodingExercise[] = Array.isArray(data) ? data : [];
+            const list = fromServer.map(server => {
+                const failed = pending[server.id] || [];
+                if (saved.includes(server.id) || failed.length > 0 || notDeleted.length > 0) {
+                    if (failed.length === 0 && notDeleted.length === 0) return server;
+                    const failedById = new Map(failed.filter(tc => tc.id).map(tc => [tc.id, tc]));
+                    const kept = (server.testCases || [])
+                        .filter(tc => !tc.id || !notDeleted.includes(tc.id))
+                        .map(tc => failedById.get(tc.id) || tc);
+                    return { ...server, testCases: [...kept, ...failed.filter(tc => !tc.id)] };
+                }
+                const local = exercises.find(e => e.id === server.id);
+                const before = serverExercises.find(e => e.id === server.id);
+                return local && before && exerciseFingerprint(local) !== exerciseFingerprint(before) ? local : server;
+            });
+            setServerExercises(fromServer);
             setExercises(list);
+            setExercisesLoaded(true);
             if (list.length > 0) {
-                const target = list.find(e => e.id === selectedExerciseId) || list[0];
+                const wantedId = focusId ?? selectedExerciseId;
+                const target = list.find(e => e.id === wantedId) || list[0];
                 setSelectedExerciseId(target.id);
                 setEditingExercise(JSON.parse(JSON.stringify(target)));
                 loadExerciseConstraints(target);
@@ -319,63 +513,82 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
                 setEditingExercise(null);
                 loadExerciseConstraints(null);
             }
-            setDeletedTestCaseIds([]);
+            setDeletedTestCaseIds(notDeleted);
         } catch (err) {
             console.error('Lỗi khi tải bài tập:', err);
+            setExercisesError(err instanceof Error && err.message ? err.message : 'Lỗi kết nối');
         }
     };
 
     const fetchQuizzes = async () => {
-        if (!lesson.id) return;
+        if (!lessonRecordId) return;
         try {
-            const res = await fetch(`${API_BASE_URL}/api/admin/quizzes?lessonId=${lesson.id}`, {
+            const res = await fetch(`${API_BASE_URL}/api/admin/quizzes?lessonId=${lessonRecordId}`, {
                 headers: getAuthHeaders()
             });
             const data = await res.json();
             setQuizzes(Array.isArray(data) ? data : []);
         } catch (err) {
             console.error('Lỗi khi tải câu hỏi:', err);
+            notify('error', 'Không tải được câu hỏi trắc nghiệm. Kiểm tra kết nối rồi mở lại tab.');
         }
     };
 
     useEffect(() => {
-        if (activeTab === 'exercises') {
+        // Exercises load once; coming back to the tab keeps whatever is being edited
+        if (activeTab === 'exercises' && !exercisesLoaded) {
             fetchExercises();
         } else if (activeTab === 'quizzes') {
             fetchQuizzes();
         }
     }, [activeTab]);
 
-    // Push state to history for undo/redo
-    const updateBlocksWithHistory = (newBlocks: LessonBlock[]) => {
-        setBlocks(newBlocks);
-        setIsSaved(false);
-        const newHist = history.slice(0, historyIndex + 1);
-        newHist.push(newBlocks);
-        setHistory(newHist);
-        setHistoryIndex(newHist.length - 1);
+    // Apply a change to the latest blocks and record it for undo/redo. Edits with the same coalesceKey
+    // in quick succession (typing in one field) become a single undo step.
+    const updateBlocks = (change: (current: LessonBlock[]) => LessonBlock[], coalesceKey?: string) => {
+        const now = Date.now();
+        const last = lastEditRef.current;
+        const merge = Boolean(coalesceKey && last && last.key === coalesceKey && now - last.at < 1000);
+        lastEditRef.current = coalesceKey ? { key: coalesceKey, at: now } : null;
+        setTimeline(t => {
+            const current = t.entries[t.index];
+            const next = change(current);
+            if (next === current) return t;
+            const entries = t.entries.slice(0, t.index + 1);
+            if (merge && t.index > 0) {
+                entries[entries.length - 1] = next;
+                return { entries, index: t.index };
+            }
+            entries.push(next);
+            const kept = entries.length > 200 ? entries.slice(entries.length - 200) : entries;
+            return { entries: kept, index: kept.length - 1 };
+        });
     };
 
     const handleUndo = () => {
-        if (historyIndex > 0) {
-            setHistoryIndex(historyIndex - 1);
-            setBlocks(history[historyIndex - 1]);
-        }
+        lastEditRef.current = null;
+        setTimeline(t => (t.index > 0 ? { ...t, index: t.index - 1 } : t));
     };
 
     const handleRedo = () => {
-        if (historyIndex < history.length - 1) {
-            setHistoryIndex(historyIndex + 1);
-            setBlocks(history[historyIndex + 1]);
-        }
+        lastEditRef.current = null;
+        setTimeline(t => (t.index < t.entries.length - 1 ? { ...t, index: t.index + 1 } : t));
+    };
+
+    // Select a block and bring it into view (structure bar at the bottom)
+    const handleGoToBlock = (id: string) => {
+        setSelectedBlockId(id);
+        window.requestAnimationFrame(() => {
+            const el = document.querySelector(`[data-block-id="${CSS.escape(id)}"]`);
+            el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
     };
 
     // Add Block to end
     const handleAddBlock = (type: BlockType) => {
         const newId = `block-${Date.now()}`;
         const newBlock: LessonBlock = createDefaultBlock(type, newId);
-        const newBlocks = [...blocks, newBlock];
-        updateBlocksWithHistory(newBlocks);
+        updateBlocks(current => [...current, newBlock]);
         setSelectedBlockId(newId);
     };
 
@@ -383,29 +596,57 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
     const handleInsertBlockAt = (type: BlockType, index: number) => {
         const newId = `block-${Date.now()}`;
         const newBlock: LessonBlock = createDefaultBlock(type, newId);
-        const newBlocks = [...blocks];
-        newBlocks.splice(index + 1, 0, newBlock);
-        updateBlocksWithHistory(newBlocks);
+        updateBlocks(current => {
+            const next = [...current];
+            next.splice(index + 1, 0, newBlock);
+            return next;
+        });
         setSelectedBlockId(newId);
-        setInsertMenuOpenIndex(null);
     };
 
-    // Update active block
+    // Update one block by id (edits typed inside a block card always target that card's block)
+    const handleUpdateBlock = (id: string, fields: Partial<LessonBlock>) => {
+        updateBlocks(
+            current => (current.some(b => b.id === id) ? current.map(b => (b.id === id ? { ...b, ...fields } : b)) : current),
+            `${id}:${Object.keys(fields).sort().join(',')}`
+        );
+    };
+
+    // Update the selected block (settings panel, formatting toolbar)
     const handleUpdateActiveBlock = (fields: Partial<LessonBlock>) => {
         if (!activeBlock) return;
-        const newBlocks = blocks.map(b => b.id === activeBlock.id ? { ...b, ...fields } : b);
-        updateBlocksWithHistory(newBlocks);
+        handleUpdateBlock(activeBlock.id, fields);
     };
 
-    // Delete block
+    // Delete block; the notice offers to put it back
     const handleDeleteBlock = (id: string) => {
         if (blocks.length <= 1) {
-            alert('Bài học phải có ít nhất 1 khối nội dung.');
+            notify('info', 'Bài học phải có ít nhất 1 khối nội dung.');
             return;
         }
+        const removedIndex = blocks.findIndex(b => b.id === id);
+        const removed = blocks[removedIndex];
         const newBlocks = blocks.filter(b => b.id !== id);
-        updateBlocksWithHistory(newBlocks);
-        setSelectedBlockId(newBlocks[0].id);
+        updateBlocks(current => current.filter(b => b.id !== id));
+        if (id === selectedBlockId) {
+            setSelectedBlockId(newBlocks[Math.min(Math.max(removedIndex, 0), newBlocks.length - 1)].id);
+        }
+        if (removed) {
+            notify('info', `Đã xoá khối ${blockDisplayName(removed)}.`, {
+                action: {
+                    label: 'Hoàn tác',
+                    run: () => {
+                        updateBlocks(current => {
+                            if (current.some(b => b.id === removed.id)) return current;
+                            const next = [...current];
+                            next.splice(Math.min(removedIndex, next.length), 0, removed);
+                            return next;
+                        });
+                        setSelectedBlockId(removed.id);
+                    }
+                }
+            });
+        }
     };
 
     // Drag and drop handler
@@ -417,65 +658,121 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
                 const blockType = result.draggableId.replace('sidebar-', '') as BlockType;
                 const newId = `block-${Date.now()}`;
                 const newBlock = createDefaultBlock(blockType, newId);
-                const newBlocks = [...blocks];
-                newBlocks.splice(result.destination.index, 0, newBlock);
-                updateBlocksWithHistory(newBlocks);
+                const at = result.destination.index;
+                updateBlocks(current => {
+                    const next = [...current];
+                    next.splice(at, 0, newBlock);
+                    return next;
+                });
                 setSelectedBlockId(newId);
             }
             return;
         }
 
         if (result.source.droppableId === 'lesson-blocks-droppable' && result.destination.droppableId === 'lesson-blocks-droppable') {
-            const items = Array.from(blocks);
-            const [reorderedItem] = items.splice(result.source.index, 1);
-            items.splice(result.destination.index, 0, reorderedItem);
-            updateBlocksWithHistory(items);
+            const from = result.source.index;
+            const to = result.destination.index;
+            if (from === to) return;
+            updateBlocks(current => {
+                const items = Array.from(current);
+                const [reorderedItem] = items.splice(from, 1);
+                items.splice(to, 0, reorderedItem);
+                return items;
+            });
         }
     };
 
     // Save All Lesson Content
-    const handleSaveAll = async () => {
+    const handleSaveAll = async ({ close }: { close: boolean } = { close: false }) => {
+        if (isSaving) return;
         setIsSaving(true);
+        setSaveError(null);
+        const snapshot = { blocks, title, lessonIdCode, objective, difficulty, durationMinutes };
         try {
-            const finalMarkdown = convertBlocksToMarkdown(blocks);
-            await onSave({
-                ...lesson,
+            // Untouched blocks and the text around them (frontmatter...) are written back exactly as loaded
+            const finalMarkdown = serializeLessonMarkdown(blocks, { prefix: loaded.prefix, suffix: loaded.suffix });
+            const saved = await onSave({
+                id: lessonRecordId,
+                chapterId: lesson.chapterId,
+                orderIndex: lesson.orderIndex,
+                isFree: lesson.isFree,
+                keyKnowledge: lesson.keyKnowledge,
                 title,
                 lessonId: lessonIdCode,
                 objective,
-                difficulty,
+                difficulty: difficultyToStore(normalizeDifficulty(difficulty), lesson.difficulty),
                 durationMinutes,
                 content: finalMarkdown
-            });
-            setIsSaved(true);
+            }, { close });
+            // Only a save that went through marks the lesson as saved
+            setSavedState(snapshot);
+            setSavedAt(new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }));
+            if (saved && typeof saved.id === 'string') setLessonRecordId(saved.id);
+            lastEditRef.current = null;
+            return true;
+        } catch (err) {
+            setSaveError(err instanceof Error && err.message ? err.message : 'Không thể lưu bài học');
+            return false;
         } finally {
             setIsSaving(false);
         }
     };
 
-    // Helper to get current full snapshot of editingExercise with latest constraint inputs
+    // Closing with unsaved changes asks first; so does leaving or reloading the page
+    const handleRequestClose = async () => {
+        if (hasUnsavedWork) {
+            const ok = await confirm({
+                title: 'Đóng khi chưa lưu?',
+                message: `${unsavedWorkLabel} có thay đổi chưa lưu. Đóng trình soạn thảo sẽ bỏ các thay đổi này.`,
+                confirmLabel: 'Bỏ thay đổi và đóng',
+                cancelLabel: 'Ở lại soạn tiếp',
+                danger: true
+            });
+            if (!ok) return;
+        }
+        onClose();
+    };
+
+
+    // The exercise being edited, with the grading rules typed in the form written into its statement
     const getSnapshotOfCurrentExercise = (): CodingExercise | null => {
         if (!editingExercise) return null;
-        const cleanDesc = (editingExercise.problemDescription || '').replace(/<!--\s*CONSTRAINTS:\s*(\{[\s\S]*?\})\s*-->/g, '').trim();
-        const reqArr = requiredKeywords.split(',').map(s => s.trim()).filter(Boolean);
-        const forbArr = forbiddenKeywords.split(',').map(s => s.trim()).filter(Boolean);
-        
-        let finalDescription = cleanDesc;
-        if (requireComment || reqArr.length > 0 || forbArr.length > 0 || customErrorMessage.trim()) {
-            const constraintObj = {
-                requireComment,
-                requiredKeywords: reqArr,
-                forbiddenKeywords: forbArr,
-                customErrorMessage: customErrorMessage.trim() || undefined
-            };
-            finalDescription = `${cleanDesc}\n\n<!-- CONSTRAINTS: ${JSON.stringify(constraintObj)} -->`;
-        }
-
         return {
             ...editingExercise,
-            problemDescription: finalDescription
+            problemDescription: buildExerciseDescription(editingExercise.problemDescription || '', currentRules)
         };
     };
+
+    // Exercises whose edits are not saved yet ('NEW' for an exercise not created yet)
+    const unsavedExerciseIds = new Set<string>();
+    exercises.forEach(ex => {
+        const server = serverExercises.find(e => e.id === ex.id);
+        if (server && exerciseFingerprint(ex) !== exerciseFingerprint(server)) unsavedExerciseIds.add(ex.id);
+    });
+    const currentExerciseSnapshot = getSnapshotOfCurrentExercise();
+    if (currentExerciseSnapshot) {
+        const id = currentExerciseSnapshot.id || 'NEW';
+        const server = serverExercises.find(e => e.id === currentExerciseSnapshot.id);
+        if (!server || exerciseFingerprint(currentExerciseSnapshot) !== exerciseFingerprint(server) || deletedTestCaseIds.length > 0) {
+            unsavedExerciseIds.add(id);
+        } else {
+            unsavedExerciseIds.delete(id);
+        }
+    }
+    const hasUnsavedWork = !isSaved || unsavedExerciseIds.size > 0;
+    const unsavedWorkLabel = !isSaved && unsavedExerciseIds.size > 0 ? 'Bài học và bài tập'
+        : unsavedExerciseIds.size > 0 ? 'Bài tập' : 'Bài học';
+
+    // Leaving or reloading the page with unsaved work asks first
+    useEffect(() => {
+        if (!hasUnsavedWork) return;
+        const warnBeforeUnload = (e: BeforeUnloadEvent) => {
+            e.preventDefault();
+            e.returnValue = '';
+        };
+        window.addEventListener('beforeunload', warnBeforeUnload);
+        return () => window.removeEventListener('beforeunload', warnBeforeUnload);
+    }, [hasUnsavedWork]);
 
     const handleSelectExercise = (targetEx: CodingExercise) => {
         let latestList = [...exercises];
@@ -515,16 +812,18 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
             }
         }
 
+        // Empty statement: the visual editor then offers its statement template
+        const comment = commentPrefixFor(lessonLanguage);
         const newEx: CodingExercise = {
             id: '',
-            lessonId: lesson.id,
-            title: 'Bài tập thực hành mới',
+            lessonId: lessonRecordId || '',
+            title: '',
             difficulty: 'EASY',
-            problemDescription: 'Cho bảng dữ liệu `hr.Employees` sau:\n\n| EMPLOYEEID | FULLNAME | AGE | DEPARTMENT |\n| :--- | :--- | :--- | :--- |\n| 1 | Nguyễn Văn A | 22 | IT |\n| 2 | Trần Thị B | 25 | Sales |\n\n**Yêu cầu:** Viết câu lệnh truy vấn lọc danh sách nhân viên.',
-            starterCode: '# Viết code của bạn ở đây\n',
-            solutionCode: '# Lời giải tham khảo\n',
+            problemDescription: '',
+            starterCode: `${comment} Viết code của bạn ở đây\n`,
+            solutionCode: `${comment} Lời giải tham khảo\n`,
             testCases: [
-                { input: '', expectedOutput: 'Hello World', isHidden: false }
+                { input: '', expectedOutput: '', isHidden: false }
             ]
         };
         setEditingExercise(newEx);
@@ -533,118 +832,180 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
         loadExerciseConstraints(newEx);
     };
 
+    // Save one exercise and its test cases. Sends only new and changed test cases and checks every answer.
+    const saveExerciseRecord = async (ex: CodingExercise, deletedIds: string[]) => {
+        const isEdit = Boolean(ex.id);
+        const res = await fetch(isEdit ? `${API_BASE_URL}/api/admin/exercises/${ex.id}` : `${API_BASE_URL}/api/admin/exercises`, {
+            method: isEdit ? 'PUT' : 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({
+                title: ex.title,
+                difficulty: ex.difficulty,
+                problemDescription: ex.problemDescription,
+                starterCode: ex.starterCode,
+                solutionCode: ex.solutionCode,
+                lessonId: lessonRecordId
+            })
+        });
+        if (!res.ok) {
+            return { ok: false as const, error: await describeFailure(res) };
+        }
+        const savedEx = await res.json().catch(() => ({}));
+        const exerciseId: string = ex.id || savedEx.id;
+
+        const failures: string[] = [];
+        const failedTestCases: TestCase[] = [];
+        const before = serverExercises.find(e => e.id === ex.id);
+        const send = async (label: string, url: string, method: string, body?: unknown) => {
+            try {
+                const r = await fetch(url, { method, headers: getAuthHeaders(), body: body === undefined ? undefined : JSON.stringify(body) });
+                if (!r.ok) failures.push(`${label}: ${await describeFailure(r)}`);
+                return r.ok;
+            } catch {
+                failures.push(`${label}: lỗi kết nối`);
+                return false;
+            }
+        };
+        for (const [index, tc] of (ex.testCases || []).entries()) {
+            const fields = { input: tc.input || '', expectedOutput: tc.expectedOutput || '', isHidden: Boolean(tc.isHidden) };
+            if (tc.id) {
+                const old = before?.testCases?.find(t => t.id === tc.id);
+                const unchanged = old && (old.input || '') === fields.input
+                    && (old.expectedOutput || '') === fields.expectedOutput && Boolean(old.isHidden) === fields.isHidden;
+                if (unchanged) continue;
+                const ok = await send(`Test case ${index + 1}`, `${API_BASE_URL}/api/admin/testcases/${tc.id}`, 'PUT', fields);
+                if (!ok) failedTestCases.push(tc);
+            } else {
+                const ok = await send(`Test case ${index + 1} (mới)`, `${API_BASE_URL}/api/admin/testcases`, 'POST', { exerciseId, ...fields });
+                if (!ok) failedTestCases.push(tc);
+            }
+        }
+        // Deleted test cases; any that could not be deleted stay queued for the next save
+        const notDeleted: string[] = [];
+        for (const tcId of deletedIds) {
+            const ok = await send('Xóa test case', `${API_BASE_URL}/api/admin/testcases/${tcId}`, 'DELETE');
+            if (!ok) notDeleted.push(tcId);
+        }
+        return { ok: true as const, exerciseId, failures, failedTestCases, notDeleted };
+    };
+
+    // Unsaved exercises with what is still missing in each, the one being edited included
+    const collectUnsavedExercises = () => {
+        const current = getSnapshotOfCurrentExercise();
+        const list: CodingExercise[] = exercises.filter(ex => unsavedExerciseIds.has(ex.id) && ex.id !== current?.id);
+        if (current && unsavedExerciseIds.has(current.id || 'NEW')) list.push(current);
+        return list.map(ex => ({ ex, problems: exerciseProblems(ex) }));
+    };
+
+    // Save the given exercises one by one, then reload the list. Returns false if anything did not go through.
+    const saveExercises = async (items: CodingExercise[]) => {
+        const current = getSnapshotOfCurrentExercise();
+        const pending: Record<string, TestCase[]> = {};
+        const saved: string[] = [];
+        const messages: string[] = [];
+        let notDeleted = deletedTestCaseIds;
+        let focusId = current?.id || undefined;
+        for (const ex of items) {
+            const name = ex.title || 'Bài tập mới';
+            let result: Awaited<ReturnType<typeof saveExerciseRecord>>;
+            try {
+                // Queued deletions are sent once, with the first exercise saved
+                result = await saveExerciseRecord(ex, notDeleted);
+            } catch {
+                messages.push(`"${name}": lỗi kết nối máy chủ`);
+                continue;
+            }
+            if (!result.ok) {
+                messages.push(`"${name}": ${result.error}`);
+                continue;
+            }
+            notDeleted = result.notDeleted;
+            saved.push(result.exerciseId);
+            if (ex === current || (current && ex.id === current.id)) focusId = result.exerciseId;
+            if (result.failedTestCases.length > 0) pending[result.exerciseId] = result.failedTestCases;
+            result.failures.forEach(f => messages.push(`"${name}" – ${f}`));
+        }
+        if (saved.length > 0) await fetchExercises(focusId, pending, notDeleted, saved);
+        if (messages.length > 0) {
+            notify('error', `Một số thay đổi bài tập chưa lưu được:\n${messages.join('\n')}\nCác thay đổi này vẫn được giữ, hãy bấm lưu lại để thử tiếp.`);
+            return false;
+        }
+        return true;
+    };
+
+    // "Lưu bài tập & Test Cases": the exercise being edited
     const handleSaveExercise = async () => {
-        if (!editingExercise) return;
+        const snapshot = getSnapshotOfCurrentExercise();
+        if (!snapshot) return;
+        const problems = exerciseProblems(snapshot);
+        if (problems.length > 0) {
+            notify('error', `Chưa lưu được bài tập: ${problems.join(', ')}.`, { durationMs: 8000 });
+            return;
+        }
         setIsSavingExercise(true);
         try {
-            const isEdit = Boolean(editingExercise.id);
-            const url = isEdit
-                ? `${API_BASE_URL}/api/admin/exercises/${editingExercise.id}`
-                : `${API_BASE_URL}/api/admin/exercises`;
-            const method = isEdit ? 'PUT' : 'POST';
-
-            // Construct clean problemDescription with CONSTRAINTS metadata
-            const cleanDesc = (editingExercise.problemDescription || '').replace(/<!--\s*CONSTRAINTS:\s*(\{[\s\S]*?\})\s*-->/g, '').trim();
-            const reqArr = requiredKeywords.split(',').map(s => s.trim()).filter(Boolean);
-            const forbArr = forbiddenKeywords.split(',').map(s => s.trim()).filter(Boolean);
-            
-            let finalDescription = cleanDesc;
-            if (requireComment || reqArr.length > 0 || forbArr.length > 0 || customErrorMessage.trim()) {
-                const constraintObj = {
-                    requireComment,
-                    requiredKeywords: reqArr,
-                    forbiddenKeywords: forbArr,
-                    customErrorMessage: customErrorMessage.trim() || undefined
-                };
-                finalDescription = `${cleanDesc}\n\n<!-- CONSTRAINTS: ${JSON.stringify(constraintObj)} -->`;
-            }
-
-            const payload = {
-                title: editingExercise.title,
-                difficulty: editingExercise.difficulty,
-                problemDescription: finalDescription,
-                starterCode: editingExercise.starterCode,
-                solutionCode: editingExercise.solutionCode,
-                lessonId: lesson.id
-            };
-
-            const res = await fetch(url, {
-                method,
-                headers: getAuthHeaders(),
-                body: JSON.stringify(payload)
-            });
-
-            if (!res.ok) {
-                const err = await res.json();
-                alert(err.message || 'Lỗi khi lưu bài tập');
-                return;
-            }
-
-            const savedEx = await res.json();
-            const exerciseId = savedEx.id || editingExercise.id;
-
-            // Save / Update each testcase:
-            if (editingExercise.testCases && editingExercise.testCases.length > 0) {
-                for (const tc of editingExercise.testCases) {
-                    if (tc.id) {
-                        await fetch(`${API_BASE_URL}/api/admin/testcases/${tc.id}`, {
-                            method: 'PUT',
-                            headers: getAuthHeaders(),
-                            body: JSON.stringify({
-                                input: tc.input || '',
-                                expectedOutput: tc.expectedOutput || '',
-                                isHidden: Boolean(tc.isHidden)
-                            })
-                        });
-                    } else {
-                        await fetch(`${API_BASE_URL}/api/admin/testcases`, {
-                            method: 'POST',
-                            headers: getAuthHeaders(),
-                            body: JSON.stringify({
-                                exerciseId,
-                                input: tc.input || '',
-                                expectedOutput: tc.expectedOutput || '',
-                                isHidden: Boolean(tc.isHidden)
-                            })
-                        });
-                    }
-                }
-            }
-
-            // Delete deleted testcases:
-            if (deletedTestCaseIds.length > 0) {
-                for (const tcId of deletedTestCaseIds) {
-                    await fetch(`${API_BASE_URL}/api/admin/testcases/${tcId}`, {
-                        method: 'DELETE',
-                        headers: getAuthHeaders()
-                    });
-                }
-                setDeletedTestCaseIds([]);
-            }
-
-            alert(isEdit ? 'Đã lưu cập nhật bài tập và test cases thành công!' : 'Đã tạo bài tập mới thành công!');
-            await fetchExercises();
-        } catch {
-            alert('Lỗi kết nối máy chủ khi lưu bài tập');
+            const ok = await saveExercises([snapshot]);
+            if (ok) notify('success', snapshot.id ? 'Đã lưu bài tập và test case.' : 'Đã tạo bài tập mới.');
         } finally {
             setIsSavingExercise(false);
         }
     };
 
+    // "Lưu" / "Lưu & đóng" in the top bar: everything that is not saved, exercises first, then the lesson
+    const handleSaveEverything = async ({ close }: { close: boolean }) => {
+        if (isSaving || isSavingExercise) return;
+        const unsavedExercises = collectUnsavedExercises();
+        const blocked = unsavedExercises.filter(item => item.problems.length > 0);
+        if (blocked.length > 0) {
+            notify('error', `Chưa lưu được vì bài tập còn thiếu:\n${blocked.map(b => `"${b.ex.title || 'Bài tập mới'}": ${b.problems.join(', ')}`).join('\n')}`, { durationMs: 8000 });
+            setActiveTab('exercises');
+            return;
+        }
+        const lessonNeedsSave = !isSaved || !lessonRecordId;
+        if (unsavedExercises.length === 0 && !lessonNeedsSave) {
+            if (close) onClose();
+            else notify('info', 'Không có thay đổi nào cần lưu.');
+            return;
+        }
+        let exercisesOk = true;
+        if (unsavedExercises.length > 0) {
+            setIsSavingExercise(true);
+            try {
+                exercisesOk = await saveExercises(unsavedExercises.map(item => item.ex));
+            } finally {
+                setIsSavingExercise(false);
+            }
+        }
+        if (lessonNeedsSave) {
+            const lessonOk = await handleSaveAll({ close: close && exercisesOk });
+            if (lessonOk && !close) notify('success', unsavedExercises.length > 0 ? 'Đã lưu bài học và bài tập.' : 'Đã lưu bài học.');
+        } else if (exercisesOk) {
+            if (close) onClose();
+            else notify('success', 'Đã lưu bài tập.');
+        }
+    };
+
     const handleDeleteExercise = async (id: string) => {
-        if (!window.confirm('Bạn có chắc chắn muốn xóa bài tập này?')) return;
+        const ok = await confirm({
+            title: 'Xoá bài tập?',
+            message: 'Bài tập, các test case và bài nộp liên quan sẽ bị xoá khỏi hệ thống. Không hoàn tác được.',
+            confirmLabel: 'Xoá bài tập',
+            danger: true
+        });
+        if (!ok) return;
         try {
             const res = await fetch(`${API_BASE_URL}/api/admin/exercises/${id}`, {
                 method: 'DELETE',
                 headers: getAuthHeaders()
             });
             if (res.ok) {
+                notify('success', 'Đã xoá bài tập.');
                 fetchExercises();
             } else {
-                alert('Lỗi khi xóa bài tập');
+                notify('error', `Không xoá được bài tập: ${await describeFailure(res)}`);
             }
         } catch {
-            alert('Lỗi kết nối máy chủ');
+            notify('error', 'Lỗi kết nối máy chủ khi xoá bài tập.');
         }
     };
 
@@ -677,60 +1038,102 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
     };
 
     // ============ QUIZ CRUD HANDLERS ============
-    const handleSaveQuiz = async (e: React.FormEvent) => {
-        e.preventDefault();
+    // Keyboard shortcuts; the ref always holds this render's handlers
+    const shortcutsRef = useRef({ save: () => {}, undo: () => {}, redo: () => {}, canEditContent: false, blocked: false });
+    useEffect(() => {
+        shortcutsRef.current = {
+            save: () => void handleSaveEverything({ close: false }),
+            undo: handleUndo,
+            redo: handleRedo,
+            canEditContent: activeTab === 'content' && !previewMode,
+            blocked: Boolean(dialogs.pendingConfirm) || isQuizModalOpen
+        };
+    });
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+            const current = shortcutsRef.current;
+            if (current.blocked) return;
+            const key = e.key.toLowerCase();
+            if (key === 's') {
+                e.preventDefault();
+                current.save();
+                return;
+            }
+            // Text boxes keep their own undo; block text, layout and settings use the studio's history
+            const target = e.target as HTMLElement | null;
+            if (!current.canEditContent || target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.tagName === 'SELECT') return;
+            if (key === 'z' && !e.shiftKey) {
+                e.preventDefault();
+                current.undo();
+            } else if (key === 'y' || (key === 'z' && e.shiftKey)) {
+                e.preventDefault();
+                current.redo();
+            }
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, []);
+
+    const handleSaveQuiz = async (e?: React.FormEvent) => {
+        e?.preventDefault();
         if (!editingQuiz) return;
+        const problems = quizProblems(editingQuiz);
+        if (problems.length > 0) {
+            setQuizModalTab('edit');
+            notify('error', `Chưa lưu được câu hỏi: ${problems.join(', ')}.`, { durationMs: 8000 });
+            return;
+        }
         try {
             const isEdit = Boolean(editingQuiz.id);
             const url = isEdit
                 ? `${API_BASE_URL}/api/admin/quizzes/${editingQuiz.id}`
                 : `${API_BASE_URL}/api/admin/quizzes`;
-            const method = isEdit ? 'PUT' : 'POST';
-
-            const payload = {
-                ...editingQuiz,
-                lessonId: lesson.id
-            };
-
             const res = await fetch(url, {
-                method,
+                method: isEdit ? 'PUT' : 'POST',
                 headers: getAuthHeaders(),
-                body: JSON.stringify(payload)
+                body: JSON.stringify({ ...editingQuiz, lessonId: lessonRecordId })
             });
-
             if (res.ok) {
                 setIsQuizModalOpen(false);
+                notify('success', isEdit ? 'Đã lưu câu hỏi.' : 'Đã thêm câu hỏi.');
                 fetchQuizzes();
             } else {
-                const err = await res.json();
-                alert(err.message || 'Lỗi khi lưu câu hỏi');
+                notify('error', `Không lưu được câu hỏi: ${await describeFailure(res)}`);
             }
         } catch {
-            alert('Lỗi kết nối máy chủ');
+            notify('error', 'Lỗi kết nối máy chủ khi lưu câu hỏi.');
         }
     };
 
     const handleDeleteQuiz = async (id: string) => {
-        if (!window.confirm('Bạn có chắc chắn muốn xóa câu hỏi này?')) return;
+        const ok = await confirm({
+            title: 'Xoá câu hỏi?',
+            message: 'Câu hỏi trắc nghiệm này sẽ bị xoá khỏi bài học. Không hoàn tác được.',
+            confirmLabel: 'Xoá câu hỏi',
+            danger: true
+        });
+        if (!ok) return;
         try {
             const res = await fetch(`${API_BASE_URL}/api/admin/quizzes/${id}`, {
                 method: 'DELETE',
                 headers: getAuthHeaders()
             });
             if (res.ok) {
+                notify('success', 'Đã xoá câu hỏi.');
                 fetchQuizzes();
             } else {
-                alert('Lỗi khi xóa câu hỏi');
+                notify('error', `Không xoá được câu hỏi: ${await describeFailure(res)}`);
             }
         } catch {
-            alert('Lỗi kết nối máy chủ');
+            notify('error', 'Lỗi kết nối máy chủ khi xoá câu hỏi.');
         }
     };
 
     return createPortal(
         <DragDropContext onDragEnd={onDragEnd}>
             <div className={`fixed inset-0 top-0 left-0 w-screen h-screen z-[99999] flex flex-col font-sans select-none overflow-hidden transition-colors ${
-                isDarkTheme ? 'bg-[#0c0c10] text-white' : 'bg-[#f8fafc] text-slate-900'
+                isDarkTheme ? 'dark bg-[#0c0c10] text-white' : 'bg-[#f8fafc] text-slate-900'
             }`}>
                 {/* 1. TOP NAVIGATION BAR */}
                 <StudioTopBar
@@ -738,47 +1141,92 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
                     setTitle={setTitle}
                     activeTab={activeTab}
                     setActiveTab={setActiveTab}
-                    isSaved={isSaved}
-                    isSaving={isSaving}
+                    lockedTabsReason={lessonRecordId ? null : 'Lưu bài học lần đầu trước, rồi mới thêm bài tập và câu hỏi trắc nghiệm.'}
+                    isSaved={!hasUnsavedWork}
+                    unsavedLabel={unsavedExerciseIds.size > 0 ? (isSaved ? 'Bài tập chưa lưu' : 'Bài học & bài tập chưa lưu') : undefined}
+                    savedAt={savedAt}
+                    isSaving={isSaving || isSavingExercise}
                     isDarkTheme={isDarkTheme}
                     setIsDarkTheme={setIsDarkTheme}
                     historyIndex={historyIndex}
-                    historyLength={history.length}
+                    historyLength={timeline.entries.length}
                     onUndo={handleUndo}
                     onRedo={handleRedo}
                     previewMode={previewMode}
                     setPreviewMode={setPreviewMode}
-                    onSaveAll={handleSaveAll}
-                    onClose={onClose}
+                    onSaveAll={handleSaveEverything}
+                    onClose={() => void handleRequestClose()}
+                    panels={{
+                        left: showLibrary,
+                        right: showSettings,
+                        toggleLeft: () => setShowLibrary(v => !v),
+                        toggleRight: () => setShowSettings(v => !v)
+                    }}
                 />
 
+                {saveError && (
+                    <div
+                        role="alert"
+                        className={`px-6 py-2 flex items-center justify-between gap-3 text-xs font-semibold border-b flex-shrink-0 ${
+                            isDarkTheme ? 'bg-rose-950/60 border-rose-900 text-rose-200' : 'bg-rose-50 border-rose-200 text-rose-700'
+                        }`}
+                    >
+                        <span>Lưu thất bại: {saveError}. Nội dung vẫn còn trong trình soạn thảo nhưng chưa được lưu.</span>
+                        <button
+                            type="button"
+                            onClick={() => setSaveError(null)}
+                            className="px-2 py-0.5 rounded-[3px] hover:bg-rose-500/10 cursor-pointer"
+                        >
+                            Ẩn
+                        </button>
+                    </div>
+                )}
+
+                {/* 2a. PREVIEW: the lesson as students see it, from what would be saved now */}
+                {activeTab === 'content' && previewMode && (
+                    <div className={`flex-1 overflow-y-auto px-6 py-10 flex justify-center select-text ${isDarkTheme ? 'bg-[#0c0c10]' : 'bg-white'}`}>
+                        <div className="w-full max-w-[800px] flex flex-col gap-6 text-left">
+                            <div className={`text-[11px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-[4px] w-fit ${
+                                isDarkTheme ? 'bg-purple-500/15 text-purple-300' : 'bg-purple-50 text-purple-700'
+                            }`}>
+                                Xem thử: bài học như học viên nhìn thấy (chưa lưu thì học viên chưa thấy)
+                            </div>
+                            <h1 className={`text-3xl font-extrabold ${isDarkTheme ? 'text-white' : 'text-slate-900'}`}>{title}</h1>
+                            <hr className={isDarkTheme ? 'border-white/10' : 'border-slate-200'} />
+                            <LessonContentRenderer content={serializeLessonMarkdown(blocks, { prefix: loaded.prefix, suffix: loaded.suffix })} />
+                        </div>
+                    </div>
+                )}
+
                 {/* 2. TAB CONTENT 1: STUDIO VISUAL BLOCK EDITOR */}
-                {activeTab === 'content' && (
+                {activeTab === 'content' && !previewMode && (
                     <>
                         <div className="flex-1 flex overflow-hidden">
                             {/* 2.1 LEFT SIDEBAR: THÊM KHỐI */}
-                            <StudioSidebarPalette
-                                searchBlockQuery={searchBlockQuery}
-                                setSearchBlockQuery={setSearchBlockQuery}
-                                isDarkTheme={isDarkTheme}
-                                onAddBlock={handleAddBlock}
-                            />
+                            {showLibrary && (
+                                <StudioSidebarPalette
+                                    searchBlockQuery={searchBlockQuery}
+                                    setSearchBlockQuery={setSearchBlockQuery}
+                                    isDarkTheme={isDarkTheme}
+                                    onAddBlock={handleAddBlock}
+                                />
+                            )}
 
                             {/* 2.2 CENTER CANVAS: SOẠN THẢO TRỰC QUAN */}
                             <StudioCanvas
                                 blocks={blocks}
                                 selectedBlockId={selectedBlockId}
                                 isDarkTheme={isDarkTheme}
-                                insertMenuOpenIndex={insertMenuOpenIndex}
-                                setInsertMenuOpenIndex={setInsertMenuOpenIndex}
                                 onSelectBlock={setSelectedBlockId}
                                 onDeleteBlock={handleDeleteBlock}
                                 onUpdateActiveBlock={handleUpdateActiveBlock}
+                                onUpdateBlock={handleUpdateBlock}
                                 onInsertBlockAt={handleInsertBlockAt}
                                 onAddBlock={handleAddBlock}
                             />
 
                             {/* 2.3 RIGHT SIDEBAR: CÀI ĐẶT KHỐI */}
+                            {showSettings && (
                             <StudioBlockProperties
                                 lessonIdCode={lessonIdCode}
                                 setLessonIdCode={setLessonIdCode}
@@ -789,11 +1237,12 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
                                 objective={objective}
                                 setObjective={setObjective}
                                 activeBlock={activeBlock}
+                                usedHtmlIds={blocks.filter(b => b.id !== activeBlock?.id && b.htmlId).map(b => b.htmlId as string)}
                                 isDarkTheme={isDarkTheme}
-                                setIsSaved={setIsSaved}
                                 onUpdateActiveBlock={handleUpdateActiveBlock}
                                 onDeleteBlock={handleDeleteBlock}
                             />
+                            )}
                         </div>
 
                         {/* 3. BOTTOM BAR: CẤU TRÚC BÀI HỌC */}
@@ -801,7 +1250,7 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
                             blocks={blocks}
                             selectedBlockId={selectedBlockId}
                             isDarkTheme={isDarkTheme}
-                            onSelectBlock={setSelectedBlockId}
+                            onSelectBlock={handleGoToBlock}
                             onAddBlock={handleAddBlock}
                         />
                     </>
@@ -817,7 +1266,7 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
                             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-white/10 mb-3">
                                 <div>
                                     <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">Danh sách bài tập</h2>
-                                    <span className="text-[11px] text-slate-400 font-semibold">{exercises.length} bài tập</span>
+                                    <span className="text-[11px] text-slate-400 font-semibold">{exercisesLoaded || !lessonRecordId ? `${exercises.length} bài tập` : exercisesError ? 'Chưa tải được' : 'Đang tải...'}</span>
                                 </div>
                                 <button
                                     type="button"
@@ -830,9 +1279,20 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
                             </div>
 
                             <div className="flex-1 overflow-y-auto space-y-2 pr-1">
-                                {exercises.length === 0 && selectedExerciseId !== 'NEW' ? (
+                                {exercisesError && !exercisesLoaded ? (
+                                    <div role="alert" className="py-10 px-3 text-center text-xs font-medium space-y-3 text-rose-600 dark:text-rose-300">
+                                        <p>Không tải được danh sách bài tập: {exercisesError}</p>
+                                        <button
+                                            type="button"
+                                            onClick={() => fetchExercises()}
+                                            className="px-3 py-1.5 rounded-[4px] border border-rose-200 dark:border-rose-500/30 hover:bg-rose-50 dark:hover:bg-rose-500/10 font-bold cursor-pointer"
+                                        >
+                                            Thử tải lại
+                                        </button>
+                                    </div>
+                                ) : exercises.length === 0 && selectedExerciseId !== 'NEW' ? (
                                     <div className="py-12 text-center text-slate-400 text-xs font-medium">
-                                        Bài học này chưa có bài tập nào. Hãy bấm "+ Thêm mới" để tạo.
+                                        {exercisesLoaded || !lessonRecordId ? 'Bài học này chưa có bài tập nào. Hãy bấm "+ Thêm mới" để tạo.' : 'Đang tải bài tập...'}
                                     </div>
                                 ) : (
                                     <>
@@ -853,13 +1313,16 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
                                                 }`}
                                             >
                                                 <div className="flex items-center justify-between mb-1">
-                                                    <span className="font-bold text-xs truncate max-w-[170px]">{ex.title}</span>
-                                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-[4px] bg-emerald-50 text-emerald-600 border border-emerald-200">
-                                                        {ex.difficulty || 'EASY'}
+                                                    <span className="font-bold text-xs truncate max-w-[170px]" title={ex.title}>{ex.title || 'Bài tập chưa đặt tên'}</span>
+                                                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-[4px] border ${EXERCISE_DIFFICULTY_STYLE[normalizeDifficulty(ex.difficulty)]}`}>
+                                                        {DIFFICULTY_LABELS[normalizeDifficulty(ex.difficulty)]}
                                                     </span>
                                                 </div>
-                                                <div className="text-[11px] text-slate-400">
-                                                    {ex.testCases?.length || 0} Test cases
+                                                <div className="text-[11px] text-slate-400 flex items-center justify-between gap-2">
+                                                    <span>{ex.testCases?.length || 0} test case</span>
+                                                    {unsavedExerciseIds.has(ex.id) && (
+                                                        <span className="font-bold text-amber-600">• Chưa lưu</span>
+                                                    )}
                                                 </div>
                                             </div>
                                         ))}
@@ -926,13 +1389,13 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
                                                 Mức độ khó
                                             </label>
                                             <select
-                                                value={editingExercise.difficulty}
+                                                value={normalizeDifficulty(editingExercise.difficulty)}
                                                 onChange={(e) => setEditingExercise({ ...editingExercise, difficulty: e.target.value })}
                                                 className="w-full px-3 py-1.5 text-xs font-semibold rounded-[4px] border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-bg-tertiary text-slate-900 dark:text-white focus:outline-none focus:border-purple-500"
                                             >
-                                                <option value="EASY">Dễ (Easy)</option>
-                                                <option value="MEDIUM">Trung bình (Medium)</option>
-                                                <option value="HARD">Khó (Hard)</option>
+                                                <option value="EASY">Dễ</option>
+                                                <option value="MEDIUM">Trung bình</option>
+                                                <option value="HARD">Khó</option>
                                             </select>
                                         </div>
                                     </div>
@@ -944,85 +1407,85 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
                                                 Mô tả đề bài / Yêu cầu &amp; Bảng dữ liệu
                                             </label>
 
-                                            {/* View mode toggle */}
+                                            {/* Editing mode: visual blocks (default), raw markdown, or the student view */}
                                             <div className="flex items-center gap-1 bg-slate-100 dark:bg-white/5 p-0.5 rounded-[4px] border border-slate-200 dark:border-white/10">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setExerciseDescriptionViewMode('edit')}
-                                                    className={`px-2 py-0.5 text-[11px] font-bold rounded-[3px] transition-all cursor-pointer flex items-center gap-1 ${
-                                                        exerciseDescriptionViewMode === 'edit'
-                                                            ? 'bg-purple-600 text-white shadow-xs'
-                                                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-                                                    }`}
-                                                >
-                                                    <PenLine className="w-3 h-3" />
-                                                    <span>Soạn thảo</span>
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setExerciseDescriptionViewMode('split')}
-                                                    className={`px-2 py-0.5 text-[11px] font-bold rounded-[3px] transition-all cursor-pointer flex items-center gap-1 ${
-                                                        exerciseDescriptionViewMode === 'split'
-                                                            ? 'bg-purple-600 text-white shadow-xs'
-                                                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-                                                    }`}
-                                                >
-                                                    <Columns2 className="w-3 h-3" />
-                                                    <span>Chia đôi (Live)</span>
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setExerciseDescriptionViewMode('preview')}
-                                                    className={`px-2 py-0.5 text-[11px] font-bold rounded-[3px] transition-all cursor-pointer flex items-center gap-1 ${
-                                                        exerciseDescriptionViewMode === 'preview'
-                                                            ? 'bg-purple-600 text-white shadow-xs'
-                                                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-                                                    }`}
-                                                >
-                                                    <Eye className="w-3 h-3" />
-                                                    <span>Xem trước</span>
-                                                </button>
+                                                {([
+                                                    { mode: 'visual', label: 'Soạn trực quan', icon: <PenLine className="w-3 h-3" /> },
+                                                    { mode: 'markdown', label: 'Markdown (nâng cao)', icon: <Columns2 className="w-3 h-3" /> },
+                                                    { mode: 'preview', label: 'Xem trước', icon: <Eye className="w-3 h-3" /> }
+                                                ] as const).map(opt => (
+                                                    <button
+                                                        key={opt.mode}
+                                                        type="button"
+                                                        onClick={() => setExerciseDescriptionViewMode(opt.mode)}
+                                                        className={`px-2 py-0.5 text-[11px] font-bold rounded-[3px] transition-all cursor-pointer flex items-center gap-1 ${
+                                                            exerciseDescriptionViewMode === opt.mode
+                                                                ? 'bg-purple-600 text-white shadow-xs'
+                                                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                                                        }`}
+                                                    >
+                                                        {opt.icon}
+                                                        <span>{opt.label}</span>
+                                                    </button>
+                                                ))}
                                             </div>
                                         </div>
 
-                                        {/* Quick Insert Toolbar */}
-                                        <QuickInsertToolbar
-                                            isDarkTheme={isDarkTheme}
-                                            onInsert={(txt) => {
-                                                const current = editingExercise.problemDescription || '';
-                                                setEditingExercise({ ...editingExercise, problemDescription: current + txt });
-                                            }}
-                                        />
+                                        {exerciseDescriptionViewMode === 'visual' && (
+                                            <ExerciseDescriptionEditor
+                                                key={selectedExerciseId}
+                                                value={stripConstraintsComment(editingExercise.problemDescription || '')}
+                                                onChange={(markdown) => setEditingExercise(prev => (prev ? { ...prev, problemDescription: markdown } : prev))}
+                                                isDarkTheme={isDarkTheme}
+                                            />
+                                        )}
 
-                                        {/* Editor / Live Preview Container */}
-                                        <div className={`grid gap-3 ${
-                                            exerciseDescriptionViewMode === 'split' ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'
-                                        }`}>
-                                            {(exerciseDescriptionViewMode === 'edit' || exerciseDescriptionViewMode === 'split') && (
-                                                <div>
+                                        {exerciseDescriptionViewMode === 'markdown' && (
+                                            <>
+                                                {/* Quick Insert Toolbar */}
+                                                <QuickInsertToolbar
+                                                    isDarkTheme={isDarkTheme}
+                                                    language={lessonLanguage}
+                                                    onInsert={(txt) => {
+                                                        const current = editingExercise.problemDescription || '';
+                                                        setEditingExercise({ ...editingExercise, problemDescription: current + txt });
+                                                    }}
+                                                />
+
+                                                <div className="grid gap-3 grid-cols-1 md:grid-cols-2">
                                                     <textarea
                                                         value={editingExercise.problemDescription}
                                                         onChange={(e) => setEditingExercise({ ...editingExercise, problemDescription: e.target.value })}
-                                                        rows={7}
+                                                        rows={12}
                                                         placeholder="Nhập chi tiết yêu cầu bài toán, markdown table, input/output..."
                                                         className="w-full p-3 text-xs rounded-[4px] border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-bg-tertiary text-slate-900 dark:text-white font-mono focus:outline-none focus:border-purple-500 leading-relaxed"
                                                     />
+                                                    <div className="p-3.5 rounded-[4px] border border-slate-200 dark:border-white/10 bg-white dark:bg-[#121217] overflow-y-auto max-h-[300px] shadow-xs">
+                                                        <span className="text-[10px] font-extrabold uppercase text-purple-600 dark:text-purple-400 tracking-wider flex items-center gap-1 mb-2">
+                                                            <Eye className="w-3 h-3" />
+                                                            <span>Xem trước hiển thị phía học sinh:</span>
+                                                        </span>
+                                                        <LiveMarkdownViewer
+                                                            content={stripConstraintsComment(editingExercise.problemDescription || '')}
+                                                            isDarkTheme={isDarkTheme}
+                                                        />
+                                                    </div>
                                                 </div>
-                                            )}
+                                            </>
+                                        )}
 
-                                            {(exerciseDescriptionViewMode === 'preview' || exerciseDescriptionViewMode === 'split') && (
-                                                <div className="p-3.5 rounded-[4px] border border-slate-200 dark:border-white/10 bg-white dark:bg-[#121217] overflow-y-auto max-h-[175px] shadow-xs">
-                                                    <span className="text-[10px] font-extrabold uppercase text-purple-600 dark:text-purple-400 tracking-wider flex items-center gap-1 mb-2">
-                                                        <Eye className="w-3 h-3" />
-                                                        <span>Xem trước hiển thị phía học sinh:</span>
-                                                    </span>
-                                                    <LiveMarkdownViewer
-                                                        content={editingExercise.problemDescription}
-                                                        isDarkTheme={isDarkTheme}
-                                                    />
-                                                </div>
-                                            )}
-                                        </div>
+                                        {exerciseDescriptionViewMode === 'preview' && (
+                                            <div className="p-4 rounded-[4px] border border-slate-200 dark:border-white/10 bg-white dark:bg-[#121217] shadow-xs">
+                                                <span className="text-[10px] font-extrabold uppercase text-purple-600 dark:text-purple-400 tracking-wider flex items-center gap-1 mb-2">
+                                                    <Eye className="w-3 h-3" />
+                                                    <span>Xem trước hiển thị phía học sinh:</span>
+                                                </span>
+                                                <LiveMarkdownViewer
+                                                    content={stripConstraintsComment(editingExercise.problemDescription || '')}
+                                                    isDarkTheme={isDarkTheme}
+                                                />
+                                            </div>
+                                        )}
                                     </div>
 
                                     {/* Code Editors */}
@@ -1235,17 +1698,12 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
                                 onClick={() => {
                                     setEditingQuiz({
                                         id: '',
-                                        lessonId: lesson.id,
-                                        question: 'Cho bảng dữ liệu `hr.Employees` và câu lệnh truy vấn dưới đây:\n\n| EMPLOYEEID | FULLNAME | AGE | DEPARTMENT |\n| :--- | :--- | :--- | :--- |\n| 1 | Nguyễn Văn A | 22 | IT |\n| 2 | Trần Thị B | 25 | Sales |\n| 3 | Lê Văn C | 35 | Sales |\n| 4 | Phạm Minh D | 28 | HR |\n\n```sql\nSELECT *\nFROM hr.Employees\nWHERE Age > 30\n  AND Department = \'Sales\'\n  OR Department = \'IT\';\n```\n\nTheo thứ tự ưu tiên toán tử logic trong SQL, nhân viên nào sau đây **chắc chắn sẽ xuất hiện** trong kết quả truy vấn?',
-                                        explanation: 'Toán tử AND có độ ưu tiên cao hơn OR. Do đó điều kiện (Age > 30 AND Department = \'Sales\') sẽ được thực hiện trước, sau đó mới OR với (Department = \'IT\'). Vì vậy nhân viên 22 tuổi phòng IT luôn thỏa mãn điều kiện OR.',
+                                        lessonId: lessonRecordId || '',
+                                        question: '',
+                                        explanation: '',
                                         level: 'EASY',
                                         orderIndex: quizzes.length + 1,
-                                        options: [
-                                            { key: 'A', text: 'Một nhân viên 22 tuổi thuộc phòng IT.', isCorrect: true },
-                                            { key: 'B', text: 'Một nhân viên 25 tuổi thuộc phòng Sales.', isCorrect: false },
-                                            { key: 'C', text: 'Một nhân viên 28 tuổi thuộc phòng HR.', isCorrect: false },
-                                            { key: 'D', text: 'Không có nhân viên nào dưới 30 tuổi được chọn.', isCorrect: false }
-                                        ]
+                                        options: ['A', 'B', 'C', 'D'].map(key => ({ key, text: '', isCorrect: false }))
                                     });
                                     setQuizModalTab('edit');
                                     setIsQuizModalOpen(true);
@@ -1287,7 +1745,8 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
                                             <button
                                                 type="button"
                                                 onClick={() => {
-                                                    setEditingQuiz(q);
+                                                    // Edit a copy, so "Hủy" leaves the question as it was
+                                                    setEditingQuiz(JSON.parse(JSON.stringify(q)));
                                                     setQuizModalTab('edit');
                                                     setIsQuizModalOpen(true);
                                                 }}
@@ -1325,7 +1784,9 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
                                                 }`}>
                                                     {opt.key}
                                                 </span>
-                                                <span className="flex-1">{opt.text}</span>
+                                                <div className="flex-1 min-w-0">
+                                                    <LiveMarkdownViewer content={opt.text} isDarkTheme={isDarkTheme} />
+                                                </div>
                                                 {opt.isCorrect && (
                                                     <span className="text-[10px] uppercase font-bold text-emerald-600 flex items-center gap-0.5">
                                                         <Check className="w-3 h-3" />
@@ -1340,8 +1801,8 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
                                         <div className="p-2.5 bg-slate-50 dark:bg-bg-tertiary rounded-[4px] border border-slate-200 dark:border-white/10 text-xs text-slate-600 dark:text-slate-400 flex items-start gap-1.5">
                                             <Lightbulb className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
                                             <div>
-                                                <span className="font-bold text-slate-800 dark:text-slate-200">Giải thích: </span>
-                                                {q.explanation}
+                                                <span className="font-bold text-slate-800 dark:text-slate-200">Giải thích:</span>
+                                                <LiveMarkdownViewer content={q.explanation} isDarkTheme={isDarkTheme} />
                                             </div>
                                         </div>
                                     )}
@@ -1403,6 +1864,7 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
                                             {/* Quick Insert Toolbar */}
                                             <QuickInsertToolbar
                                                 isDarkTheme={isDarkTheme}
+                                                language={lessonLanguage}
                                                 onInsert={(txt) => {
                                                     setEditingQuiz({
                                                         ...editingQuiz,
@@ -1414,7 +1876,6 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
                                             <textarea
                                                 value={editingQuiz.question}
                                                 onChange={(e) => setEditingQuiz({ ...editingQuiz, question: e.target.value })}
-                                                required
                                                 rows={5}
                                                 placeholder="Nhập câu hỏi, chèn bảng Markdown hoặc code SQL..."
                                                 className="w-full p-2.5 rounded-[4px] border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-bg-tertiary font-mono focus:outline-none focus:border-purple-500 leading-relaxed"
@@ -1432,11 +1893,9 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
                                                         type="text"
                                                         value={opt.text}
                                                         onChange={(e) => {
-                                                            const newOpts = [...editingQuiz.options];
-                                                            newOpts[idx].text = e.target.value;
+                                                            const newOpts = editingQuiz.options.map((o, i) => (i === idx ? { ...o, text: e.target.value } : o));
                                                             setEditingQuiz({ ...editingQuiz, options: newOpts });
                                                         }}
-                                                        required
                                                         placeholder={`Nội dung đáp án ${opt.key}...`}
                                                         className="flex-1 px-2.5 py-1.5 rounded-[4px] border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-bg-tertiary"
                                                     />
@@ -1503,7 +1962,9 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
                                                     }`}>
                                                         {opt.key}
                                                     </span>
-                                                    <span className="flex-1">{opt.text || `(Đáp án ${opt.key})`}</span>
+                                                    <div className="flex-1 min-w-0">
+                                                        <LiveMarkdownViewer content={opt.text || `(Đáp án ${opt.key})`} isDarkTheme={isDarkTheme} />
+                                                    </div>
                                                     {opt.isCorrect && (
                                                         <span className="text-[10px] uppercase font-bold text-emerald-600 flex items-center gap-0.5">
                                                             <Check className="w-3 h-3" />
@@ -1518,8 +1979,8 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
                                             <div className="p-3 bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/40 rounded-[5px] text-xs text-emerald-800 dark:text-emerald-300 flex items-start gap-1.5">
                                                 <Lightbulb className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
                                                 <div>
-                                                    <span className="font-bold">Giải thích: </span>
-                                                    {editingQuiz.explanation}
+                                                    <span className="font-bold">Giải thích:</span>
+                                                    <LiveMarkdownViewer content={editingQuiz.explanation} isDarkTheme={isDarkTheme} />
                                                 </div>
                                             </div>
                                         )}
@@ -1537,13 +1998,8 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
                                     Hủy
                                 </button>
                                 <button
-                                    type="submit"
-                                    form="quiz-edit-form"
-                                    onClick={() => {
-                                        if (quizModalTab === 'preview') {
-                                            setQuizModalTab('edit');
-                                        }
-                                    }}
+                                    type="button"
+                                    onClick={() => void handleSaveQuiz()}
                                     className="px-4 py-1.5 rounded-[4px] bg-purple-600 hover:bg-purple-700 text-white font-bold cursor-pointer text-xs shadow-md shadow-purple-500/20 flex items-center gap-1.5"
                                 >
                                     <CheckCircle2 className="w-3.5 h-3.5" />
@@ -1553,6 +2009,8 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
                         </div>
                     </div>
                 )}
+
+                <StudioDialogLayer dialogs={dialogs} isDarkTheme={isDarkTheme} />
             </div>
         </DragDropContext>,
         document.body

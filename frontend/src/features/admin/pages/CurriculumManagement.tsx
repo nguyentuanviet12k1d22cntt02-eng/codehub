@@ -668,18 +668,20 @@ export default function CurriculumManagement() {
             {isLessonModalOpen && editingLesson && (
                 <LessonStudioEditor
                     lesson={editingLesson}
-                    onSave={async (updatedLesson) => {
+                    onSave={async (updatedLesson, options) => {
                         const isEdit = Boolean(updatedLesson.id);
                         const effectiveChapterId =
                             updatedLesson.chapterId ||
                             (selectedChapterId !== 'ALL' ? selectedChapterId : currentModuleChapters[0]?.id);
+                        // Failures are thrown, not just toasted: the editor covers the toast and must
+                        // know the save failed so it keeps the changes marked as unsaved
                         if (!effectiveChapterId) {
-                            showToast('Hãy chọn chương cho bài học');
-                            return;
+                            throw new Error('Hãy chọn chương cho bài học');
                         }
 
+                        let response: Response;
                         try {
-                            const response = await fetch(
+                            response = await fetch(
                                 isEdit
                                     ? `${API_BASE_URL}/api/admin/lessons/${updatedLesson.id}`
                                     : `${API_BASE_URL}/api/admin/lessons`,
@@ -689,18 +691,27 @@ export default function CurriculumManagement() {
                                     body: JSON.stringify({ ...updatedLesson, chapterId: effectiveChapterId }),
                                 }
                             );
-                            if (!response.ok) {
-                                const body = await response.json();
-                                showToast(body.message || 'Không thể lưu bài học');
-                                return;
-                            }
-                            setIsLessonModalOpen(false);
-                            showToast(isEdit ? 'Đã cập nhật bài học' : 'Đã tạo bài học mới');
-                            await Promise.all([fetchLessons(), fetchTree()]);
                         } catch (error) {
                             console.error('Failed to save lesson:', error);
-                            showToast('Lỗi kết nối khi lưu bài học');
+                            throw new Error('Lỗi kết nối khi lưu bài học', { cause: error });
                         }
+                        if (!response.ok) {
+                            const body = await response.json().catch(() => ({}));
+                            throw new Error(body.message || `Không thể lưu bài học (mã lỗi ${response.status})`);
+                        }
+                        const saved = await response.json().catch(() => null);
+                        // "Lưu" keeps the editor open; only "Lưu & đóng" leaves it
+                        if (options?.close) {
+                            setIsLessonModalOpen(false);
+                            showToast(isEdit ? 'Đã cập nhật bài học' : 'Đã tạo bài học mới');
+                        }
+                        try {
+                            await Promise.all([fetchLessons(), fetchTree()]);
+                        } catch (error) {
+                            console.error('Failed to refresh lessons after save:', error);
+                        }
+                        // The saved lesson (with its id, for a new lesson) so the editor can keep editing it
+                        return saved;
                     }}
                     onClose={() => setIsLessonModalOpen(false)}
                 />

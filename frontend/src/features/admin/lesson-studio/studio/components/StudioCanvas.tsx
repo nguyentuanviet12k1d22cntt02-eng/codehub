@@ -3,16 +3,17 @@ import { Droppable, Draggable, type DroppableProvided, type DraggableProvided } 
 import { StudioFormattingToolbar } from './StudioFormattingToolbar';
 import { StudioBlockCard } from './StudioBlockCard';
 import type { BlockType, LessonBlock } from '../types';
+import { applyRichTextFormat } from '../richTextCommands';
 
 interface StudioCanvasProps {
     blocks: LessonBlock[];
     selectedBlockId: string;
     isDarkTheme: boolean;
-    insertMenuOpenIndex?: number | null;
-    setInsertMenuOpenIndex?: (index: number | null) => void;
     onSelectBlock: (id: string) => void;
     onDeleteBlock: (id: string) => void;
     onUpdateActiveBlock: (fields: Partial<LessonBlock>) => void;
+    /** Update one block by id: edits inside a card always go to that card's block, whichever is selected */
+    onUpdateBlock: (id: string, fields: Partial<LessonBlock>) => void;
     onInsertBlockAt: (type: BlockType, index: number) => void;
     onAddBlock: (type: BlockType) => void;
 }
@@ -24,185 +25,37 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
     onSelectBlock,
     onDeleteBlock,
     onUpdateActiveBlock,
+    onUpdateBlock,
     onInsertBlockAt,
     onAddBlock
 }) => {
     const activeBlock = blocks.find(b => b.id === selectedBlockId);
 
-    const handleApplyFormat = (command: string, value?: string) => {
-        if (command === 'fontSize') {
-            const selection = window.getSelection();
-            if (selection && selection.rangeCount > 0) {
-                const range = selection.getRangeAt(0);
-                if (!range.collapsed) {
-                    let container: Node | null = range.commonAncestorContainer;
-                    if (container && container.nodeType === Node.TEXT_NODE) {
-                        container = container.parentElement;
-                    }
-                    const activeEditable = (container as HTMLElement)?.closest('[contenteditable="true"]') as HTMLElement;
-                    if (activeEditable) {
-                        const span = document.createElement('span');
-                        span.style.fontSize = value || '16px';
-                        try {
-                            span.appendChild(range.extractContents());
-                            range.insertNode(span);
-                            selection.removeAllRanges();
-                            const newRange = document.createRange();
-                            newRange.selectNodeContents(span);
-                            selection.addRange(newRange);
-                        } catch (err) {
-                            console.error('Error applying font size:', err);
-                        }
-                        activeEditable.dispatchEvent(new Event('input', { bubbles: true }));
-                        return;
-                    }
-                }
-            }
-            return;
-        }
+    const handleApplyFormat = applyRichTextFormat;
 
-        if (command === 'insertUnorderedList' || command === 'insertOrderedList') {
-            const selection = window.getSelection();
-            if (selection && selection.rangeCount > 0) {
-                const range = selection.getRangeAt(0);
-                let container: Node | null = range.commonAncestorContainer;
-                if (container && container.nodeType === Node.TEXT_NODE) {
-                    container = container.parentElement;
-                }
-                const activeEditable = (container as HTMLElement)?.closest('[contenteditable="true"]') as HTMLElement;
-                if (activeEditable) {
-                    const listTag = command === 'insertUnorderedList' ? 'ul' : 'ol';
-                    const listClass = command === 'insertUnorderedList' ? 'list-disc pl-5 my-1 space-y-1' : 'list-decimal pl-5 my-1 space-y-1';
-                    const existingList = (container as HTMLElement)?.closest('ul, ol') as HTMLElement;
-
-                    if (existingList && activeEditable.contains(existingList)) {
-                        // Toggle off: unwrap list items
-                        const lis = Array.from(existingList.querySelectorAll('li'));
-                        const frag = document.createDocumentFragment();
-                        lis.forEach((li, idx) => {
-                            while (li.firstChild) frag.appendChild(li.firstChild);
-                            if (idx < lis.length - 1) frag.appendChild(document.createElement('br'));
-                        });
-                        existingList.parentNode?.replaceChild(frag, existingList);
-                    } else {
-                        // Convert selected contents or activeEditable into bullet list
-                        const isWholeBlock = range.collapsed || activeEditable.innerText.trim() === range.toString().trim();
-                        const sourceHtml = isWholeBlock ? activeEditable.innerHTML : (() => {
-                            const d = document.createElement('div');
-                            d.appendChild(range.cloneContents());
-                            return d.innerHTML;
-                        })();
-
-                        const temp = document.createElement('div');
-                        temp.innerHTML = sourceHtml;
-                        const lines = temp.innerHTML.split(/<br\s*\/?>|\n/gi).map(l => l.trim()).filter(Boolean);
-
-                        const listEl = document.createElement(listTag);
-                        listEl.className = listClass;
-
-                        if (lines.length > 0) {
-                            lines.forEach(line => {
-                                const li = document.createElement('li');
-                                li.innerHTML = line;
-                                listEl.appendChild(li);
-                            });
-                        } else {
-                            const li = document.createElement('li');
-                            li.innerHTML = sourceHtml || '&nbsp;';
-                            listEl.appendChild(li);
-                        }
-
-                        if (isWholeBlock) {
-                            activeEditable.innerHTML = '';
-                            activeEditable.appendChild(listEl);
-                        } else {
-                            range.deleteContents();
-                            range.insertNode(listEl);
-                        }
-                    }
-
-                    activeEditable.dispatchEvent(new Event('input', { bubbles: true }));
-                    return;
-                }
-            }
-        }
-
-        if (command === 'code') {
-            const selection = window.getSelection();
-            if (selection && selection.rangeCount > 0) {
-                const range = selection.getRangeAt(0);
-                const selectedText = range.toString();
-                if (selectedText) {
-                    const codeNode = document.createElement('code');
-                    codeNode.style.backgroundColor = 'rgba(147, 51, 234, 0.1)';
-                    codeNode.style.color = '#7e22ce';
-                    codeNode.style.padding = '2px 5px';
-                    codeNode.style.borderRadius = '4px';
-                    codeNode.style.fontFamily = 'monospace';
-                    codeNode.textContent = selectedText;
-                    range.deleteContents();
-                    range.insertNode(codeNode);
-                }
-            }
-            return;
-        }
-
-        if (command === 'justifyLeft' || command === 'justifyCenter' || command === 'justifyRight') {
-            const selection = window.getSelection();
-            if (selection && selection.anchorNode) {
-                let targetEl = selection.anchorNode as HTMLElement;
-                if (targetEl.nodeType === Node.TEXT_NODE) {
-                    targetEl = targetEl.parentElement as HTMLElement;
-                }
-                const alignTarget = targetEl?.closest('[contenteditable="true"]') as HTMLElement;
-                if (alignTarget) {
-                    const alignValue = command === 'justifyCenter' ? 'center' : command === 'justifyRight' ? 'right' : 'left';
-                    const innerAlignDiv = targetEl.closest('div[align], div[style*="text-align"]') as HTMLElement;
-
-                    if (innerAlignDiv && alignTarget.contains(innerAlignDiv)) {
-                        if (alignValue === 'left') {
-                            innerAlignDiv.removeAttribute('align');
-                            innerAlignDiv.style.textAlign = '';
-                        } else {
-                            innerAlignDiv.setAttribute('align', alignValue);
-                        }
-                    } else if (alignValue !== 'left') {
-                        document.execCommand(command, false, value);
-                    } else {
-                        document.execCommand('justifyLeft', false, value);
-                    }
-
-                    alignTarget.dispatchEvent(new Event('input', { bubbles: true }));
-                    return;
-                }
-            }
-        }
-
-        document.execCommand(command, false, value);
-
-        // Immediately notify active contenteditable
-        const sel = window.getSelection();
-        if (sel && sel.anchorNode) {
-            let tEl = sel.anchorNode as HTMLElement;
-            if (tEl.nodeType === Node.TEXT_NODE) {
-                tEl = tEl.parentElement as HTMLElement;
-            }
-            const activeEditable = tEl?.closest('[contenteditable="true"]') as HTMLElement;
-            if (activeEditable) {
-                activeEditable.dispatchEvent(new Event('input', { bubbles: true }));
-            }
-        }
-    };
-
-    const handleChangeHeadingLevel = (level: 'H1' | 'H2' | 'H3') => {
-        if (activeBlock) {
-            if (activeBlock.type === 'heading') {
+    // Heading <-> paragraph: the text moves between the heading line and the paragraph body
+    const handleChangeHeadingLevel = (level: 'H1' | 'H2' | 'H3' | 'P') => {
+        if (!activeBlock) return;
+        if (activeBlock.type === 'heading') {
+            if (level !== 'P') {
                 onUpdateActiveBlock({ headingLevel: level });
             } else {
-                onUpdateActiveBlock({ type: 'heading', headingLevel: level, title: activeBlock.title || activeBlock.content });
+                const body = (activeBlock.content || '').trim();
+                onUpdateActiveBlock({ type: 'paragraph', content: [activeBlock.title || '', body].filter(Boolean).join('\n\n'), title: '' });
             }
+        } else if (activeBlock.type === 'paragraph' && level !== 'P') {
+            onUpdateActiveBlock({ type: 'heading', headingLevel: level, title: (activeBlock.content || '').replace(/\s+/g, ' ').trim(), content: '' });
         }
     };
+
+    // Text formatting acts on text fields; these blocks have none
+    const formattingDisabled = !activeBlock || ['code', 'iframe', 'divider', 'image', 'video'].includes(activeBlock.type);
+    const activeLevel = activeBlock?.type === 'heading' ? (activeBlock.headingLevel || 'H2')
+        : activeBlock?.type === 'paragraph' ? 'P' : null;
+
+    // "Đoạn văn #n" counts paragraphs only
+    const paragraphNumbers = new Map<string, number>();
+    blocks.filter(b => b.type === 'paragraph').forEach((b, i) => paragraphNumbers.set(b.id, i + 1));
 
     const handleInsertBlockFromToolbar = (type: BlockType) => {
         const activeIndex = blocks.findIndex(b => b.id === selectedBlockId);
@@ -224,8 +77,9 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
                 <div className="w-full max-w-4xl">
                     <StudioFormattingToolbar
                         isDarkTheme={isDarkTheme}
-                        activeHeadingLevel={activeBlock?.type === 'heading' ? (activeBlock.headingLevel || 'H2') : 'H2'}
+                        activeHeadingLevel={activeLevel}
                         onChangeHeadingLevel={handleChangeHeadingLevel}
+                        formattingDisabled={formattingDisabled}
                         onApplyFormat={handleApplyFormat}
                         onInsertBlock={handleInsertBlockFromToolbar}
                     />
@@ -257,12 +111,13 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
                                                     <StudioBlockCard
                                                         block={block}
                                                         index={index}
+                                                        paragraphNumber={paragraphNumbers.get(block.id)}
                                                         isSelected={isSelected}
                                                         isDarkTheme={isDarkTheme}
                                                         providedDraggable={providedDraggable}
                                                         onSelect={() => onSelectBlock(block.id)}
                                                         onDelete={() => onDeleteBlock(block.id)}
-                                                        onUpdateActiveBlock={onUpdateActiveBlock}
+                                                        onUpdateActiveBlock={(fields) => onUpdateBlock(block.id, fields)}
                                                     />
                                                 </div>
                                             )}
