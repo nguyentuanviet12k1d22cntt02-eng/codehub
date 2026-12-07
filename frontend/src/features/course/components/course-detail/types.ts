@@ -1,3 +1,5 @@
+import type { LessonAccess } from '../../../lesson/services/lessonAccess';
+
 export interface DBLesson {
     id: string;
     lessonId?: string;
@@ -6,6 +8,7 @@ export interface DBLesson {
     isFree: boolean;
     isCompleted?: boolean;
     objective?: string | null;
+    access?: LessonAccess;
 }
 
 export interface DBChapter {
@@ -26,4 +29,6 @@ export interface DBCourse {
     description: string | null;
     level: string;
     modules: DBModule[];
+    sequentialUnlock?: boolean;
+    resumeLessonId?: string | null;
 }

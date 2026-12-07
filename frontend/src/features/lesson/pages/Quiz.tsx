@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
 import { authService } from '../../../services/authService';
+import { LockedLessonScreen } from '../components/LockedLessonScreen';
+import { completeLesson, lockedLessonInfo, missingRequirements, type LessonCompletion } from '../services/lessonAccess';
 import { ThemeToggle } from '../../../components/ThemeToggle';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
-import { API_BASE_URL } from '../../../config/api';
 
 interface DBQuizOption {
     id: string;
@@ -39,17 +39,18 @@ const Quiz: React.FC = () => {
     const queryClient = useQueryClient();
 
     // 1. Tải thông tin bài học
-    const { data: lesson, isLoading: loadingLesson } = useQuery({
+    const { data: lesson, isLoading: loadingLesson, error: lessonError } = useQuery({
         queryKey: ['lesson', id],
         queryFn: () => authService.getLessonDetail(id!),
         enabled: !!id,
+        retry: (count, err) => !lockedLessonInfo(err) && count < 2,
     });
 
     // 2. Tải danh sách câu hỏi trắc nghiệm từ Database
     const { data: quizData, isLoading: loadingQuiz, error } = useQuery({
         queryKey: ['lesson-quiz', id],
         queryFn: () => authService.getLessonQuiz(id!),
-        enabled: !!id,
+        enabled: !!id && !!lesson,
     });
 
     const questions: DBQuizQuestion[] = quizData?.questions || [];
@@ -63,8 +64,18 @@ const Quiz: React.FC = () => {
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
     const interactionStartedAtRef = React.useRef<number>(Date.now());
     const interactionSessionIdRef = React.useRef<string>(crypto.randomUUID());
+    // Đáp án từng câu, gửi lại một lần cuối bài (finalize) để server tính điểm cả bài.
+    const answersRef = React.useRef<Record<string, string>>({});
+    const [quizStartedAt, setQuizStartedAt] = useState<number>(() => Date.now());
+    const [finalResult, setFinalResult] = useState<{ passed: boolean; threshold: number; bestScore: number | null; completion: LessonCompletion | null } | null>(null);
+    const [finalizing, setFinalizing] = useState(false);
+    const [finishError, setFinishError] = useState<string | null>(null);
 
     const isLoading = loadingLesson || loadingQuiz;
+    const locked = lockedLessonInfo(lessonError) ?? lockedLessonInfo(error);
+    if (locked) {
+        return <LockedLessonScreen info={locked} />;
+    }
 
     if (isLoading) {
         return (
@@ -77,7 +88,7 @@ const Quiz: React.FC = () => {
         );
     }
 
-    if (error || !lesson) {
+    if (error || lessonError || !lesson) {
         return (
             <div className="bg-bg-primary text-text-primary min-h-screen flex flex-col items-center justify-center gap-4 font-sans">
                 <span className="text-sm text-rose-400">Không tìm thấy thông tin bài học</span>
@@ -159,6 +170,7 @@ const Quiz: React.FC = () => {
 
             const result = res.results.find((r: QuestionResult) => r.questionId === currentQuestion.id);
             if (result) {
+                answersRef.current[currentQuestion.id] = selectedOption;
                 setCurrentResult(result);
                 setIsAnswered(true);
                 if (result.isCorrect) {
@@ -172,6 +184,25 @@ const Quiz: React.FC = () => {
         }
     };
 
+    // Nộp tổng kết: server chấm đủ bài, lưu điểm cao nhất và xét hoàn thành.
+    const finalizeQuiz = async () => {
+        if (Object.keys(answersRef.current).length !== questions.length) return;
+        setFinalizing(true);
+        try {
+            const res = await authService.submitLessonQuiz(id!, answersRef.current, {
+                sessionId: crypto.randomUUID(),
+                openedAt: new Date(quizStartedAt).toISOString(),
+                activeTimeSeconds: Math.max(0, Math.floor((Date.now() - quizStartedAt) / 1000)),
+                hintCount: 0,
+            }, true);
+            setFinalResult({ passed: res.passed === true, threshold: res.threshold ?? 0.7, bestScore: res.bestScore ?? null, completion: res.completion ?? null });
+            queryClient.invalidateQueries({ queryKey: ['lesson-completion', id] });
+        } catch (err) {
+            console.error('Lỗi khi nộp tổng kết trắc nghiệm:', err);
+        } finally {
+            setFinalizing(false);
+        }
+    };
     const handleNextQuestion = () => {
         if (currentIdx < questions.length - 1) {
             setCurrentIdx(prev => prev + 1);
@@ -182,8 +213,11 @@ const Quiz: React.FC = () => {
             setCurrentResult(null);
         } else {
             setIsCompleted(true);
+            void finalizeQuiz();
         }
     };
+
+
 
     const handleRestartQuiz = () => {
         setCurrentIdx(0);
@@ -194,17 +228,22 @@ const Quiz: React.FC = () => {
         setCurrentResult(null);
         setScore(0);
         setIsCompleted(false);
+        answersRef.current = {};
+        setQuizStartedAt(Date.now());
+        setFinalResult(null);
+        setFinishError(null);
     };
 
     const handleFinishLesson = async () => {
         try {
-            const token = localStorage.getItem('token');
-            await axios.post(
-                `${API_BASE_URL}/api/auth/lessons/${id}/complete`,
-                {},
-                { headers: { Authorization: `Bearer ${token}` } }
-            );
+            setFinishError(null);
+            const result = await completeLesson(id!);
             queryClient.invalidateQueries();
+            if (!result.ok) {
+                const missing = result.completion ? missingRequirements(result.completion) : [];
+                setFinishError(missing.length ? 'Bài chưa đủ điều kiện hoàn thành: ' + missing.join('; ') + '.' : 'Bài học này đang bị khoá.');
+                return;
+            }
             if (roadmapId) {
                 navigate(`/roadmap/${roadmapId}`);
             } else if (lesson.nextLessonId) {
@@ -213,9 +252,10 @@ const Quiz: React.FC = () => {
                 navigate('/dashboard');
             }
         } catch (e) {
-            navigate('/dashboard');
+            setFinishError('Không lưu được tiến độ. Vui lòng thử lại.');
         }
     };
+    const quizFailed = finalResult !== null && !finalResult.passed;
 
     return (
         <div className="bg-bg-primary text-text-primary min-h-screen flex flex-col font-sans select-none transition-colors duration-200">
@@ -473,10 +513,18 @@ const Quiz: React.FC = () => {
                             <p className="text-xs text-text-secondary">
                                 Bạn đã trả lời đúng <strong className="text-emerald-400 font-bold text-sm">{score}</strong> trên tổng số <strong className="text-text-primary font-bold text-sm">{questions.length}</strong> câu hỏi củng cố.
                             </p>
+                            {finalizing && <p role="status" className="text-xs text-text-tertiary m-0">Đang lưu kết quả...</p>}
+                            {quizFailed && (
+                                <p role="alert" className="text-sm font-semibold text-amber-600 dark:text-amber-400 m-0">
+                                    Cần đạt ít nhất {Math.round(finalResult!.threshold * 100)}% để hoàn thành bài
+                                    {finalResult!.bestScore !== null ? ` (điểm cao nhất của bạn: ${Math.round(finalResult!.bestScore * 100)}%)` : ''}. Hãy làm lại nhé.
+                                </p>
+                            )}
+                            {finishError && <p role="alert" className="text-sm text-rose-500 m-0">{finishError}</p>}
                         </div>
 
                         <div className="flex flex-col gap-3 w-full mt-2">
-                            {lesson.codingExercises && lesson.codingExercises.length > 0 ? (
+                            {quizFailed ? null : lesson.codingExercises && lesson.codingExercises.length > 0 ? (
                                 <button
                                     onClick={() => navigate(`/practice/${id}`)}
                                     className="w-full py-3.5 bg-accent-custom hover:bg-accent-hover text-white dark:text-[#030303] rounded-xl text-xs font-bold border-none transition-all shadow-md flex items-center justify-center gap-2"
@@ -487,6 +535,7 @@ const Quiz: React.FC = () => {
                             ) : (
                                 <button
                                     onClick={handleFinishLesson}
+                                    disabled={finalizing}
                                     className="w-full py-3.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs font-bold border-none transition-all shadow-md flex items-center justify-center gap-2"
                                 >
                                     <span>{lesson.nextLessonId ? 'Bài học tiếp theo ➔' : 'Hoàn thành bài học'}</span>

@@ -37,13 +37,20 @@ export const authService = {
         return response.data;
     },
 
+    // Gửi kèm token để server xét khoá bài tuần tự (khách chỉ xem bài đầu và bài miễn phí).
     getLessonDetail: async (id: string, signal?: AbortSignal) => {
-        const response = await axios.get(`${API_URL}/lesson/${id}`, { signal });
+        const token = localStorage.getItem('token');
+        const response = await axios.get(`${API_URL}/lesson/${id}`, {
+            signal, headers: token ? { Authorization: `Bearer ${token}` } : {}
+        });
         return response.data;
     },
 
     getLessonQuiz: async (id: string) => {
-        const response = await axios.get(`${API_URL}/lesson/${id}/quiz`);
+        const token = localStorage.getItem('token');
+        const response = await axios.get(`${API_URL}/lesson/${id}/quiz`, {
+            headers: token ? { Authorization: `Bearer ${token}` } : {}
+        });
         return response.data;
     },
 
@@ -52,9 +59,10 @@ export const authService = {
         openedAt: string;
         activeTimeSeconds: number;
         hintCount: number;
-    }) => {
+    }, finalize = false) => {
         const token = localStorage.getItem('token');
-        const response = await axios.post(`${API_URL}/lesson/${id}/quiz/submit`, { answers, telemetry }, {
+        // finalize: nộp tổng kết đủ mọi câu để server tính điểm cả bài (không ghi telemetry lần nữa).
+        const response = await axios.post(`${API_URL}/lesson/${id}/quiz/submit`, { answers, telemetry, finalize }, {
             headers: token ? { Authorization: `Bearer ${token}` } : {}
         });
         return response.data;

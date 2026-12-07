@@ -6,6 +6,8 @@ import {usePracticeRecommendation} from '../hooks/usePracticeRecommendation';
 import {PracticeRecommendationCard} from '../components/PracticeRecommendationCard';
 import {hasPracticeSelection} from '../services/modulePracticeContracts';
 import type {PracticeBank,Difficulty} from '../services/modulePracticeContracts';
+import {LockedLessonScreen} from '../components/LockedLessonScreen';
+import {lockedLessonInfo,type LockedLessonInfo} from '../services/lessonAccess';
 interface DBLesson extends PracticeBank {title:string}
 const tiers:{difficulty:Difficulty;title:string;description:string}[]=[
     {difficulty:'EASY',title:'Củng cố nền tảng',description:'Luyện những thao tác cơ bản và làm quen với cách giải bài.'},
@@ -14,21 +16,22 @@ const tiers:{difficulty:Difficulty;title:string;description:string}[]=[
 ];
 export default function ModulePracticeSelect(){
     const {lessonId}=useParams(),navigate=useNavigate();
-    const [lesson,setLesson]=useState<DBLesson|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState('');
+    const [lesson,setLesson]=useState<DBLesson|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[locked,setLocked]=useState<LockedLessonInfo|null>(null);
     const {state,refresh,invalidate}=usePracticeRecommendation(lessonId||'');
     useEffect(()=>{
         const controller=new AbortController();let active=true;
         const load=async()=>{
-            setLoading(true);setError('');setLesson(null);invalidate();
+            setLoading(true);setError('');setLocked(null);setLesson(null);invalidate();
             if(!lessonId){setError('Không tìm thấy bộ bài.');setLoading(false);return;}
             try{
                 const data:DBLesson=await authService.getLessonDetail(lessonId,controller.signal);if(!active)return;
                 setLesson(data);setLoading(false);void refresh(data,new Map(),lessonId);
-            }catch{if(active){setError('Không thể tải bộ bài. Hãy quay lại khóa học hoặc thử lại.');setLoading(false);}}
+            }catch(err){if(active){const info=lockedLessonInfo(err);if(info)setLocked(info);else setError('Không thể tải bộ bài. Hãy quay lại khóa học hoặc thử lại.');setLoading(false);}}
         };
         void load();return()=>{active=false;controller.abort();};
     },[lessonId,refresh,invalidate]);
     if(loading)return <main className="min-h-screen bg-bg-primary text-text-primary grid place-items-center"><p role="status">Đang tải bộ bài luyện tập…</p></main>;
+    if(locked)return <LockedLessonScreen info={locked}/>;
     if(error||!lesson)return <main className="min-h-screen bg-bg-primary text-text-primary grid place-items-center p-6"><div><p role="alert">{error||'Không tìm thấy bộ bài.'}</p><Link to="/dashboard" className="text-accent-custom underline">Về khóa học</Link></div></main>;
     const selected=state.value&&hasPracticeSelection(state.value)?state.value:null;
     const denied=state.error==='ACCESS_DENIED'||state.error==='BANK_NOT_FOUND'||state.error==='AUTH_REQUIRED'||state.error==='BANK_CONTEXT_CHANGED';

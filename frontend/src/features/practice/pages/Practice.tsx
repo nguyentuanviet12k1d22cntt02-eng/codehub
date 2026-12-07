@@ -16,9 +16,11 @@ import { PracticeHeader } from '../components/practice/PracticeHeader';
 import { ProblemDescriptionPanel } from '../components/practice/ProblemDescriptionPanel';
 import { CodeEditorPanel } from '../components/practice/CodeEditorPanel';
 import { TerminalPanel } from '../components/practice/TerminalPanel';
+import { LockedLessonScreen } from '../../lesson/components/LockedLessonScreen';
+import { fetchLessonCompletion, lockedLessonInfo, type LockedLessonInfo } from '../../lesson/services/lessonAccess';
 
 interface PracticeLesson {id:string;lessonId:string;title:string;codingExercises?:ExerciseMock[];nextLessonId?:string|null}
-interface SubmitGrade {success:boolean;allPassed:boolean;failureType?:'COMPILE_ERROR';results:TestCaseMock[];runtimeMs:number;runtimeBeats:number;distribution:SubmitStats['distribution'];message?:string;output?:string}
+interface SubmitGrade {success:boolean;allPassed:boolean;lessonCompleted?:boolean;failureType?:'COMPILE_ERROR';results:TestCaseMock[];runtimeMs:number;runtimeBeats:number;distribution:SubmitStats['distribution'];message?:string;output?:string}
 
 const Practice: React.FC = () => {
     const { id } = useParams<{ id: string }>();
@@ -48,6 +50,7 @@ const Practice: React.FC = () => {
     const [customInput, setCustomInput] = useState<string>('');
     const [loading, setLoading] = useState<boolean>(true);
     const [error, setError] = useState<string>('');
+    const [locked, setLocked] = useState<LockedLessonInfo | null>(null);
 
     // 2. Quản trị Trạng thái UI & Tabs
     const [activeLeftTab, setActiveLeftTab] = useState<'desc' | 'submissions'>('desc');
@@ -94,7 +97,7 @@ const Practice: React.FC = () => {
     useEffect(() => {
         const controller=new AbortController();let active=true;
         const fetchLessonData=async()=>{
-            setLoading(true);setError('');setLesson(null);setExercise(null);setExercises([]);
+            setLoading(true);setError('');setLocked(null);setLesson(null);setExercise(null);setExercises([]);
             setIsCompleted(false);setTestCaseResults([]);setSubmitStats(null);setSubmissions([]);setCompletedExercises({});setAdaptiveComplete(false);
             setIsRunning(false);setIsSubmitting(false);setIsSelectingNext(false);invalidateRecommendation();
             setConsoleOutput('Bấm "Chạy thử" để xem kết quả đầu ra tại đây...');
@@ -133,9 +136,12 @@ const Practice: React.FC = () => {
                     await Promise.all((adaptiveMode?[first]:exList).map(async e=>{
                         try{const response=await axios.get<SubmissionItem[]>(`${API_BASE_URL}/api/auth/exercises/${e.id}/submissions`,{headers:{Authorization:`Bearer ${token}`},signal:controller.signal});completed[e.id]=response.data.some(x=>x.status==='PASSED');}catch{/* Old progress may be unavailable without blocking the lesson. */}
                     }));
-                    if(active){setCompletedExercises(completed);setIsCompleted(!adaptiveMode&&exList.every(e=>completed[e.id]));}
+                    let lessonDone=!adaptiveMode&&exList.every(e=>completed[e.id]);
+                    // Hoàn thành bài do server xét (còn có thể thiếu trắc nghiệm), không chỉ dựa vào bài tập.
+                    if(!adaptiveMode){try{lessonDone=(await fetchLessonCompletion(data.id,controller.signal)).completed;}catch{/* giữ ước lượng phía client */}}
+                    if(active){setCompletedExercises(completed);setIsCompleted(lessonDone);}
                 }
-            }catch{if(active)setError('Không thể tải dữ liệu bài học. Vui lòng thử lại sau.');}
+            }catch(err){if(active){const info=lockedLessonInfo(err);if(info)setLocked(info);else setError('Không thể tải dữ liệu bài học. Vui lòng thử lại sau.');}}
             finally{if(active)setLoading(false);}
         };
         void fetchLessonData();return()=>{active=false;controller.abort();};
@@ -295,7 +301,7 @@ const Practice: React.FC = () => {
             setIsSubmitting(false);
 
             if (response.data.success) {
-                const { allPassed, failureType, results, runtimeMs, runtimeBeats, distribution, message } = response.data;
+                const { allPassed, failureType, results, runtimeMs, runtimeBeats, distribution, message, lessonCompleted } = response.data;
                 setTestCaseResults(results);
 
                 if (allPassed) {
@@ -306,9 +312,13 @@ const Practice: React.FC = () => {
                     setSubmitStats({ runtimeMs, runtimeBeats, distribution });
 
                     const allPassedLesson = !adaptiveMode && !pythonBank && exercises.every(ex => updatedCompleted[ex.id]);
-                    if (allPassedLesson) {
+                    // Server quyết định bài đã hoàn thành chưa (bài có trắc nghiệm cần đạt ngưỡng).
+                    if (allPassedLesson && lessonCompleted) {
                         setIsCompleted(true);
                         setConsoleOutput(`🎉 Tuyệt vời! Bạn đã vượt qua tất cả các bài tập trong bài học này.\nTrạng thái bài học: HOÀN THÀNH`);
+                    } else if (allPassedLesson) {
+                        setConsoleOutput(`🎉 Bạn đã vượt qua tất cả các bài tập trong bài học này.
+Hãy làm trắc nghiệm của bài (đạt từ 70%) để hoàn thành và mở bài tiếp theo.`);
                     } else {
                         setConsoleOutput(`🎉 Tuyệt vời! Bạn đã vượt qua tất cả ${results.length}/${results.length} testcases của bài tập này.\n${hasRecommendation ? 'Kết quả bài này đã được lưu. Xem đề xuất tiếp theo ở phía trên.' : 'Hãy tiếp tục hoàn thành các bài tập còn lại!'}`);
                     }
@@ -376,6 +386,10 @@ const Practice: React.FC = () => {
                 </div>
             </div>
         );
+    }
+
+    if (locked) {
+        return <LockedLessonScreen info={locked} />;
     }
 
     if (error || !lesson) {

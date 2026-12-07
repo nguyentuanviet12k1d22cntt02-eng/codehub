@@ -5,6 +5,8 @@ import { Clock, BookOpen, BarChart3, Globe, Award, ArrowRight, ShieldCheck, Spar
 interface CourseSidebarProps {
     courseTitle?: string;
     firstLessonId?: string;
+    /** Bài "đang học" (bài bắt buộc đầu tiên chưa xong) từ server. */
+    resumeLesson?: { id: string; title: string } | null;
     totalDuration: number;
     totalLessons: number;
     level: string;
@@ -13,6 +15,7 @@ interface CourseSidebarProps {
 export const CourseSidebar: React.FC<CourseSidebarProps> = ({
     courseTitle,
     firstLessonId,
+    resumeLesson,
     totalDuration,
     totalLessons,
     level,
@@ -57,14 +60,16 @@ export const CourseSidebar: React.FC<CourseSidebarProps> = ({
                             : 'bg-gradient-to-r from-[#306998] to-[#4B8BBE] hover:from-[#28577E] hover:to-[#3E74A1] text-white font-bold border-none shadow-lg shadow-[#306998]/25'
                     }`}
                     onClick={() => {
-                        if (firstLessonId) {
+                        if (resumeLesson) {
+                            navigate(`/lesson/${resumeLesson.id}`);
+                        } else if (firstLessonId) {
                             navigate(`/lesson/${firstLessonId}`);
                         } else {
                             navigate('/dashboard');
                         }
                     }}
                 >
-                    <span>Bắt đầu học ngay</span>
+                    <span className="truncate">{resumeLesson && resumeLesson.id !== firstLessonId ? `Học tiếp: ${resumeLesson.title}` : 'Bắt đầu học ngay'}</span>
                     <ArrowRight className="w-4 h-4 transform group-hover:translate-x-1 transition-transform" />
                 </button>
 

@@ -46,8 +46,9 @@ export const LessonFooterActions: React.FC<LessonFooterActionsProps> = ({
             <button
                 className="bg-accent-custom hover:bg-accent-hover text-white py-3.5 rounded-xl text-sm font-semibold cursor-pointer active:scale-95 transition-all w-full border-none shadow-md flex items-center justify-center gap-2"
                 onClick={() => {
-                    if (lessonCode === 'LS-01.MP') {
-                        navigate(`/module-practice/MOD-01/${lessonId}${roadmapId ? `?roadmapId=${roadmapId}` : ''}`);
+                    if (lessonCode?.includes('.MP')) {
+                        const moduleCode = lessonCode.replace(/^LS-(\d+).*/, 'MOD-$1');
+                        navigate(`/module-practice/${moduleCode}/${lessonId}${roadmapId ? `?roadmapId=${roadmapId}` : ''}`);
                     } else {
                         navigate(`/practice/${lessonId}${roadmapId ? `?roadmapId=${roadmapId}` : ''}`);
                     }

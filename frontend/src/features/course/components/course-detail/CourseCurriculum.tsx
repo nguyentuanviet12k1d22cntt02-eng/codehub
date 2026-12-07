@@ -9,17 +9,22 @@ import {
     Sparkles,
     Terminal,
     ArrowRight,
-    BookOpen
+    BookOpen,
+    Lock
 } from 'lucide-react';
 
 interface CourseCurriculumProps {
     modules: DBModule[];
     courseTitle?: string;
+    /** Khoá bài tuần tự đang bật cho khoá này (server quyết định từng bài qua lesson.access). */
+    sequentialUnlock?: boolean;
 }
 
-export const CourseCurriculum: React.FC<CourseCurriculumProps> = ({ modules, courseTitle }) => {
+export const CourseCurriculum: React.FC<CourseCurriculumProps> = ({ modules, courseTitle, sequentialUnlock }) => {
     const navigate = useNavigate();
     const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({});
+    // Bài khoá vừa được bấm: hiện gợi ý cần học bài nào trước.
+    const [lockedHint, setLockedHint] = useState<string | null>(null);
     const isCpp = /c\+\+/i.test(courseTitle || '');
     const isSql = /sql/i.test(courseTitle || '');
     const isJs = /javascript|js\b/i.test(courseTitle || '');
@@ -225,17 +230,40 @@ export const CourseCurriculum: React.FC<CourseCurriculumProps> = ({ modules, cou
 
                                                 {/* LESSONS LIST */}
                                                 <div className="flex flex-col divide-y divide-slate-100 dark:divide-slate-800/50">
-                                                    {normalLessons.map((lesson) => (
+                                                    {normalLessons.map((lesson) => {
+                                                        const isLocked = lesson.access?.state === 'LOCKED';
+                                                        const isCurrent = !!sequentialUnlock && lesson.access?.state === 'CURRENT';
+                                                        const blockedBy = lesson.access?.blockedBy;
+                                                        return (
+                                                        <React.Fragment key={lesson.id}>
                                                         <div
-                                                            key={lesson.id}
-                                                            className={`px-4 sm:px-5 py-3 flex items-center justify-between cursor-pointer transition-colors group ${
-                                                                isJs ? 'hover:bg-[#FFFDF2] dark:hover:bg-slate-900/50' : 'hover:bg-blue-50/40 dark:hover:bg-blue-950/20'
+                                                            role="button"
+                                                            tabIndex={0}
+                                                            aria-disabled={isLocked || undefined}
+                                                            aria-label={isLocked ? `${lesson.title} (đã khoá)` : undefined}
+                                                            title={isLocked && blockedBy ? `Hoàn thành «${blockedBy.title}» để mở bài này` : undefined}
+                                                            className={`px-4 sm:px-5 py-3 flex items-center justify-between transition-colors group ${
+                                                                isLocked
+                                                                    ? 'cursor-not-allowed opacity-60'
+                                                                    : `cursor-pointer ${isJs ? 'hover:bg-[#FFFDF2] dark:hover:bg-slate-900/50' : 'hover:bg-blue-50/40 dark:hover:bg-blue-950/20'}`
                                                             }`}
-                                                            onClick={() => navigate(`/lesson/${lesson.id}`)}
+                                                            onClick={() => isLocked
+                                                                ? setLockedHint(prev => prev === lesson.id ? null : lesson.id)
+                                                                : navigate(`/lesson/${lesson.id}`)}
+                                                            onKeyDown={(e) => {
+                                                                if (e.key !== 'Enter' && e.key !== ' ') return;
+                                                                e.preventDefault();
+                                                                if (isLocked) setLockedHint(prev => prev === lesson.id ? null : lesson.id);
+                                                                else navigate(`/lesson/${lesson.id}`);
+                                                            }}
                                                         >
                                                             {/* Status Icon & Title */}
                                                             <div className="flex items-center gap-3 min-w-0 pr-3">
-                                                                {lesson.isCompleted ? (
+                                                                {isLocked ? (
+                                                                    <div className="w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 flex items-center justify-center shrink-0">
+                                                                        <Lock className="w-3 h-3" aria-hidden="true" />
+                                                                    </div>
+                                                                ) : lesson.isCompleted ? (
                                                                     <div className="w-5 h-5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-500 flex items-center justify-center shrink-0">
                                                                         <CheckCircle2 className="w-4 h-4" />
                                                                     </div>
@@ -255,6 +283,9 @@ export const CourseCurriculum: React.FC<CourseCurriculumProps> = ({ modules, cou
                                                                 }`}>
                                                                     {lesson.title}
                                                                 </span>
+                                                                {isCurrent && (
+                                                                    <span className="ml-1 shrink-0 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300">Đang học</span>
+                                                                )}
                                                             </div>
 
                                                             {/* Duration Tag */}
@@ -265,7 +296,27 @@ export const CourseCurriculum: React.FC<CourseCurriculumProps> = ({ modules, cou
                                                                 </span>
                                                             </div>
                                                         </div>
-                                                    ))}
+                                                        {isLocked && lockedHint === lesson.id && (
+                                                            <div role="status" className="px-4 sm:px-5 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 bg-amber-50/80 dark:bg-amber-950/30 text-xs text-amber-800 dark:text-amber-300">
+                                                                <span>
+                                                                    {blockedBy
+                                                                        ? <>Hoàn thành bài <strong>«{blockedBy.title}»</strong> để mở bài này.</>
+                                                                        : 'Hãy hoàn thành các bài trước để mở bài này.'}
+                                                                </span>
+                                                                {blockedBy && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => navigate(`/lesson/${blockedBy.id}`)}
+                                                                        className="font-semibold underline underline-offset-2 bg-transparent border-none cursor-pointer text-inherit p-0"
+                                                                    >
+                                                                        Tới bài đang học
+                                                                    </button>
+                                                                )}
+                                                            </div>
+                                                        )}
+                                                        </React.Fragment>
+                                                        );
+                                                    })}
                                                 </div>
                                             </div>
                                         );
@@ -337,6 +388,17 @@ export const CourseCurriculum: React.FC<CourseCurriculumProps> = ({ modules, cou
                                                             </div>
 
                                                             {/* CTA Button */}
+                                                            {practiceLesson.access?.state === 'LOCKED' ? (
+                                                            <button
+                                                                type="button"
+                                                                disabled
+                                                                title={practiceLesson.access.blockedBy ? `Còn bài «${practiceLesson.access.blockedBy.title}» chưa hoàn thành` : undefined}
+                                                                className="font-bold px-5 py-3 rounded-xl text-xs sm:text-sm flex items-center gap-2 whitespace-normal sm:whitespace-nowrap self-stretch sm:self-auto justify-center border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 cursor-not-allowed"
+                                                            >
+                                                                <Lock className="w-4 h-4" aria-hidden="true" />
+                                                                <span>Hoàn thành các bài trong module để mở</span>
+                                                            </button>
+                                                            ) : (
                                                             <button
                                                                 onClick={() => navigate(`/module-practice/${module.id}/${practiceLesson.id}`)}
                                                                 className={`font-black px-5 py-3 rounded-xl text-xs sm:text-sm flex items-center gap-2 cursor-pointer transition-all active:scale-95 whitespace-nowrap self-stretch sm:self-auto justify-center border-none group ${
@@ -352,6 +414,7 @@ export const CourseCurriculum: React.FC<CourseCurriculumProps> = ({ modules, cou
                                                                 <span>Làm bài tập ôn luyện {topicLabel}</span>
                                                                 <ArrowRight className="w-4 h-4 transform group-hover:translate-x-1 transition-transform" />
                                                             </button>
+                                                            )}
                                                         </div>
                                                     );
                                                 })}

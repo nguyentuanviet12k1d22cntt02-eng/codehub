@@ -93,6 +93,9 @@ const CourseDetail: React.FC = () => {
     );
 
     const firstLessonId = course.modules?.[0]?.chapters?.[0]?.lessons?.[0]?.id;
+    const resumeLesson = course.resumeLessonId
+        ? course.modules.flatMap(m => m.chapters.flatMap(ch => ch.lessons)).find(l => l.id === course.resumeLessonId) ?? null
+        : null;
 
     const isJs = /javascript|js\b/i.test(course.title);
     const isSql = /sql/i.test(course.title);
@@ -125,6 +128,7 @@ const CourseDetail: React.FC = () => {
                     <CourseCurriculum
                         modules={course.modules}
                         courseTitle={course.title}
+                        sequentialUnlock={course.sequentialUnlock}
                     />
                 </div>
 
@@ -132,6 +136,7 @@ const CourseDetail: React.FC = () => {
                 <CourseSidebar
                     courseTitle={course.title}
                     firstLessonId={firstLessonId}
+                    resumeLesson={resumeLesson}
                     totalDuration={totalDuration}
                     totalLessons={totalLessons}
                     level={course.level}

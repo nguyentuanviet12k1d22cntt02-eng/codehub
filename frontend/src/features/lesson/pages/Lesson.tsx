@@ -1,10 +1,11 @@
 import React from 'react';
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
 import { authService } from '../../../services/authService';
-import { API_BASE_URL } from '../../../config/api';
 import type { DBLessonDetail } from '../components/lesson/types';
+import { LockedLessonScreen } from '../components/LockedLessonScreen';
+import { LessonCompletionChecklist } from '../components/LessonCompletionChecklist';
+import { completeLesson, fetchLessonCompletion, lockedLessonInfo, missingRequirements } from '../services/lessonAccess';
 import { LessonHeader } from '../components/lesson/LessonHeader';
 import { LessonMeta } from '../components/lesson/LessonMeta';
 import { LessonContentRenderer } from '../components/lesson/LessonContentRenderer';
@@ -22,13 +23,24 @@ const Lesson: React.FC = () => {
         queryKey: ['lesson', id],
         queryFn: () => authService.getLessonDetail(id!),
         enabled: !!id,
+        retry: (count, err) => !lockedLessonInfo(err) && count < 2,
+    });
+    const locked = lockedLessonInfo(error);
+    const signedIn = !!localStorage.getItem('token');
+    const [completeError, setCompleteError] = React.useState<string | null>(null);
+
+    // Điều kiện hoàn thành bài (checklist "Để mở bài tiếp theo")
+    const { data: completion } = useQuery({
+        queryKey: ['lesson-completion', id],
+        queryFn: () => fetchLessonCompletion(id!),
+        enabled: !!id && !!lesson && signedIn,
     });
 
     // 2. Lấy thông tin trắc nghiệm từ Database
     const { data: quizData } = useQuery({
         queryKey: ['lesson-quiz', id],
         queryFn: () => authService.getLessonQuiz(id!),
-        enabled: !!id,
+        enabled: !!id && !!lesson,
     });
 
     const quizQuestions = quizData?.questions || [];
@@ -37,18 +49,19 @@ const Lesson: React.FC = () => {
 
     const handleCompleteWithoutExercise = async () => {
         if (!lesson) return;
+        if (!signedIn) {
+            navigate('/login');
+            return;
+        }
         try {
-            const token = localStorage.getItem('token');
-            await axios.post(
-                `${API_BASE_URL}/api/auth/lessons/${id}/complete`,
-                {},
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`
-                    }
-                }
-            );
+            setCompleteError(null);
+            const result = await completeLesson(id!);
             queryClient.invalidateQueries();
+            if (!result.ok) {
+                const missing = result.completion ? missingRequirements(result.completion) : [];
+                setCompleteError(missing.length ? 'Bài chưa đủ điều kiện hoàn thành: ' + missing.join('; ') + '.' : 'Bài học này đang bị khoá.');
+                return;
+            }
             if (roadmapId) {
                 navigate(`/roadmap/${roadmapId}`);
             } else if (lesson.nextLessonId) {
@@ -58,9 +71,13 @@ const Lesson: React.FC = () => {
             }
         } catch (err: any) {
             console.error('Lỗi hoàn thành bài học:', err);
-            navigate('/dashboard');
+            setCompleteError('Không lưu được tiến độ. Vui lòng thử lại.');
         }
     };
+
+    if (locked) {
+        return <LockedLessonScreen info={locked} />;
+    }
 
     if (loadingLesson) {
         return (
@@ -105,6 +122,10 @@ const Lesson: React.FC = () => {
                     <LessonContentRenderer content={lesson.content || ''} />
 
                     <div className="h-2"></div>
+
+                    {/* Điều kiện mở bài tiếp theo */}
+                    {completion && <LessonCompletionChecklist completion={completion} />}
+                    {completeError && <p role="alert" className="text-sm text-rose-500 m-0">{completeError}</p>}
 
                     {/* Bottom CTA Action Button */}
                     <LessonFooterActions

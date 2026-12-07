@@ -1,3 +1,5 @@
+import type { LessonAccess } from '../../services/lessonAccess';
+
 export interface DBLessonDetail {
     id: string;
     lessonId?: string;
@@ -8,4 +10,7 @@ export interface DBLessonDetail {
     isCompleted?: boolean;
     codingExercises?: any[];
     nextLessonId?: string | null;
+    nextLessonAccess?: 'AVAILABLE' | 'LOCKED' | null;
+    courseId?: string | null;
+    access?: LessonAccess;
 }
