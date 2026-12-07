@@ -4,39 +4,61 @@ import bcrypt from 'bcryptjs';
 import { getEvidenceBasedUserMastery } from '../recommendations/recommendationController';
 
 // ============ DASHBOARD STATISTICS ============
+const TREND_DAYS = 14;
+const TREND_TIME_ZONE = 'Asia/Ho_Chi_Minh';
+const trendDayKey = new Intl.DateTimeFormat('en-CA', {
+    timeZone: TREND_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+});
+
+/** Daily submissions, passes and new accounts for the last TREND_DAYS days (Vietnam time), oldest first. */
+export const buildDailyActivity = (
+    submissions: { submittedAt: Date; status: string }[],
+    users: { createdAt: Date }[],
+    now: Date = new Date()
+) => {
+    const days = Array.from({ length: TREND_DAYS }, (_, index) => {
+        const date = new Date(now.getTime() - (TREND_DAYS - 1 - index) * 24 * 60 * 60 * 1000);
+        return { date: trendDayKey.format(date), submissions: 0, passed: 0, newUsers: 0 };
+    });
+    const byKey = new Map(days.map((day) => [day.date, day]));
+    submissions.forEach((submission) => {
+        const day = byKey.get(trendDayKey.format(submission.submittedAt));
+        if (!day) return;
+        day.submissions += 1;
+        if (submission.status === 'PASSED') day.passed += 1;
+    });
+    users.forEach((user) => {
+        const day = byKey.get(trendDayKey.format(user.createdAt));
+        if (day) day.newUsers += 1;
+    });
+    return days;
+};
+
 export const getDashboardStats = async (req: Request, res: Response) => {
     try {
+        // One extra day of margin so the oldest bucket is complete in Vietnam time.
+        const trendSince = new Date(Date.now() - (TREND_DAYS + 1) * 24 * 60 * 60 * 1000);
         const [
             totalUsers,
             totalCourses,
             totalLessons,
             totalSubmissions,
             totalPracticeProblems,
-            recentUsers,
             usersByRole,
             coursesByLevel,
             submissionsByStatus,
             coursesWithSubmissions,
-            students,
-            exercises,
-            studentSubmissions
+            recentSubmissions,
+            recentSignups
         ] = await Promise.all([
             prisma.user.count(),
             prisma.course.count(),
             prisma.lesson.count(),
             prisma.submission.count(),
             prisma.practiceProblem.count(),
-            prisma.user.findMany({
-                take: 10,
-                orderBy: { createdAt: 'desc' },
-                select: {
-                    id: true,
-                    username: true,
-                    email: true,
-                    role: true,
-                    createdAt: true
-                }
-            }),
             prisma.user.groupBy({
                 by: ['role'],
                 _count: { role: true }
@@ -76,31 +98,13 @@ export const getDashboardStats = async (req: Request, res: Response) => {
                     }
                 }
             }),
-            prisma.user.findMany({
-                where: { role: 'STUDENT' },
-                select: { id: true }
-            }),
-            prisma.codingExercise.findMany({
-                select: {
-                    id: true,
-                    title: true,
-                    lesson: {
-                        select: {
-                            title: true,
-                            lessonId: true
-                        }
-                    }
-                }
-            }),
             prisma.submission.findMany({
-                where: {
-                    user: { role: 'STUDENT' }
-                },
-                select: {
-                    userId: true,
-                    exerciseId: true,
-                    status: true
-                }
+                where: { submittedAt: { gte: trendSince } },
+                select: { submittedAt: true, status: true }
+            }),
+            prisma.user.findMany({
+                where: { createdAt: { gte: trendSince } },
+                select: { createdAt: true }
             })
         ]);
 
@@ -138,89 +142,6 @@ export const getDashboardStats = async (req: Request, res: Response) => {
             };
         });
 
-        // 2. Process Concept Mastery pass/fail report (Threshold >= 75%)
-        const concepts = [
-            { id: 'KC_VAR', name: 'Biến & Kiểu dữ liệu (Variables)' },
-            { id: 'KC_COND', name: 'Nhánh rẽ điều kiện (if/else)' },
-            { id: 'KC_LOOP', name: 'Cấu trúc lặp (for/while)' },
-            { id: 'KC_LIST', name: 'Danh sách & Mảng (List)' },
-            { id: 'KC_DICT', name: 'Từ điển & Bộ ghép (Dictionary)' },
-            { id: 'KC_FUNC', name: 'Hàm & Phương thức (Function)' },
-            { id: 'KC_OOP', name: 'Lập trình hướng đối tượng (OOP)' }
-        ];
-
-        // Mapping helper from exercise details to Knowledge Concept IDs
-        const mapExerciseToKC = (ex: any): string => {
-            const text = `${ex.title} ${ex.lesson?.title || ''} ${ex.lesson?.lessonId || ''}`.toLowerCase();
-            if (text.includes('class') || text.includes('oop') || text.includes('đối tượng') || text.includes('object')) return 'KC_OOP';
-            if (text.includes('function') || text.includes('hàm') || text.includes('def') || text.includes('method')) return 'KC_FUNC';
-            if (text.includes('dict') || text.includes('từ điển') || text.includes('dictionary')) return 'KC_DICT';
-            if (text.includes('list') || text.includes('danh sách') || text.includes('mảng') || text.includes('array')) return 'KC_LIST';
-            if (text.includes('loop') || text.includes('vòng lặp') || text.includes('while') || text.includes('for') || text.includes('lặp')) return 'KC_LOOP';
-            if (text.includes('nếu') || text.includes('if') || text.includes('else') || text.includes('cond') || text.includes('rẽ nhánh') || text.includes('điều kiện')) return 'KC_COND';
-            return 'KC_VAR';
-        };
-
-        const exerciseKCMap: Record<string, string> = {};
-        exercises.forEach((ex: any) => {
-            exerciseKCMap[ex.id] = mapExerciseToKC(ex);
-        });
-
-        const userPassedKCs: Record<string, Record<string, number>> = {};
-        const userTotalKCs: Record<string, Record<string, number>> = {};
-
-        students.forEach((st: any) => {
-            userPassedKCs[st.id] = {};
-            userTotalKCs[st.id] = {};
-            concepts.forEach(c => {
-                userPassedKCs[st.id][c.id] = 0;
-                userTotalKCs[st.id][c.id] = 0;
-            });
-        });
-
-        studentSubmissions.forEach((sub: any) => {
-            const kc = exerciseKCMap[sub.exerciseId] || 'KC_VAR';
-            if (userTotalKCs[sub.userId]) {
-                userTotalKCs[sub.userId][kc] = (userTotalKCs[sub.userId][kc] || 0) + 1;
-                if (sub.status === 'PASSED') {
-                    userPassedKCs[sub.userId][kc] = (userPassedKCs[sub.userId][kc] || 0) + 1;
-                }
-            }
-        });
-
-        const conceptPassReport = concepts.map(c => {
-            let passedCount = 0;
-            let failedCount = 0;
-
-            students.forEach((st: any) => {
-                const total = userTotalKCs[st.id][c.id] || 0;
-                const passed = userPassedKCs[st.id][c.id] || 0;
-
-                let masteryScore = 0;
-                if (total > 0) {
-                    masteryScore = passed / total;
-                } else {
-                    // Stable simulated baseline based on student ID to avoid absolute 0% cold start
-                    const charSum = st.id.split('').reduce((acc: number, char: string) => acc + char.charCodeAt(0), 0);
-                    masteryScore = 0.4 + (charSum % 50) / 100; // generates scores between 0.4 and 0.9 stably
-                }
-
-                if (masteryScore >= 0.75) {
-                    passedCount++;
-                } else {
-                    failedCount++;
-                }
-            });
-
-            return {
-                id: c.id,
-                name: c.name,
-                passed: passedCount,
-                failed: failedCount,
-                total: students.length || 1
-            };
-        });
-
         res.json({
             overview: {
                 totalUsers,
@@ -229,7 +150,6 @@ export const getDashboardStats = async (req: Request, res: Response) => {
                 totalSubmissions,
                 totalPracticeProblems
             },
-            recentUsers,
             charts: {
                 usersByRole: usersByRole.map((item: any) => ({
                     role: item.role,
@@ -244,7 +164,7 @@ export const getDashboardStats = async (req: Request, res: Response) => {
                     count: item._count.status
                 })),
                 courseSubmissionsStats,
-                conceptPassReport
+                dailyActivity: buildDailyActivity(recentSubmissions, recentSignups)
             }
         });
     } catch (error) {

@@ -1,11 +1,17 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { adminApi } from '../../../features/admin/services/adminApi';
 
 export default function SubmissionManagement() {
     const [submissions, setSubmissions] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [pagination, setPagination] = useState({ page: 1, limit: 20, total: 0, totalPages: 0 });
-    const [filters, setFilters] = useState({ status: '' });
+    const [searchParams] = useSearchParams();
+    // Links such as /admin/submissions?status=FAILED open with that filter applied.
+    const [filters, setFilters] = useState(() => {
+        const status = searchParams.get('status') ?? '';
+        return { status: ['PASSED', 'FAILED', 'PENDING'].includes(status) ? status : '' };
+    });
 
     useEffect(() => {
         loadSubmissions();

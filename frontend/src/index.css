@@ -392,3 +392,112 @@ body {
   transform: translateY(1px) scale(0.98);
 }
 
+
+/* Admin overview: sections rise in one after another on first load. */
+@keyframes dashboard-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.dashboard-rise {
+  animation: dashboard-rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--rise-step, 0) * 80ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-rise {
+    animation: none;
+  }
+}
+
+/* Admin overview loader: the rabbit runs along the progress bar. */
+.rabbit-run-sprite {
+  /* run-sheet.webp holds 6 frames of 200x240 side by side; the box is 100x120. */
+  background-repeat: no-repeat;
+  background-size: 600px 120px;
+  background-position: 0 0;
+}
+
+.runner-running .rabbit-run-sprite {
+  animation: rabbit-run-cycle 0.6s steps(6) infinite;
+}
+
+.runner-running .runner-ground {
+  animation: runner-ground 0.3s ease-in-out infinite;
+}
+
+@keyframes rabbit-run-cycle {
+  to { background-position: -600px 0; }
+}
+
+@keyframes runner-ground {
+  0%, 100% { transform: translateX(-50%) scaleX(1); opacity: 1; }
+  50% { transform: translateX(-50%) scaleX(0.85); opacity: 0.7; }
+}
+
+@keyframes runner-dust {
+  0% { transform: translate(0, 0) scale(1); opacity: 0.9; }
+  100% { transform: translate(-22px, -8px) scale(0.3); opacity: 0; }
+}
+
+@keyframes runner-jump {
+  0% { transform: translateY(0) scale(1, 1); }
+  20% { transform: translateY(2px) scale(1.1, 0.9); }
+  55% { transform: translateY(-24px) scale(0.95, 1.06) rotate(-6deg); }
+  85% { transform: translateY(0) scale(1.06, 0.94); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+
+@keyframes runner-flag {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-14deg); }
+}
+
+@keyframes runner-shimmer {
+  from { background-position: 0 0; }
+  to { background-position: 28px 0; }
+}
+
+.runner-dust {
+  animation: runner-dust 0.6s ease-out infinite;
+}
+
+.runner-dust-late {
+  animation-delay: 0.3s;
+  top: -6px;
+}
+
+.runner-celebrate {
+  animation: runner-jump 0.7s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+  transform-origin: 50% 100%;
+}
+
+.runner-flag-wave {
+  animation: runner-flag 0.35s ease-in-out 2;
+  transform-origin: 20% 100%;
+}
+
+.runner-fill {
+  background-image:
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.22) 0 7px, transparent 7px 14px),
+    linear-gradient(90deg, #8b5cf6, #6366f1, #38bdf8);
+  background-size: 28px 100%, 100% 100%;
+  animation: runner-shimmer 0.6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .runner-running .rabbit-run-sprite,
+  .runner-running .runner-ground,
+  .runner-dust,
+  .runner-celebrate,
+  .runner-flag-wave,
+  .runner-fill {
+    animation: none !important;
+  }
+}
