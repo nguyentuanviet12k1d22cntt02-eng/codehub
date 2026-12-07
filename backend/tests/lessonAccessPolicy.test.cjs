@@ -33,9 +33,10 @@ test('xong L1 thì L2 thành bài đang học, L3 vẫn khoá', () => {
   assert.equal(resumeLessonId, 'L2');
 });
 
-test('bài miễn phí mở được nhưng không thay cho bài trước', () => {
+test('bài miễn phí không được miễn khoá: vẫn phải học theo thứ tự', () => {
   const lessons = L.map(l => l.id === 'L2' ? { ...l, isFree: true } : l);
-  assert.deepEqual(run({ lessons }).access.get('L2'), { state: 'AVAILABLE', reason: 'FREE' });
+  assert.equal(run({ lessons }).access.get('L2').state, 'LOCKED');
+  assert.equal(run({ lessons }).access.get('L2').blockedBy.id, 'L1');
   const a = run({ lessons, completed: new Set(['L2']) }).access;
   assert.equal(a.get('L3').state, 'LOCKED');
   assert.equal(a.get('L3').blockedBy.id, 'L1');
@@ -49,6 +50,18 @@ test('ngoại lệ: roadmap ACTIVE, quyền mở, admin/giáo viên, công tắc
     for (const l of L) assert.notEqual(a.get(l.id).state, 'LOCKED');
   }
   assert.equal(run({ privileged: true }).access.get('L3').reason, 'ROLE');
+});
+
+test('admin/giáo viên vẫn mở mọi bài nhưng biết bài nào học viên sẽ bị khoá', () => {
+  const a = run({ privileged: true, completed: new Set(['L1']) }).access;
+  assert.deepEqual(a.get('L2'), { state: 'CURRENT', reason: 'ROLE' }); // bài đang học: không bị khoá
+  assert.equal(a.get('L3').state, 'AVAILABLE');
+  assert.equal(a.get('L3').blockedBy.id, 'L2');
+  assert.equal(a.get('LS-01.MP').blockedBy.id, 'L2');
+  // Bài có ngoại lệ riêng (quyền mở) thì học viên cũng không bị khoá.
+  assert.equal(run({ privileged: true, unlocked: new Set(['L3']) }).access.get('L3').blockedBy, undefined);
+  // Công tắc tắt: không ai bị khoá nên không có gợi ý khoá.
+  assert.equal(run({ privileged: true, enabled: false }).access.get('L3').blockedBy, undefined);
 });
 
 test('bài .MP không chặn bài sau và mở khi xong các bài trong module', () => {

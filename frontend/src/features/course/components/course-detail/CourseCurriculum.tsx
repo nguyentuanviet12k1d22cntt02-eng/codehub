@@ -28,6 +28,10 @@ export const CourseCurriculum: React.FC<CourseCurriculumProps> = ({ modules, cou
     const isCpp = /c\+\+/i.test(courseTitle || '');
     const isSql = /sql/i.test(courseTitle || '');
     const isJs = /javascript|js\b/i.test(courseTitle || '');
+    // Admin/giáo viên được miễn khoá (reason ROLE); blockedBy cho biết học viên cùng tiến độ sẽ bị khoá.
+    const staffView = !!sequentialUnlock && modules.some(m => m.chapters.some(c => c.lessons.some(l => l.access?.reason === 'ROLE')));
+    const studentWouldBeLocked = (access?: { reason?: string; blockedBy?: unknown }) =>
+        !!sequentialUnlock && access?.reason === 'ROLE' && !!access.blockedBy;
 
     const toggleModule = (moduleId: string) => {
         setExpandedModules(prev => ({
@@ -71,6 +75,18 @@ export const CourseCurriculum: React.FC<CourseCurriculumProps> = ({ modules, cou
                     {modules.length} Phân môn {isCpp ? '• Chuẩn C++17' : isJs ? '• Chuẩn JavaScript ES6+' : ''}
                 </span>
             </div>
+
+            {staffView && (
+                <div role="note" className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-200">
+                    <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" aria-hidden="true" />
+                    <p className="m-0">
+                        <strong>Khoá bài tuần tự đang bật.</strong> Học viên phải hoàn thành bài trước mới mở được bài sau.
+                        Bạn đang xem với quyền quản trị viên / giáo viên nên vẫn mở được mọi bài; bài có nhãn
+                        <span className="mx-1 rounded-full bg-amber-100 px-1.5 py-0.5 font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">Học viên: khoá</span>
+                        là bài học viên có cùng tiến độ với bạn sẽ chưa vào được.
+                    </p>
+                </div>
+            )}
 
             {/* List of Modules */}
             <div className="flex flex-col gap-5">
@@ -234,6 +250,7 @@ export const CourseCurriculum: React.FC<CourseCurriculumProps> = ({ modules, cou
                                                         const isLocked = lesson.access?.state === 'LOCKED';
                                                         const isCurrent = !!sequentialUnlock && lesson.access?.state === 'CURRENT';
                                                         const blockedBy = lesson.access?.blockedBy;
+                                                        const previewLocked = studentWouldBeLocked(lesson.access);
                                                         return (
                                                         <React.Fragment key={lesson.id}>
                                                         <div
@@ -241,7 +258,11 @@ export const CourseCurriculum: React.FC<CourseCurriculumProps> = ({ modules, cou
                                                             tabIndex={0}
                                                             aria-disabled={isLocked || undefined}
                                                             aria-label={isLocked ? `${lesson.title} (đã khoá)` : undefined}
-                                                            title={isLocked && blockedBy ? `Hoàn thành «${blockedBy.title}» để mở bài này` : undefined}
+                                                            title={isLocked && blockedBy
+                                                                ? `Hoàn thành «${blockedBy.title}» để mở bài này`
+                                                                : previewLocked && blockedBy
+                                                                ? `Học viên sẽ thấy bài này bị khoá cho đến khi hoàn thành «${blockedBy.title}». Bạn mở được vì là quản trị viên / giáo viên.`
+                                                                : undefined}
                                                             className={`px-4 sm:px-5 py-3 flex items-center justify-between transition-colors group ${
                                                                 isLocked
                                                                     ? 'cursor-not-allowed opacity-60'
@@ -261,6 +282,10 @@ export const CourseCurriculum: React.FC<CourseCurriculumProps> = ({ modules, cou
                                                             <div className="flex items-center gap-3 min-w-0 pr-3">
                                                                 {isLocked ? (
                                                                     <div className="w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 flex items-center justify-center shrink-0">
+                                                                        <Lock className="w-3 h-3" aria-hidden="true" />
+                                                                    </div>
+                                                                ) : previewLocked ? (
+                                                                    <div className="w-5 h-5 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-500 flex items-center justify-center shrink-0 border border-amber-200/80 dark:border-amber-500/30">
                                                                         <Lock className="w-3 h-3" aria-hidden="true" />
                                                                     </div>
                                                                 ) : lesson.isCompleted ? (
@@ -283,6 +308,9 @@ export const CourseCurriculum: React.FC<CourseCurriculumProps> = ({ modules, cou
                                                                 }`}>
                                                                     {lesson.title}
                                                                 </span>
+                                                                {previewLocked && (
+                                                                    <span className="ml-1 shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">Học viên: khoá</span>
+                                                                )}
                                                                 {isCurrent && (
                                                                     <span className="ml-1 shrink-0 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300">Đang học</span>
                                                                 )}
@@ -388,6 +416,14 @@ export const CourseCurriculum: React.FC<CourseCurriculumProps> = ({ modules, cou
                                                             </div>
 
                                                             {/* CTA Button */}
+                                                            {studentWouldBeLocked(practiceLesson.access) && (
+                                                                <span
+                                                                    className="self-start sm:self-auto shrink-0 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
+                                                                    title={`Học viên sẽ thấy bài này bị khoá cho đến khi hoàn thành «${practiceLesson.access?.blockedBy?.title ?? ''}».`}
+                                                                >
+                                                                    <Lock className="w-3 h-3" aria-hidden="true" /> Học viên: khoá
+                                                                </span>
+                                                            )}
                                                             {practiceLesson.access?.state === 'LOCKED' ? (
                                                             <button
                                                                 type="button"

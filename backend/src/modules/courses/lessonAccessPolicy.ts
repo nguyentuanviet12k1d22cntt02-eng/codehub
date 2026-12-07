@@ -21,6 +21,10 @@ export interface OrderedLesson extends LessonRef {
 export interface LessonAccess {
     state: LessonAccessState;
     reason?: LessonAccessReason;
+    /**
+     * LOCKED: bài cần hoàn thành trước. Với reason ROLE (admin/giáo viên được miễn khoá):
+     * học viên có cùng tiến độ sẽ thấy bài này bị khoá, cần hoàn thành bài này trước.
+     */
     blockedBy?: LessonRef;
 }
 
@@ -54,10 +58,12 @@ export function computeCourseAccess(input: CourseAccessInput): CourseAccessResul
     const current = firstIncomplete === -1 ? null : required[firstIncomplete];
     const access = new Map<string, LessonAccess>();
 
-    const exception = (lesson: OrderedLesson): LessonAccessReason | null => {
+    // asStudent: bỏ qua quyền admin/giáo viên để biết học viên cùng tiến độ có bị khoá không.
+    const exception = (lesson: OrderedLesson, asStudent = false): LessonAccessReason | null => {
         if (!enabled) return 'FEATURE_OFF';
-        if (privileged) return 'ROLE';
-        if (lesson.isFree) return 'FREE';
+        if (privileged && !asStudent) return 'ROLE';
+        // Không miễn khoá cho bài isFree: gần như mọi bài đều đánh dấu miễn phí,
+        // miễn khoá cho chúng làm tính năng mất tác dụng. Ai cũng học theo thứ tự.
         if (unlocked.has(lesson.id)) return 'UNLOCK_GRANT';
         if (roadmap.has(lesson.id)) return 'ROADMAP';
         return null;
@@ -71,7 +77,9 @@ export function computeCourseAccess(input: CourseAccessInput): CourseAccessResul
         const isCurrent = index === firstIncomplete;
         const open = exception(lesson);
         if (open) {
-            access.set(lesson.id, { state: isCurrent ? 'CURRENT' : 'AVAILABLE', reason: open });
+            const entry: LessonAccess = { state: isCurrent ? 'CURRENT' : 'AVAILABLE', reason: open };
+            if (open === 'ROLE' && !isCurrent && !exception(lesson, true)) entry.blockedBy = ref(current!);
+            access.set(lesson.id, entry);
         } else if (isCurrent) {
             access.set(lesson.id, { state: 'CURRENT', reason: 'PREFIX' });
         } else {
@@ -87,8 +95,11 @@ export function computeCourseAccess(input: CourseAccessInput): CourseAccessResul
         }
         const open = exception(lesson);
         const pendingInModule = required.find(item => item.moduleId === lesson.moduleId && !completed.has(item.id));
-        if (open) access.set(lesson.id, { state: 'AVAILABLE', reason: open });
-        else if (!pendingInModule) access.set(lesson.id, { state: 'AVAILABLE', reason: 'MODULE_PRACTICE' });
+        if (open) {
+            const entry: LessonAccess = { state: 'AVAILABLE', reason: open };
+            if (open === 'ROLE' && pendingInModule && !exception(lesson, true)) entry.blockedBy = ref(pendingInModule);
+            access.set(lesson.id, entry);
+        } else if (!pendingInModule) access.set(lesson.id, { state: 'AVAILABLE', reason: 'MODULE_PRACTICE' });
         else access.set(lesson.id, { state: 'LOCKED', blockedBy: ref(pendingInModule) });
     }
 
