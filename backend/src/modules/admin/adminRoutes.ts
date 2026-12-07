@@ -37,7 +37,9 @@ import {
     getSubmissionStats,
     getCourseEngagement,
     getTopPerformers,
-    getSystemHealth
+    getSystemHealth,
+    getAnalyticsReport,
+    getLearningAnalytics, getOperationsAnalytics
 } from './adminAnalyticsController';
 import { authenticateAdmin } from '../../shared/middleware/adminAuth';
 import { getAdminTutorAvailability, updateAdminTutorAvailability } from '../ai-tutor/tutorAvailability.controller';
@@ -61,6 +63,9 @@ router.get('/analytics/submissions', getSubmissionStats);
 router.get('/analytics/course-engagement', getCourseEngagement);
 router.get('/analytics/top-performers', getTopPerformers);
 router.get('/analytics/system-health', getSystemHealth);
+router.get('/analytics/report', getAnalyticsReport);
+router.get('/analytics/learning', getLearningAnalytics);
+router.get('/analytics/operations', getOperationsAnalytics);
 
 // ============ USER MANAGEMENT ============
 router.get('/users', getAllUsers);
