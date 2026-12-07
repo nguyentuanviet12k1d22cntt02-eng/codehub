@@ -114,6 +114,10 @@ body {
   --accent-bg: rgba(154, 140, 255, 0.12);
   --accent-border: rgba(154, 140, 255, 0.25);
   --pre-bg: #0a0d16;
+  /* The light base gradient would otherwise stay under dark text. */
+  background-image:
+    radial-gradient(circle at 84% 2%, rgba(129, 140, 248, 0.1), transparent 29rem),
+    radial-gradient(circle at 18% 94%, rgba(45, 212, 191, 0.06), transparent 27rem);
 }
 
 .admin-content {
@@ -500,4 +504,18 @@ body {
   .runner-fill {
     animation: none !important;
   }
+}
+
+/* Báo cáo & Thống kê: "In / PDF" prints only the report, panel by panel. */
+@media print {
+  @page { size: A4; margin: 12mm; }
+  .admin-modern aside,
+  .admin-modern > div > header { display: none !important; }
+  .admin-modern > div { padding-left: 0 !important; }
+  .admin-modern main { padding: 0 !important; min-height: 0 !important; }
+  .analytics-report { max-width: none; gap: 14px; animation: none !important; }
+  .analytics-report .report-panel,
+  .analytics-report article { break-inside: avoid; box-shadow: none !important; }
+  .analytics-report .overflow-x-auto { overflow: visible !important; }
+  .analytics-report * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

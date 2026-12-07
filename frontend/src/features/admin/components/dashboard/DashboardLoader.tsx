@@ -6,6 +6,8 @@ interface DashboardLoaderProps {
     finished: boolean;
     /** Called after the runner has reached 100% and celebrated. */
     onFinish: () => void;
+    eyebrow?: string;
+    title?: string;
 }
 
 /** While waiting, progress creeps towards this value and never passes it. */
@@ -22,7 +24,7 @@ const MESSAGES = [
 ];
 
 function messageFor(progress: number, done: boolean) {
-    if (done) return 'Xong rồi! Mở bảng điều khiển…';
+    if (done) return 'Xong rồi!';
     return [...MESSAGES].reverse().find((message) => progress >= message.from)?.text ?? MESSAGES[0].text;
 }
 
@@ -42,7 +44,7 @@ function RunnerRabbit() {
  * First-load screen for the admin overview: a mascot runs along the progress bar.
  * The bar only reaches the flag after the data has actually arrived.
  */
-export function DashboardLoader({ finished, onFinish }: DashboardLoaderProps) {
+export function DashboardLoader({ finished, onFinish, eyebrow = 'Trung tâm điều hành', title = 'Đang chuẩn bị bảng điều khiển' }: DashboardLoaderProps) {
     const [progress, setProgress] = useState(0);
     const [celebrating, setCelebrating] = useState(false);
     const finishedRef = useRef(finished);
@@ -97,8 +99,8 @@ export function DashboardLoader({ finished, onFinish }: DashboardLoaderProps) {
                 <div className="absolute -bottom-20 -right-10 h-56 w-56 rounded-full bg-sky-300/30 blur-3xl dark:bg-sky-500/15" aria-hidden="true" />
 
                 <div className="relative">
-                    <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-violet-600 dark:text-violet-300">Trung tâm điều hành</p>
-                    <h2 className="mt-2 text-xl font-black tracking-[-0.03em] text-slate-900 dark:text-white sm:text-2xl">Đang chuẩn bị bảng điều khiển</h2>
+                    <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-violet-600 dark:text-violet-300">{eyebrow}</p>
+                    <h2 className="mt-2 text-xl font-black tracking-[-0.03em] text-slate-900 dark:text-white sm:text-2xl">{title}</h2>
 
                     {/* Track: the mascot rides on top, the flag waits at the end. */}
                     <div className="relative mx-auto mt-8 px-12">

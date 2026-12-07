@@ -17,6 +17,30 @@ export const adminApi = {
         return response.data;
     },
 
+    getAnalyticsReport: async (range: 7 | 30 | 90) => {
+        const response = await axios.get(`${API_URL}/analytics/report`, {
+            headers: getAuthHeader(),
+            params: { range }
+        });
+        return response.data;
+    },
+
+    getLearningAnalytics: async (range: 7 | 30 | 90) => {
+        const response = await axios.get(`${API_URL}/analytics/learning`, {
+            headers: getAuthHeader(),
+            params: { range }
+        });
+        return response.data;
+    },
+
+    getOperationsAnalytics: async (range: 7 | 30 | 90) => {
+        const response = await axios.get(`${API_URL}/analytics/operations`, {
+            headers: getAuthHeader(),
+            params: { range }
+        });
+        return response.data;
+    },
+
     getSystemActivity: async () => {
         const response = await axios.get(`${API_URL}/dashboard/activity`, {
             headers: getAuthHeader()
