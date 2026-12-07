@@ -11,6 +11,7 @@ import { buildGradingDiagnostics } from '../learning-events/interactionErrorClas
 import { matchCoursePythonOutput } from '../adaptive/pythonOutputPolicy';
 import { pythonContentVersion, pythonCodeHash, PYTHON_GRADING_EVIDENCE } from '../onboarding/pythonModelEvidence';
 import {modulePracticeRefreshHint} from '../courses/modulePracticeRefresh';
+import { evaluateLessonCompletion, LessonCompletionStatus } from '../courses/lessonCompletion';
 
 // Chạy thử code (không lưu database)
 export const runCodeDynamic = async (req: Request, res: Response): Promise<void> => {
@@ -386,7 +387,7 @@ export const submitExercise = async (req: AuthenticatedRequest, res: Response, n
         const normalizedRuntime = Math.max(5, avgRuntime);
 
         // 4. Lưu kết quả nộp bài vào DB
-        const submission = await prisma.$transaction(async tx => {
+        const graded = await prisma.$transaction(async tx => {
             const created = await tx.submission.create({
                 data: {
                     userId,
@@ -428,7 +429,9 @@ export const submitExercise = async (req: AuthenticatedRequest, res: Response, n
                 },
             });
 
-            // 5. Cập nhật tiến trình bài học (hoàn thành) nếu người dùng đã vượt qua bài tập
+            // 5. Cập nhật tiến trình bài học. Qua MỘT bài tập không còn = xong cả bài:
+            // evaluator xét đủ mọi bài tập (và trắc nghiệm) theo spec khoá bài tuần tự.
+            let completion: LessonCompletionStatus | null = null;
             if (allPassed) {
                 await tx.lessonProgress.upsert({
                     where: {
@@ -437,22 +440,14 @@ export const submitExercise = async (req: AuthenticatedRequest, res: Response, n
                             lessonId: exercise.lessonId
                         }
                     },
-                    update: {
-                        isCompleted: true,
-                        lastCode: code,
-                        completedAt: new Date()
-                    },
-                    create: {
-                        userId,
-                        lessonId: exercise.lessonId,
-                        isCompleted: true,
-                        lastCode: code,
-                        completedAt: new Date()
-                    }
+                    update: { lastCode: code },
+                    create: { userId, lessonId: exercise.lessonId, lastCode: code }
                 });
+                completion = await evaluateLessonCompletion(userId, exercise.lessonId, tx);
             }
-            return created;
+            return { created, completion };
         });
+        const { created: submission, completion } = graded;
 
         // 6. Tính toán Leetcode Beats Percentile từ dữ liệu thực tế
         let beats = 100;
@@ -514,7 +509,9 @@ export const submitExercise = async (req: AuthenticatedRequest, res: Response, n
             }) : results,
             runtimeMs: parseFloat(normalizedRuntime.toFixed(1)),
             runtimeBeats: parseFloat(beats.toFixed(1)),
-            distribution: buckets.map(b => ({ range: b.label, count: b.count }))
+            distribution: buckets.map(b => ({ range: b.label, count: b.count })),
+            lessonCompleted: completion?.completed ?? false,
+            completion
         });
 
     } catch (err: any) {

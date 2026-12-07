@@ -5,6 +5,9 @@ import { prisma } from "../../infrastructure/database/prisma";
 import { AuthenticatedRequest } from "../../shared/middleware/auth";
 import { parseInteractionTelemetry } from "../learning-events/interactionTelemetry";
 import { learnerStatement } from '../exercises/exerciseContentPatches';
+import { flattenCourseLessons, lockedBody, resolveCourseAccess, resolveLessonDbId, viewerOf } from './lessonAccess';
+import { evaluateLessonCompletion, markLessonRead, recordQuizScore } from './lessonCompletion';
+import { QUIZ_PASS_THRESHOLD } from './lessonCompletionPolicy';
 
 export const getCourses = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -59,35 +62,24 @@ export const getCourseById = async (req: Request, res: Response, next: NextFunct
             return
         }
 
-        // Lấy tiến độ hoàn thành bài học của học viên nếu đã đăng nhập
-        let completedLessonIds: Set<string> = new Set();
-        const userId = (req as any).user?.id;
-        if (userId) {
-            const progressList = await prisma.lessonProgress.findMany({
-                where: {
-                    userId: userId,
-                    isCompleted: true
-                },
-                select: {
-                    lessonId: true
-                }
-            });
-            completedLessonIds = new Set(progressList.map(p => p.lessonId));
-        }
+        // Tiến độ + trạng thái mở/khoá từng bài (khách: chưa có tiến độ)
+        const view = await resolveCourseAccess(course, viewerOf(req), flattenCourseLessons(course.modules));
 
         const formattedModules = course.modules.map(mod => ({
             ...mod,
             chapters: mod.chapters.map(ch => ({
                 ...ch,
-                lessons: ch.lessons.map(l => ({
-                    ...l,
-                    isCompleted: completedLessonIds.has(l.id)
-                }))
+                lessons: ch.lessons.map(l => {
+                    const access = view.access.get(l.id) ?? { state: 'AVAILABLE' as const };
+                    return { ...l, isCompleted: access.state === 'COMPLETED', access };
+                })
             }))
         }));
 
         res.status(200).json({
             ...course,
+            sequentialUnlock: view.enabled,
+            resumeLessonId: view.resumeLessonId,
             modules: formattedModules
         });
 
@@ -168,6 +160,17 @@ export const getLessonById = async (req: Request, res: Response, next: NextFunct
         const currentIndex = allLessons.findIndex(l => l.id === lesson.id);
         const nextLesson = currentIndex !== -1 && currentIndex < allLessons.length - 1 ? allLessons[currentIndex + 1] : null;
 
+        // Khoá bài tuần tự: kiểm tra ở server, bài khoá không trả nội dung.
+        const course = currentChapter?.module?.course;
+        const viewer = viewerOf(req);
+        const view = course ? await resolveCourseAccess(course, viewer, flattenCourseLessons(course.modules)) : null;
+        const access = view?.access.get(lesson.id) ?? { state: 'AVAILABLE' as const };
+        if (course && access.state === 'LOCKED') {
+            res.status(viewer ? 403 : 401).json(lockedBody(course.id, access.blockedBy, !viewer));
+            return;
+        }
+        const nextAccess = nextLesson ? view?.access.get(nextLesson.id) : undefined;
+
         const visibleLesson = (lesson.lessonId || "").startsWith("LS-") ? {
             ...lesson,
             codingExercises: lesson.codingExercises.map(({ solutionCode, ...exercise }) => {
@@ -178,7 +181,10 @@ export const getLessonById = async (req: Request, res: Response, next: NextFunct
         } : lesson;
         res.status(200).json({
             ...visibleLesson,
-            nextLessonId: nextLesson ? nextLesson.id : null
+            courseId: course?.id ?? null,
+            access,
+            nextLessonId: nextLesson ? nextLesson.id : null,
+            nextLessonAccess: nextLesson ? (nextAccess?.state === 'LOCKED' ? 'LOCKED' : 'AVAILABLE') : null
         });
     } catch (error) {
         next(error);
@@ -195,33 +201,25 @@ export const completeLesson = async (req: Request, res: Response, next: NextFunc
             return;
         }
 
-        const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-        let actualLessonId = id;
-        if (!uuidRegex.test(id)) {
-            const found = await prisma.lesson.findFirst({ where: { lessonId: id }, select: { id: true } });
-            if (found) actualLessonId = found.id;
+        const actualLessonId = await resolveLessonDbId(id);
+        if (!actualLessonId) {
+            res.status(404).json({ message: "Không tìm thấy bài học" });
+            return;
         }
 
-        const progress = await prisma.lessonProgress.upsert({
-            where: {
-                userId_lessonId: {
-                    userId,
-                    lessonId: actualLessonId
-                }
-            },
-            update: {
-                isCompleted: true,
-                completedAt: new Date()
-            },
-            create: {
-                userId,
-                lessonId: actualLessonId,
-                isCompleted: true,
-                completedAt: new Date()
-            }
-        });
-
-        res.status(200).json({ success: true, progress });
+        // Bấm "Hoàn thành" = đã đọc bài; còn hoàn thành hay chưa do bằng chứng quyết định
+        // (bài tập đã qua, điểm trắc nghiệm), không nhận cờ từ client.
+        await markLessonRead(userId, actualLessonId);
+        const completion = await evaluateLessonCompletion(userId, actualLessonId);
+        if (!completion) {
+            res.status(404).json({ message: "Không tìm thấy bài học" });
+            return;
+        }
+        if (!completion.completed) {
+            res.status(409).json({ code: 'REQUIREMENTS_NOT_MET', message: 'Bài học chưa đủ điều kiện hoàn thành.', completion });
+            return;
+        }
+        res.status(200).json({ success: true, completion });
     } catch (error) {
         next(error);
     }
@@ -273,6 +271,9 @@ export const submitLessonQuiz = async (req: AuthenticatedRequest, res: Response,
         const id = req.params.id as string;
         const userId = req.user?.id;
         const { answers } = req.body ?? {}; // { [questionId]: 'A' | 'B' | 'C' | 'D' }
+        // finalize: lần nộp tổng kết cuối bài (đủ mọi câu) để tính điểm cả bài. Các câu đã được
+        // ghi telemetry khi chấm từng câu, nên lần này KHÔNG ghi learning_interactions nữa.
+        const finalize = req.body?.finalize === true;
         const telemetry = parseInteractionTelemetry(req.body?.telemetry);
 
         if (!userId) {
@@ -333,6 +334,10 @@ export const submitLessonQuiz = async (req: AuthenticatedRequest, res: Response,
             res.status(400).json({ error: "Câu hỏi hoặc lựa chọn không thuộc quiz này." });
             return;
         }
+        if (finalize && Object.keys(answers).length !== questions.length) {
+            res.status(400).json({ error: "Cần trả lời đủ mọi câu trước khi nộp tổng kết." });
+            return;
+        }
         const contentVersion = 'quiz-sha256:' + createHash('sha256').update(JSON.stringify(
             questions.map(q => ({ id: q.id, question: q.question, level: q.level,
                 explanation: q.explanation, orderIndex: q.orderIndex,
@@ -364,7 +369,7 @@ export const submitLessonQuiz = async (req: AuthenticatedRequest, res: Response,
             ? difficultyMap[String(lessonContext.difficulty).toUpperCase()] ?? null
             : null;
         const answeredResults = results.filter(result => result.selectedKey !== null);
-        if (answeredResults.length > 0) {
+        if (answeredResults.length > 0 && !finalize) {
             await prisma.learningInteraction.createMany({
                 data: answeredResults.map(result => ({
                     sourceType: 'LESSON_QUIZ',
@@ -393,13 +398,44 @@ export const submitLessonQuiz = async (req: AuthenticatedRequest, res: Response,
             });
         }
 
+        // Điểm cả bài chỉ tính khi lần nộp có đủ mọi câu (finalize, hoặc client gửi một lần).
+        const graded = answeredResults.length === questions.length;
+        const ratio = correctCount / questions.length;
+        const passed = graded ? ratio >= QUIZ_PASS_THRESHOLD : null;
+        const bestScore = graded ? await recordQuizScore(userId, actualLessonId, ratio, passed === true) : null;
+        const completion = graded ? await evaluateLessonCompletion(userId, actualLessonId) : null;
+
         res.status(200).json({
             success: true,
             score: correctCount,
             total: questions.length,
             contentVersion,
-            results: answeredResults
+            results: answeredResults,
+            passed,
+            threshold: QUIZ_PASS_THRESHOLD,
+            bestScore,
+            completion
         });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// Điều kiện hoàn thành bài và việc còn thiếu (checklist "Để mở bài tiếp theo")
+export const getLessonCompletion = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+        const userId = req.user?.id;
+        if (!userId) {
+            res.status(401).json({ message: "Người dùng chưa đăng nhập" });
+            return;
+        }
+        const lessonDbId = await resolveLessonDbId(String(req.params.id || ''));
+        const completion = lessonDbId ? await evaluateLessonCompletion(userId, lessonDbId) : null;
+        if (!completion) {
+            res.status(404).json({ message: "Không tìm thấy bài học" });
+            return;
+        }
+        res.status(200).json(completion);
     } catch (error) {
         next(error);
     }

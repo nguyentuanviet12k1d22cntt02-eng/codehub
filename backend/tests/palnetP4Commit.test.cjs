@@ -15,7 +15,7 @@ for(const passed of [true,false])test('real submit controller refresh hint and s
  const gate=new Promise(r=>commit=r),enteredPromise=new Promise(r=>entered=r),readTransaction=db.$transaction;
  db.$transaction=async(fn,options)=>{
   if(options)return readTransaction(fn,options);
-  const tx={submission:{create:async q=>{stagedSub={...q.data,id:'synthetic-committed-submission',submittedAt:new Date()};return stagedSub;}},learningInteraction:{updateMany:async q=>{stagedEvent=q.data;return {count:1};}},lessonProgress:{upsert:async()=>({})}};
+  const tx={submission:{create:async q=>{stagedSub={...q.data,id:'synthetic-committed-submission',submittedAt:new Date()};return stagedSub;}},learningInteraction:{updateMany:async q=>{stagedEvent=q.data;return {count:1};}},lessonProgress:{upsert:async()=>({})},lesson:{findUnique:async()=>null}};
   const result=await fn(tx);entered();await gate;
   db.state.subs.push(stagedSub);db.state.events.push({id:'synthetic-committed-event',sourceType:'COURSE_SUBMISSION',sourceRecordId:stagedSub.id,userId:f.principal.id,language:'PYTHON',dataOrigin:'REAL',itemId:item.exercise_id,status:stagedSub.status,isCorrect:passed,submittedAt:stagedSub.submittedAt,courseId:item.course_id,lessonId:item.bank_id,...stagedEvent});return result;
  };

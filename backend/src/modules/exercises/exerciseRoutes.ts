@@ -2,6 +2,7 @@ import { Router } from "express";
 import { runCodeDynamic, submitExercise, getSubmissions } from "./exerciseController";
 import { getSubmissionJob, startSubmissionJob, wantsAsync } from "../submissions/asyncSubmissionJobs";
 import { authenticateToken } from "../../shared/middleware/auth";
+import { lessonFromExerciseParam, requireLessonAccess } from "../courses/lessonAccess";
 
 const router = Router();
 
@@ -9,7 +10,8 @@ const router = Router();
 router.post('/compiler/run', runCodeDynamic);
 
 // Nộp bài tập trong bài học
-router.post('/exercises/:id/submit', authenticateToken, (req, res, next) => (
+// Bài đang khoá thì chặn trước khi xếp hàng chấm (cả chế độ async)
+router.post('/exercises/:id/submit', authenticateToken, requireLessonAccess(lessonFromExerciseParam), (req, res, next) => (
     wantsAsync(req) ? void startSubmissionJob(req, res, submitExercise) : submitExercise(req, res, next)
 ));
 

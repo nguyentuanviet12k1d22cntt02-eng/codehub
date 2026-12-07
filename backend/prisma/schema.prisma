@@ -35,24 +35,27 @@ model User {
   adaptiveSubmissions  AdaptiveSubmission[]
   adaptiveStates       AdaptiveLearnerState[]
   learningInteractions LearningInteraction[]
+  lessonUnlocks        LessonUnlock[]
 
   @@map("users")
 }
 
 model Course {
-  id           String        @id @default(uuid()) @db.Uuid
-  title        String
-  description  String?
-  level        CourseLevel
-  thumbnailUrl String?       @map("thumbnail_url")
-  status       CourseStatus  @default(DRAFT)
-  createdBy    String        @map("created_by") @db.Uuid
-  createdAt    DateTime      @default(now()) @map("created_at")
-  updatedAt    DateTime      @updatedAt @map("updated_at")
-  certificates Certificate[]
-  creator      User          @relation("CourseCreator", fields: [createdBy], references: [id])
-  enrollments  Enrollment[]
-  modules      Module[]
+  id               String        @id @default(uuid()) @db.Uuid
+  title            String
+  description      String?
+  level            CourseLevel
+  thumbnailUrl     String?       @map("thumbnail_url")
+  status           CourseStatus  @default(DRAFT)
+  createdBy        String        @map("created_by") @db.Uuid
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+  certificates     Certificate[]
+  creator          User          @relation("CourseCreator", fields: [createdBy], references: [id])
+  enrollments      Enrollment[]
+  modules          Module[]
+  /// Bật khoá bài tuần tự cho khoá này (còn cần công tắc tổng SEQUENTIAL_LESSON_UNLOCK).
+  sequentialUnlock Boolean       @default(false) @map("sequential_unlock")
 
   @@map("courses")
 }
@@ -112,6 +115,7 @@ model Lesson {
   codingExercises CodingExercise[]
   quizQuestions   LessonQuizQuestion[]
   lessonProgress  LessonProgress[]
+  lessonUnlocks   LessonUnlock[]
   chapter         Chapter              @relation(fields: [chapterId], references: [id], onDelete: Cascade)
 
   @@map("lessons")
@@ -185,19 +189,39 @@ model Enrollment {
 }
 
 model LessonProgress {
-  id          String    @id @default(uuid()) @db.Uuid
-  userId      String    @map("user_id") @db.Uuid
-  lessonId    String    @map("lesson_id") @db.Uuid
-  isCompleted Boolean   @default(false) @map("is_completed")
-  score       Int?
-  lastCode    String?   @map("last_code")
-  completedAt DateTime? @map("completed_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
-  lesson      Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  lessonId         String    @map("lesson_id") @db.Uuid
+  isCompleted      Boolean   @default(false) @map("is_completed")
+  score            Int?
+  lastCode         String?   @map("last_code")
+  completedAt      DateTime? @map("completed_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  readAt           DateTime? @map("read_at")
+  quizBestScore    Float?    @map("quiz_best_score")
+  quizPassedAt     DateTime? @map("quiz_passed_at")
+  /// LEGACY | EVIDENCE | ADMIN; null = bản ghi trước khi có khoá tuần tự (LEGACY).
+  completionSource String?   @map("completion_source")
+  lesson           Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, lessonId])
   @@map("lesson_progress")
+}
+
+/// Quyền mở bài ngoài thứ tự: LEGACY_PROGRESS (học viên cũ) hoặc ADMIN_GRANT.
+model LessonUnlock {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  lessonId  String   @map("lesson_id") @db.Uuid
+  reason    String
+  grantedBy String?  @map("granted_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson    Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@map("lesson_unlocks")
 }
 
 model Submission {
