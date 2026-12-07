@@ -33,11 +33,6 @@ import {
     deleteQuizQuestionAdmin
 } from './adminController';
 import {
-    getUserGrowthStats,
-    getSubmissionStats,
-    getCourseEngagement,
-    getTopPerformers,
-    getSystemHealth,
     getAnalyticsReport,
     getLearningAnalytics, getOperationsAnalytics
 } from './adminAnalyticsController';
@@ -58,11 +53,6 @@ router.get('/ai-tutor/availability', getAdminTutorAvailability);
 router.put('/ai-tutor/availability', updateAdminTutorAvailability);
 
 // ============ ANALYTICS ============
-router.get('/analytics/user-growth', getUserGrowthStats);
-router.get('/analytics/submissions', getSubmissionStats);
-router.get('/analytics/course-engagement', getCourseEngagement);
-router.get('/analytics/top-performers', getTopPerformers);
-router.get('/analytics/system-health', getSystemHealth);
 router.get('/analytics/report', getAnalyticsReport);
 router.get('/analytics/learning', getLearningAnalytics);
 router.get('/analytics/operations', getOperationsAnalytics);
