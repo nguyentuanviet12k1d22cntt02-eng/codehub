@@ -45,3 +45,15 @@ export const authenticateAdmin = async (req: AuthenticatedRequest, res: Response
         return res.status(401).json({ message: 'Token không hợp lệ hoặc đã hết hạn' });
     }
 };
+
+/**
+ * Chỉ cho ADMIN. Đặt sau authenticateAdmin, nơi req.user.role được đọc lại từ DB.
+ * Thông báo không được chứa "token", "hết hạn", "xác thực", "unauthorized":
+ * interceptor ở frontend gặp các chữ đó sẽ đăng xuất người dùng.
+ */
+export const requireAdminRole = (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    if (req.user?.role !== 'ADMIN') {
+        return res.status(403).json({ message: 'Chỉ quản trị viên mới được thực hiện thao tác này' });
+    }
+    next();
+};
