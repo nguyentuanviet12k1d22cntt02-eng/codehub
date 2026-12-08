@@ -22,6 +22,7 @@ import {
     UserRoundPlus,
     UsersRound,
     X,
+    LockOpen,
 } from 'lucide-react';
 import { adminApi } from '../../../features/admin/services/adminApi';
 
@@ -324,6 +325,15 @@ export default function UserManagement() {
                                                             <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                                                             Hồ sơ tri thức
                                                         </Link>
+                                                        {user.role === 'STUDENT' && (
+                                                            <Link
+                                                                to={`/admin/users/${user.id}?tab=lessons`}
+                                                                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-violet-200 px-3 text-[11px] font-extrabold text-violet-700 transition hover:bg-violet-50 dark:border-violet-500/30 dark:text-violet-300 dark:hover:bg-violet-500/10"
+                                                            >
+                                                                <LockOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                                                                Mở khoá bài
+                                                            </Link>
+                                                        )}
                                                         <IconButton label="Chỉnh sửa tài khoản / vai trò" onClick={() => setEditTarget(user)}>
                                                             <Pencil className="h-4 w-4" aria-hidden="true" />
                                                         </IconButton>
@@ -365,6 +375,15 @@ export default function UserManagement() {
                                             <Eye className="h-4 w-4" aria-hidden="true" />
                                             Hồ sơ tri thức
                                         </Link>
+                                        {user.role === 'STUDENT' && (
+                                            <Link
+                                                to={`/admin/users/${user.id}?tab=lessons`}
+                                                aria-label={`Mở khoá bài cho ${user.username}`}
+                                                className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-violet-200 text-violet-700 dark:border-violet-500/30 dark:text-violet-300"
+                                            >
+                                                <LockOpen className="h-4 w-4" aria-hidden="true" />
+                                            </Link>
+                                        )}
                                         <IconButton label="Chỉnh sửa tài khoản" onClick={() => setEditTarget(user)}>
                                             <Pencil className="h-4 w-4" />
                                         </IconButton>

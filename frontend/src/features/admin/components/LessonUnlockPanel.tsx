@@ -2,33 +2,9 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, KeyRound, LoaderCircle, Lock, LockOpen, PlayCircle, Undo2 } from 'lucide-react';
 import { adminApi } from '../services/adminApi';
+import { errorMessage, type LessonAccessResponse, type LessonRow } from './learner/types';
 
 /** Khối "Mở khoá bài học" ở trang chi tiết học viên (spec khoá bài tuần tự, mục 12). */
-
-interface LessonRef { id: string; lessonId: string | null; title: string }
-interface LessonRow {
-    id: string;
-    lessonId: string | null;
-    title: string;
-    moduleId: string;
-    moduleTitle: string;
-    isModulePractice: boolean;
-    completed: boolean;
-    access: { state: 'COMPLETED' | 'CURRENT' | 'AVAILABLE' | 'LOCKED'; reason?: string; blockedBy?: LessonRef };
-    grant: { reason: string; grantedBy: { id: string; username: string | null } | null; createdAt: string } | null;
-}
-interface LessonAccessResponse {
-    user: { id: string; username: string; role: string };
-    courses: { id: string; title: string; sequentialUnlock: boolean }[];
-    courseId: string;
-    enabled: boolean;
-    lessons: LessonRow[];
-}
-
-const errorMessage = (error: unknown, fallback: string) => {
-    const data = (error as { response?: { data?: { message?: string } } })?.response?.data;
-    return data?.message || fallback;
-};
 
 const shortDate = (value: string) => new Date(value).toLocaleDateString('vi-VN');
 
