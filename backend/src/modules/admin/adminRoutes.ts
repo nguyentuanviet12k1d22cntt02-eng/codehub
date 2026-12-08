@@ -36,6 +36,7 @@ import {
     getAnalyticsReport,
     getLearningAnalytics, getOperationsAnalytics
 } from './adminAnalyticsController';
+import { getLearnerLessonAccess, grantLessonUnlocks, revokeLessonUnlock } from './lessonUnlockAdmin';
 import { authenticateAdmin } from '../../shared/middleware/adminAuth';
 import { getAdminTutorAvailability, updateAdminTutorAvailability } from '../ai-tutor/tutorAvailability.controller';
 
@@ -64,6 +65,11 @@ router.post('/users', createUser);
 router.put('/users/:id', updateUser);
 router.delete('/users/:id', deleteUser);
 router.post('/users/:id/reset-password', resetUserPassword);
+
+// Mở khoá bài cho học viên (khoá bài tuần tự, pha 2)
+router.get('/users/:id/lesson-access', getLearnerLessonAccess);
+router.post('/users/:id/lesson-unlocks', grantLessonUnlocks);
+router.delete('/users/:id/lesson-unlocks/:lessonId', revokeLessonUnlock);
 
 // ============ COURSE MANAGEMENT ============
 router.get('/courses', getAllCoursesAdmin);

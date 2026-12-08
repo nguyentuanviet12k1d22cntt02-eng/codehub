@@ -29,6 +29,7 @@ import {
     XCircle,
 } from 'lucide-react';
 import { adminApi } from '../../../features/admin/services/adminApi';
+import { LessonUnlockPanel } from '../components/LessonUnlockPanel';
 
 type SupportedLanguage = 'PYTHON' | 'JAVASCRIPT' | 'CPP' | 'SQL';
 type KnowledgeFilter = 'ALL' | 'MASTERED' | 'DEVELOPING' | 'NEEDS_SUPPORT' | 'UNOBSERVED';
@@ -696,6 +697,8 @@ export default function UserDetail() {
                     )}
                 </article>
             </section>
+
+            <LessonUnlockPanel userId={user.id} />
 
             {editMode && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Chỉnh sửa hồ sơ học viên">

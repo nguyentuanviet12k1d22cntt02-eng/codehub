@@ -109,6 +109,29 @@ export const adminApi = {
         return response.data;
     },
 
+    // Mở khoá bài cho học viên (khoá bài tuần tự, pha 2)
+    getLearnerLessonAccess: async (userId: string, courseId?: string) => {
+        const response = await axios.get(`${API_URL}/users/${userId}/lesson-access`, {
+            headers: getAuthHeader(),
+            params: courseId ? { courseId } : undefined
+        });
+        return response.data;
+    },
+
+    grantLessonUnlocks: async (userId: string, lessonIds: string[]) => {
+        const response = await axios.post(`${API_URL}/users/${userId}/lesson-unlocks`, { lessonIds }, {
+            headers: getAuthHeader()
+        });
+        return response.data as { created: number };
+    },
+
+    revokeLessonUnlock: async (userId: string, lessonId: string) => {
+        const response = await axios.delete(`${API_URL}/users/${userId}/lesson-unlocks/${lessonId}`, {
+            headers: getAuthHeader()
+        });
+        return response.data as { removed: number };
+    },
+
     // Courses
     getAllCourses: async (params?: { page?: number; limit?: number; level?: string; status?: string }) => {
         const response = await axios.get(`${API_URL}/courses`, {
