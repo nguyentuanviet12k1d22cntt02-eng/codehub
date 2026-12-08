@@ -109,6 +109,13 @@ export const adminApi = {
         return response.data;
     },
 
+    getLearnerOverview: async (userId: string) => {
+        const response = await axios.get(`${API_URL}/users/${userId}/overview`, {
+            headers: getAuthHeader()
+        });
+        return response.data;
+    },
+
     // Mở khoá bài cho học viên (khoá bài tuần tự, pha 2)
     getLearnerLessonAccess: async (userId: string, courseId?: string) => {
         const response = await axios.get(`${API_URL}/users/${userId}/lesson-access`, {

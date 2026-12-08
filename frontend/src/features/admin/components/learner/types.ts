@@ -121,21 +121,35 @@ export function relativeDay(value: string | null, now: number = Date.now()): str
     return new Date(value).toLocaleDateString('vi-VN');
 }
 
-/** Tiến độ tính trên các bài bắt buộc (không gồm bài luyện tập tổng hợp). */
-export function courseProgress(access: LessonAccessResponse | undefined) {
-    if (!access) return null;
-    const required = access.lessons.filter(lesson => !lesson.isModulePractice);
-    const completed = required.filter(lesson => lesson.completed).length;
-    return {
-        title: access.courses.find(course => course.id === access.courseId)?.title ?? '',
-        completed,
-        total: required.length,
-        percent: required.length ? Math.round((completed / required.length) * 100) : 0,
-        next: required.find(lesson => !lesson.completed) ?? null,
-    };
+export interface DailyActivity { date: string; passed: number; failed: number }
+
+export interface CourseSummary {
+    courseId: string;
+    title: string;
+    completed: number;
+    required: number;
+    nextLesson: { id: string; title: string } | null;
+    lastActivityAt: string | null;
 }
 
-export type CourseProgress = ReturnType<typeof courseProgress>;
+export type LearnerAlert =
+    | {
+        type: 'STUCK'; courseId: string; lessonId: string; lessonTitle: string;
+        exerciseTitle: string; failedAttempts: number; lastAttemptAt: string;
+    }
+    | { type: 'INACTIVE'; days: number | null };
+
+/** GET /api/admin/users/:id/overview */
+export interface LearnerOverview {
+    lastActiveAt: string | null;
+    streakDays: number;
+    submissions: { passed: number; failed: number; pending: number };
+    daily: DailyActivity[];
+    courses: CourseSummary[];
+    alerts: LearnerAlert[];
+}
+
+export const percentOf = (part: number, whole: number): number => (whole ? Math.round((part / whole) * 100) : 0);
 
 export const errorMessage = (error: unknown, fallback: string): string =>
     (error as { response?: { data?: { message?: string } } })?.response?.data?.message || fallback;

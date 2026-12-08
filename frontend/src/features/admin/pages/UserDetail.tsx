@@ -5,6 +5,7 @@ import { ArrowLeft, BarChart3, Code2, KeyRound, LayoutDashboard, LoaderCircle, X
 import { useSkillGraph } from '../../adaptive-learning/useSkillGraph';
 import { adminApi } from '../services/adminApi';
 import { LessonUnlockPanel } from '../components/LessonUnlockPanel';
+import { AlertStrip } from '../components/learner/AlertStrip';
 import { EditProfileDialog, ResetPasswordDialog } from '../components/learner/AccountDialogs';
 import { KnowledgeTab } from '../components/learner/KnowledgeTab';
 import { summarizeKnowledge } from '../components/learner/knowledge';
@@ -12,8 +13,8 @@ import { LearnerHeader, type HeaderStat } from '../components/learner/LearnerHea
 import { OverviewTab } from '../components/learner/OverviewTab';
 import { SubmissionsTab } from '../components/learner/SubmissionsTab';
 import {
-    activityOf, courseProgress, languageLabels, lastActiveAt,
-    type LearnerDetail, type LessonAccessResponse, type SkillGraph, type SupportedLanguage,
+    activityOf, languageLabels, lastActiveAt, percentOf,
+    type LearnerDetail, type LearnerOverview, type SkillGraph, type SupportedLanguage,
 } from '../components/learner/types';
 
 const tabs = [
@@ -42,10 +43,9 @@ export default function UserDetail() {
         placeholderData: keepPreviousData,
         enabled: !!id,
     });
-    // Cùng queryKey với LessonUnlockPanel: mở khoá xong thì đầu trang tự cập nhật.
-    const accessQuery = useQuery<LessonAccessResponse>({
-        queryKey: ['admin', 'lesson-access', id, 'auto'],
-        queryFn: () => adminApi.getLearnerLessonAccess(id),
+    const overviewQuery = useQuery<LearnerOverview>({
+        queryKey: ['admin', 'overview', id],
+        queryFn: () => adminApi.getLearnerOverview(id),
         enabled: !!id,
     });
     const graphQuery = useSkillGraph(language);
@@ -57,9 +57,12 @@ export default function UserDetail() {
         return graph && user ? summarizeKnowledge(graph, user.masteryProfile) : null;
     }, [graphQuery.data, user]);
     const activity = useMemo(() => (user ? activityOf(user) : []), [user]);
-    const progress = courseProgress(accessQuery.data);
 
-    const openTab = (next: TabKey) => setSearchParams(next === 'overview' ? {} : { tab: next }, { replace: true });
+    const openTab = (next: TabKey, courseId?: string) => setSearchParams(
+        next === 'overview' ? {} : { tab: next, ...(courseId ? { course: courseId } : {}) },
+        { replace: true },
+    );
+    const requestedCourse = searchParams.get('course') ?? undefined;
 
     if (!user) {
         return (
@@ -83,14 +86,22 @@ export default function UserDetail() {
     }
 
     const totalSubmissions = user._count.submissions + user._count.practiceSubmissions;
+    const overview = overviewQuery.data;
+    const pending = overviewQuery.isError ? '—' : '…';
+    const course = overview?.courses[0];
+    const graded = overview ? overview.submissions.passed + overview.submissions.failed : 0;
     const stats: HeaderStat[] = [
         {
             label: 'Tiến độ khoá học',
-            value: progress ? `${progress.completed}/${progress.total}` : accessQuery.isError ? '—' : '…',
-            hint: progress?.title,
+            value: course ? `${course.completed}/${course.required}` : overview ? '—' : pending,
+            hint: course?.title ?? (overview ? 'Chưa học khoá nào' : undefined),
         },
-        { label: 'Lượt nộp bài', value: totalSubmissions.toLocaleString('vi-VN'), hint: 'Khoá học và luyện tập' },
-        { label: 'Học liên tiếp', value: `${user.masteryProfile?.stats.streak_days ?? 0} ngày` },
+        {
+            label: 'Tỉ lệ nộp đạt',
+            value: !overview ? pending : graded ? `${percentOf(overview.submissions.passed, graded)}%` : '—',
+            hint: overview ? `${overview.submissions.passed}/${graded} lượt đã chấm` : undefined,
+        },
+        { label: 'Học liên tiếp', value: overview ? `${overview.streakDays} ngày` : pending, hint: 'Tính đến hôm nay' },
         {
             label: 'Kỹ năng đã vững',
             value: knowledgeLoading ? '…' : summary ? `${summary.mastered}/${summary.skills.length}` : '—',
@@ -102,7 +113,7 @@ export default function UserDetail() {
         <div className="mx-auto flex w-full max-w-[1480px] flex-col gap-4 text-left text-text-primary">
             <LearnerHeader
                 user={user}
-                lastActive={lastActiveAt(user)}
+                lastActive={overviewQuery.data ? overviewQuery.data.lastActiveAt : lastActiveAt(user)}
                 stats={stats}
                 onUnlock={() => openTab('lessons')}
                 onEdit={() => { setNotice(''); setDialog('edit'); }}
@@ -114,6 +125,8 @@ export default function UserDetail() {
                     <span className="inline-block rounded-xl bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">{notice}</span>
                 )}
             </p>
+
+            {overview && <AlertStrip alerts={overview.alerts} onUnlock={courseId => openTab('lessons', courseId)} />}
 
             <div
                 role="tablist"
@@ -151,14 +164,15 @@ export default function UserDetail() {
                     <OverviewTab
                         user={user}
                         activity={activity}
-                        progress={progress}
-                        progressLoading={accessQuery.isLoading}
-                        progressError={accessQuery.isError}
-                        onOpenLessons={() => openTab('lessons')}
+                        overview={overview}
+                        loading={overviewQuery.isLoading}
+                        failed={overviewQuery.isError}
+                        onRetry={() => void overviewQuery.refetch()}
+                        onOpenLessons={courseId => openTab('lessons', courseId)}
                         onOpenSubmissions={() => openTab('submissions')}
                     />
                 )}
-                {tab === 'lessons' && <LessonUnlockPanel key={user.id} userId={user.id} />}
+                {tab === 'lessons' && <LessonUnlockPanel key={`${user.id}-${requestedCourse ?? ''}`} userId={user.id} initialCourseId={requestedCourse} />}
                 {tab === 'skills' && (
                     <KnowledgeTab
                         language={language}

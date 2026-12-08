@@ -33,9 +33,9 @@ function grantLabel(grant: NonNullable<LessonRow['grant']>) {
     return `Mở thủ công${who} · ${shortDate(grant.createdAt)}`;
 }
 
-export function LessonUnlockPanel({ userId }: { userId: string }) {
+export function LessonUnlockPanel({ userId, initialCourseId }: { userId: string; initialCourseId?: string }) {
     const queryClient = useQueryClient();
-    const [courseId, setCourseId] = useState<string | undefined>(undefined);
+    const [courseId, setCourseId] = useState<string | undefined>(initialCourseId);
     const [onlyActionable, setOnlyActionable] = useState(false);
     const [confirmRevoke, setConfirmRevoke] = useState<string | null>(null);
     const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
