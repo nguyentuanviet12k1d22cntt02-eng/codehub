@@ -37,7 +37,7 @@ import {
     getLearningAnalytics, getOperationsAnalytics
 } from './adminAnalyticsController';
 import { getLearnerLessonAccess, grantLessonUnlocks, revokeLessonUnlock } from './lessonUnlockAdmin';
-import { authenticateAdmin } from '../../shared/middleware/adminAuth';
+import { authenticateAdmin, requireAdminRole } from '../../shared/middleware/adminAuth';
 import { getAdminTutorAvailability, updateAdminTutorAvailability } from '../ai-tutor/tutorAvailability.controller';
 
 const router = Router();
@@ -61,10 +61,11 @@ router.get('/analytics/operations', getOperationsAnalytics);
 // ============ USER MANAGEMENT ============
 router.get('/users', getAllUsers);
 router.get('/users/:id', getUserById);
-router.post('/users', createUser);
-router.put('/users/:id', updateUser);
-router.delete('/users/:id', deleteUser);
-router.post('/users/:id/reset-password', resetUserPassword);
+// Ghi tài khoản (tạo, sửa vai trò, xoá, đặt lại mật khẩu): chỉ ADMIN
+router.post('/users', requireAdminRole, createUser);
+router.put('/users/:id', requireAdminRole, updateUser);
+router.delete('/users/:id', requireAdminRole, deleteUser);
+router.post('/users/:id/reset-password', requireAdminRole, resetUserPassword);
 
 // Mở khoá bài cho học viên (khoá bài tuần tự, pha 2)
 router.get('/users/:id/lesson-access', getLearnerLessonAccess);
