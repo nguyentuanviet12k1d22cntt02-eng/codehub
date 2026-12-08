@@ -16,7 +16,6 @@ interface PendingRegistration {
     username: string;
     email: string;
     hashedPassword: string;
-    role: 'STUDENT' | 'TEACHER' | 'ADMIN';
     otp: string;
     expiresAt: number;
 }
@@ -38,7 +37,8 @@ const RegisterSchema = z.object({
     username: z.string().min(3, 'Tên đăng nhập phải có ít nhất 3 ký tự'),
     email: z.string().email('Email không đúng định dạng'),
     password: z.string().min(6, 'Mật khẩu phải có ít nhất 6 ký tự'),
-    role: z.enum(['STUDENT', 'TEACHER']).default('STUDENT'),
+    // Tự đăng ký chỉ được làm học viên; vai trò khác do quản trị viên cấp.
+    role: z.enum(['STUDENT'], { message: 'Chỉ có thể tự đăng ký tài khoản học viên' }).default('STUDENT'),
 });
 
 const VerifyOtpSchema = z.object({
@@ -55,7 +55,7 @@ const LoginSchema = z.object({
 export const register = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
         const parsedData = RegisterSchema.parse(req.body);
-        const { username, password, email, role } = parsedData;
+        const { username, password, email } = parsedData;
         const normalizedEmail = email.toLowerCase().trim();
 
         // Kiểm tra email hoặc username đã tồn tại chưa
@@ -89,7 +89,6 @@ export const register = async (req: Request, res: Response, next: NextFunction):
             username,
             email: normalizedEmail,
             hashedPassword,
-            role: role || 'STUDENT',
             otp,
             expiresAt: Date.now() + 10 * 60 * 1000 // 10 minutes
         });
@@ -150,7 +149,7 @@ export const verifyOtp = async (req: Request, res: Response, next: NextFunction)
                 username: pending.username,
                 email: pending.email,
                 password: pending.hashedPassword,
-                role: pending.role,
+                role: 'STUDENT',
             }
         });
 

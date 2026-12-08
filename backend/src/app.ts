@@ -35,6 +35,7 @@ app.use(cors({
 
 // Verify the exact signed bytes before the general JSON parser.
 app.use('/api/internal/adaptive', adaptiveInternalRouter);
+app.use('/api/internal/ai-keys', aiKeyInternalRouter);
 // middleware để parse JSON body
 app.use(express.json())
 
@@ -59,7 +60,6 @@ app.use('/api/auth', recommendationRoutes)
 // Cài đặt route admin & AI Key pool
 app.use('/api/admin', adminRoutes)
 app.use('/api/admin/ai-keys', aiKeyAdminRouter)
-app.use('/api/internal/ai-keys', aiKeyInternalRouter)
 
 app.get('/ping', (req, res) => {
     res.send('pong');

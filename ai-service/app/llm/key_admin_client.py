@@ -1,7 +1,18 @@
+import json
 import os
 import time
 import requests
 from typing import List, Dict
+
+
+def _signed(payload=None):
+    """Body and HMAC headers; the backend rejects unsigned calls to its key routes."""
+    from app.pipeline.runtime import signed_headers
+    body = "" if payload is None else json.dumps(payload)
+    kwargs = {"headers": signed_headers(body)}
+    if body:
+        kwargs["data"] = body.encode()
+    return kwargs
 
 
 class KeyAdminClientMixin:
@@ -12,7 +23,7 @@ class KeyAdminClientMixin:
             return self._provider_pools
 
         try:
-            res = requests.get(f"{self._backend_internal_url}/active", timeout=2.5)
+            res = requests.get(f"{self._backend_internal_url}/active", timeout=2.5, **_signed())
             if res.status_code == 200:
                 data = res.json()
                 self._provider_pools["GEMINI"] = data.get("geminiKeys", [])
@@ -55,8 +66,8 @@ class KeyAdminClientMixin:
         try:
             requests.post(
                 f"{self._backend_internal_url}/report",
-                json={"apiKey": api_key, "success": False, "errorMessage": f"[{provider}] {error_msg}"},
-                timeout=1.0
+                timeout=1.0,
+                **_signed({"apiKey": api_key, "success": False, "errorMessage": f"[{provider}] {error_msg}"})
             )
         except Exception:
             pass
@@ -66,8 +77,8 @@ class KeyAdminClientMixin:
         try:
             requests.post(
                 f"{self._backend_internal_url}/report",
-                json={"apiKey": api_key, "success": True},
-                timeout=1.0
+                timeout=1.0,
+                **_signed({"apiKey": api_key, "success": True})
             )
         except Exception:
             pass
@@ -77,7 +88,8 @@ class KeyAdminClientMixin:
         try:
             requests.post(
                 f"{self._backend_internal_url}/log",
-                json={
+                timeout=1.5,
+                **_signed({
                     "provider": provider,
                     "model": model,
                     "apiKey": api_key,
@@ -88,8 +100,7 @@ class KeyAdminClientMixin:
                     "responseSample": response_sample[:400] if response_sample else None,
                     "errorMessage": error_message[:300] if error_message else None,
                     "updateKeyStats": update_key_stats,
-                },
-                timeout=1.5
+                })
             )
         except Exception:
             pass
