@@ -24,6 +24,8 @@ interface ProblemDescriptionPanelProps {
     onSelectExercise: (index: number) => void;
     onTabChange: (tab: 'desc' | 'submissions') => void;
     onRestoreCode: (code: string) => void;
+    /** Replaces "Quay lại" navigation, for the editor preview where leaving the page would lose work */
+    onBack?: () => void;
 }
 
 export const ProblemDescriptionPanel: React.FC<ProblemDescriptionPanelProps> = ({
@@ -38,7 +40,8 @@ export const ProblemDescriptionPanel: React.FC<ProblemDescriptionPanelProps> = (
     submissions,
     onSelectExercise,
     onTabChange,
-    onRestoreCode
+    onRestoreCode,
+    onBack
 }) => {
     const navigate = useNavigate();
 
@@ -49,7 +52,9 @@ export const ProblemDescriptionPanel: React.FC<ProblemDescriptionPanelProps> = (
                 <button
                     className="text-xs text-accent-custom hover:text-accent-hover bg-transparent border-none cursor-pointer py-2.5 px-2 font-semibold flex items-center gap-1 transition-colors"
                     onClick={() => {
-                        if (window.history.length > 1) {
+                        if (onBack) {
+                            onBack();
+                        } else if (window.history.length > 1) {
                             navigate(-1);
                         } else {
                             navigate(`/lesson/${lessonId}`);

@@ -24,8 +24,6 @@ interface StudioTopBarProps {
     setTitle: (title: string) => void;
     activeTab: StudioTab;
     setActiveTab: (tab: StudioTab) => void;
-    /** Why the exercise and quiz tabs cannot be opened yet (a lesson that was never saved has no id) */
-    lockedTabsReason?: string | null;
     isSaved: boolean;
     /** Shown instead of "Chưa lưu" when the unsaved work is not the lesson text (e.g. an exercise) */
     unsavedLabel?: string;
@@ -53,12 +51,17 @@ const TABS: { id: StudioTab; label: string; short: string; icon: React.ReactNode
     { id: 'quizzes', label: 'Trắc nghiệm', short: 'Trắc nghiệm', icon: <HelpCircle className="w-3.5 h-3.5" /> }
 ];
 
+const PREVIEW_TITLES: Record<StudioTab, string> = {
+    content: 'Xem bài học như học viên nhìn thấy',
+    exercises: 'Xem màn hình làm bài tập như học viên nhìn thấy',
+    quizzes: 'Xem phần trắc nghiệm như học viên nhìn thấy'
+};
+
 export const StudioTopBar: React.FC<StudioTopBarProps> = ({
     title,
     setTitle,
     activeTab,
     setActiveTab,
-    lockedTabsReason,
     isSaved,
     unsavedLabel,
     savedAt,
@@ -133,16 +136,13 @@ export const StudioTopBar: React.FC<StudioTopBarProps> = ({
             <div className={`flex items-center gap-1 p-1 rounded-[5px] border flex-shrink-0 ${
                 isDarkTheme ? 'bg-white/5 border-white/10' : 'bg-slate-100 border-slate-200'
             }`}>
-                {TABS.map(tab => {
-                    const locked = tab.id !== 'content' && Boolean(lockedTabsReason);
-                    return (
+                {TABS.map(tab => (
                         <button
                             key={tab.id}
                             type="button"
-                            disabled={locked}
                             onClick={() => setActiveTab(tab.id)}
-                            title={locked ? lockedTabsReason || '' : tab.label}
-                            className={`px-2.5 xl:px-3 py-1.5 rounded-[4px] text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                            title={tab.label}
+                            className={`px-2.5 xl:px-3 py-1.5 rounded-[4px] text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                                 activeTab === tab.id
                                     ? 'bg-purple-600 text-white shadow-xs'
                                     : isDarkTheme ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-900'
@@ -152,8 +152,7 @@ export const StudioTopBar: React.FC<StudioTopBarProps> = ({
                             <span className="hidden xl:inline 2xl:hidden">{tab.short}</span>
                             <span className="hidden 2xl:inline">{tab.label}</span>
                         </button>
-                    );
-                })}
+                ))}
             </div>
 
             {/* Right: actions; the two save buttons always keep their text */}
@@ -203,9 +202,8 @@ export const StudioTopBar: React.FC<StudioTopBarProps> = ({
 
                 <button
                     onClick={() => setPreviewMode(!previewMode)}
-                    disabled={activeTab !== 'content'}
-                    title={previewMode ? 'Quay lại chế độ soạn' : 'Xem bài học như học viên nhìn thấy'}
-                    className={`text-xs font-semibold px-2.5 py-1.5 rounded-[4px] border transition-colors flex items-center gap-1.5 cursor-pointer flex-shrink-0 disabled:opacity-40 disabled:cursor-default ${
+                    title={previewMode ? 'Quay lại chế độ soạn' : PREVIEW_TITLES[activeTab]}
+                    className={`text-xs font-semibold px-2.5 py-1.5 rounded-[4px] border transition-colors flex items-center gap-1.5 cursor-pointer flex-shrink-0 ${
                         previewMode
                             ? 'bg-purple-600 text-white border-purple-500'
                             : isDarkTheme
