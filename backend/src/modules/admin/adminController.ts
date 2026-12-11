@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import { prisma } from '../../infrastructure/database/prisma';
 import bcrypt from 'bcryptjs';
 import { getEvidenceBasedUserMastery } from '../recommendations/recommendationController';
-import { deleteItemSkillTags, getItemSkillTags, tagKey } from '../skills/itemSkillTags';
+import { deleteItemSkillTags, deleteTestCaseSkillTags, getItemSkillTags, tagKey } from '../skills/itemSkillTags';
 import { graphSkillIds, problemGraphSkills } from '../skills/graphMappings';
 import { getStoredSkillGraph } from '../../infrastructure/data/skillGraphStore';
 
@@ -1023,8 +1023,10 @@ export const updateExerciseAdmin = async (req: Request, res: Response) => {
 export const deleteExerciseAdmin = async (req: Request, res: Response) => {
     try {
         const id = req.params.id as string;
+        const testCases = await prisma.testCase.findMany({ where: { exerciseId: id }, select: { id: true } });
         await prisma.codingExercise.delete({ where: { id } });
         await deleteItemSkillTags('COURSE_EXERCISE', String(id));
+        await deleteTestCaseSkillTags(testCases.map(tc => tc.id));
         res.json({ message: 'Đã xóa bài tập thành công' });
     } catch (error: any) {
         res.status(500).json({ message: 'Lỗi khi xóa bài tập', error: error.message });
@@ -1089,6 +1091,7 @@ export const deleteTestCaseAdmin = async (req: Request, res: Response) => {
     try {
         const id = req.params.id as string;
         await prisma.testCase.delete({ where: { id } });
+        await deleteTestCaseSkillTags([id]);
         res.json({ message: 'Đã xóa test case thành công' });
     } catch (error: any) {
         res.status(500).json({ message: 'Lỗi khi xóa test case', error: error.message });

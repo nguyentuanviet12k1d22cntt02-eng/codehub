@@ -10,7 +10,7 @@ import { calculateMasteryUpdate } from '../adaptive/masteryPolicy';
 import { evidenceFromGroups, masteryPolicyVersion, profileOf } from '../adaptive/masteryPolicyV5';
 import { evidenceFromGroupsV6, exceptionName, ROLE_WEIGHT, USED_WEIGHT_BY_SKILL, type ExerciseGroupV6 } from '../adaptive/masteryPolicyV6';
 import { DETECTOR_VERSION, usedSkillsByPair } from '../adaptive/skillDetector';
-import { getItemSkillTags, tagKey, type ItemType } from '../skills/itemSkillTags';
+import { getItemSkillTags, getTestCaseSkillTags, tagKey, type ItemType } from '../skills/itemSkillTags';
 
 // Define target structures
 interface RecommendItem {
@@ -298,7 +298,7 @@ export async function getEvidenceBasedUserMastery(userId: string, language: stri
     // Các truy vấn độc lập chạy song song: mỗi lượt hỏi DB là một vòng mạng.
     const detectsSkills = policyVersion === 'v6' && normalizedLanguage === 'PYTHON';
     const [user, codingExercises, practiceProblems, submissions, practiceSubmissions, adaptive, interactions,
-        passedCourse, passedPractice, passedAdaptive, skillTags] = await Promise.all([
+        passedCourse, passedPractice, passedAdaptive, skillTags, testCaseTags] = await Promise.all([
         prisma.user.findUnique({
             where: { id: userId },
             select: { username: true, email: true }
@@ -344,7 +344,8 @@ export async function getEvidenceBasedUserMastery(userId: string, language: stri
             : Promise.resolve([] as { problemId: string; code: string }[]),
         detectsSkills ? getAdaptivePassedSolutions(userId, normalizedLanguage) : Promise.resolve([]),
         // v6 + pha C: kỹ năng người soạn gắn cho bài (rỗng nếu DB chưa áp migration)
-        policyVersion === 'v6' ? getItemSkillTags(null, normalizedLanguage) : Promise.resolve(null)
+        policyVersion === 'v6' ? getItemSkillTags(null, normalizedLanguage) : Promise.resolve(null),
+        policyVersion === 'v6' ? getTestCaseSkillTags() : Promise.resolve(null)
     ]);
 
     const username = user?.username || "Học viên";
@@ -435,11 +436,19 @@ export async function getEvidenceBasedUserMastery(userId: string, language: stri
             group.attempts.push(attempt);
             groups.set(key, group);
         };
+        // Pha C3: kỹ năng của các test trượt, khi lượt nộp có ghi testCaseId (lượt cũ chỉ có caseIndex ⇒ null).
+        const failedTestSkillsOf = (outcomes: unknown): string[][] | null => {
+            if (!testCaseTags?.tags.size || !Array.isArray(outcomes)) return null;
+            const failed = outcomes.filter((outcome: any) => outcome && outcome.passed === false);
+            if (!failed.length || failed.some((outcome: any) => typeof outcome.testCaseId !== 'string')) return null;
+            return failed.map((outcome: any) => (testCaseTags.tags.get(outcome.testCaseId) || []).filter(skill => validConcepts.has(skill)));
+        };
         const fromInteraction = (sourceType: string, id: string) => {
             const row = detail.get(`${sourceType}:${id}`);
             return {
                 errorType: row?.errorType ?? null, testsPassed: row?.testsPassed ?? null, testsTotal: row?.testsTotal ?? null,
-                exception: row?.errorType === 'RUNTIME_ERROR' ? exceptionName(row?.payload?.errorSummary) : null
+                exception: row?.errorType === 'RUNTIME_ERROR' ? exceptionName(row?.payload?.errorSummary) : null,
+                failedTestSkills: failedTestSkillsOf(row?.payload?.testOutcomes)
             };
         };
         // Pha C: nhãn PRIMARY của người soạn thay mapping theo đồ thị; nhãn SECONDARY thành vai trò DECLARED.

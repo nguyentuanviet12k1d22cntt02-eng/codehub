@@ -2,16 +2,7 @@ import { useEffect, useState } from 'react';
 import { LoaderCircle, Target } from 'lucide-react';
 import { adminApi, type ItemSkillsListing } from '../../../services/adminApi';
 import { ItemSkillForm } from '../../../components/skills/ItemSkillForm';
-
-/** Ngôn ngữ của bài học (theo khối code) → ngôn ngữ đồ thị kỹ năng; null khi chưa có đồ thị. */
-const graphLanguage = (language: string): string | null => {
-    const l = language.trim().toLowerCase();
-    if (l === 'python' || l === 'py') return 'PYTHON';
-    if (l === 'javascript' || l === 'js') return 'JAVASCRIPT';
-    if (l === 'c++' || l === 'cpp') return 'CPP';
-    if (l === 'sql') return 'SQL';
-    return null;
-};
+import { graphLanguage } from '../skillLanguage';
 
 /**
  * Mục "Kỹ năng" của một bài tập trong Lesson Studio (spec chấm kỹ năng pha C, C2).

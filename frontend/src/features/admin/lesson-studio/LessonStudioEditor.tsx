@@ -40,6 +40,8 @@ import { useStudioDialogs } from './studio/useStudioDialogs';
 import { ExercisePreview } from './studio/components/ExercisePreview';
 import { QuizPreview } from './studio/components/QuizPreview';
 import { ExerciseSkillPanel } from './studio/components/ExerciseSkillPanel';
+import { TestCaseSkillPicker } from './studio/components/TestCaseSkillPicker';
+import { useTestCaseSkills } from './studio/useTestCaseSkills';
 import { LessonContentRenderer } from '../../lesson/components/lesson/LessonContentRenderer';
 import { API_BASE_URL } from '../../../config/api';
 import { applyTheme, getInitialTheme } from '../../../utils/themeHelper';
@@ -445,6 +447,8 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
     const [exercisesError, setExercisesError] = useState<string | null>(null);
     const [selectedExerciseId, setSelectedExerciseId] = useState<string>('');
     const [editingExercise, setEditingExercise] = useState<CodingExercise | null>(null);
+    // Nhãn kỹ năng của từng test case trong bài đang sửa (spec chấm kỹ năng pha C, C3)
+    const testCaseSkills = useTestCaseSkills(editingExercise?.id, (editingExercise?.testCases || []).map(tc => tc.id), lessonLanguage);
     const [exerciseDescriptionViewMode, setExerciseDescriptionViewMode] = useState<'visual' | 'markdown' | 'preview'>('visual');
     const [deletedTestCaseIds, setDeletedTestCaseIds] = useState<string[]>([]);
     const [isSavingExercise, setIsSavingExercise] = useState(false);
@@ -1790,6 +1794,7 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
                                                             />
                                                         </div>
                                                     </div>
+                                                    <TestCaseSkillPicker testCaseId={tc.id} data={testCaseSkills} />
                                                 </div>
                                             ))}
                                         </div>

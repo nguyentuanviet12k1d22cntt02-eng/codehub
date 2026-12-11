@@ -216,7 +216,7 @@ test('cờ v6: kỹ năng dùng trong lời giải và lỗi quy đúng kỹ nă
 
 // ---------- Pha C (C1): kỹ năng do người soạn gắn ----------
 const tags = require('../dist/modules/skills/itemSkillTags');
-const { setSkillTags } = require('./fixtures/masteryProfileStub.cjs');
+const { setSkillTags, setTestCaseTags } = require('./fixtures/masteryProfileStub.cjs');
 // Pha C chỉ thêm trường items_declared và hệ số DECLARED trong metadata; mọi số khác phải giữ nguyên.
 const withoutDeclared = value => JSON.parse(JSON.stringify(value), (key, item) => (key === 'items_declared' || key === 'DECLARED' ? undefined : item));
 
@@ -381,4 +381,87 @@ test('API liệt kê kỹ năng bài tập khoá học (C2): lọc theo id, kỹ
     assert.ok(tagParams.some(p => Array.isArray(p) && p.includes(E1) && p.includes(E2)), 'nhãn cũng lọc theo id');
     assert.deepEqual(res.body.tags[E2], { primary: ['PY-DICT-02'], secondary: [] });
     assert.ok(Array.isArray(res.body.graphDefaults[E1]) && res.body.graphDefaults[E1].length > 0, 'bài chưa gắn nhận kỹ năng của bài học');
+});
+
+// ============ C3: quy lỗi theo test case ============
+
+test('test trượt có nhãn: phạt vào kỹ năng của test (spec C3, kịch bản 4 và 5)', () => {
+    const base = { concepts: ['PY-FLOW-03'], difficulty: 'MEDIUM', source: 'COURSE_SANDBOX', declaredSkills: ['PY-STRING-01'] };
+    const only = roles(v6.scoreExerciseRoles({ ...base, attempts: [fail(1, 'WRONG_OUTPUT', { failedTestSkills: [['PY-STRING-01']] }), pass(2)] }, context));
+    assert.equal(only['PRIMARY:PY-FLOW-03'], 1);
+    near(only['DECLARED:PY-STRING-01'], .9);
+
+    const mixed = roles(v6.scoreExerciseRoles({ ...base, attempts: [fail(1, 'WRONG_OUTPUT', { failedTestSkills: [['PY-STRING-01'], []] }), pass(2)] }, context));
+    near(mixed['PRIMARY:PY-FLOW-03'], .9);
+    assert.equal(mixed['DECLARED:PY-STRING-01'], 1);
+
+    const primaryTagged = roles(v6.scoreExerciseRoles({ ...base, attempts: [fail(1, 'WRONG_OUTPUT', { failedTestSkills: [['PY-STRING-01', 'PY-FLOW-03']] }), pass(2)] }, context));
+    near(primaryTagged['PRIMARY:PY-FLOW-03'], .9);
+    assert.equal(primaryTagged['DECLARED:PY-STRING-01'], 1);
+
+    // Nhãn test không phải kỹ năng phụ của bài ⇒ kỹ năng chính
+    const outside = roles(v6.scoreExerciseRoles({ ...base, attempts: [fail(1, 'WRONG_OUTPUT', { failedTestSkills: [['PY-OOP-01']] }), pass(2)] }, context));
+    near(outside['PRIMARY:PY-FLOW-03'], .9);
+});
+
+test('test trượt có nhãn đứng trước tên ngoại lệ; không test nào có nhãn thì theo ngoại lệ', () => {
+    const base = { concepts: ['PY-FLOW-03'], difficulty: 'MEDIUM', source: 'COURSE_SANDBOX', declaredSkills: ['PY-DICT-01', 'PY-STRING-01'] };
+    const byTest = roles(v6.scoreExerciseRoles({ ...base,
+        attempts: [fail(1, 'RUNTIME_ERROR', { exception: 'KeyError', failedTestSkills: [['PY-STRING-01']] }), pass(2)] }, context));
+    near(byTest['DECLARED:PY-STRING-01'], .9);
+    assert.equal(byTest['DECLARED:PY-DICT-01'], 1);
+
+    const untagged = roles(v6.scoreExerciseRoles({ ...base,
+        attempts: [fail(1, 'RUNTIME_ERROR', { exception: 'KeyError', failedTestSkills: [[], []] }), pass(2)] }, context));
+    near(untagged['DECLARED:PY-DICT-01'], .9);
+    assert.equal(untagged['PRIMARY:PY-FLOW-03'], 1);
+});
+
+test('cờ v6: lượt nộp có testCaseId dùng nhãn test case; bảng chưa có thì như cũ', async t => {
+    process.env.MASTERY_POLICY_VERSION = 'v6';
+    t.after(() => { delete process.env.MASTERY_POLICY_VERSION; });
+    installStub(restore => t.after(restore));
+    // S1 (bài E1, MEDIUM) trượt T4, T5 với KeyError; pha B quy KeyError về PY-DICT-02 (E1 dùng .get): USED 0,3 × điểm 0,9
+    const dictEvidence = async () => plain(await getEvidenceBasedUserMastery(U, 'PYTHON')).evidence['PY-DICT-02'].passed_evidence;
+    const baseline = await dictEvidence();
+
+    setTestCaseTags([{ test_case_id: 'T4', skill_id: 'PY-DICT-02' }, { test_case_id: 'T5', skill_id: 'PY-DICT-02' }]);
+    near(await dictEvidence(), baseline);
+
+    setTestCaseTags([{ test_case_id: 'T4', skill_id: 'PY-DICT-02' }]);
+    near(await dictEvidence(), baseline + .3 * .1); // T5 không nhãn ⇒ phạt vào kỹ năng chính, PY-DICT-02 không bị trừ
+
+    setTestCaseTags([{ test_case_id: 'T1', skill_id: 'PY-DICT-02' }]);
+    near(await dictEvidence(), baseline); // chỉ test đạt có nhãn ⇒ quy tắc pha B
+
+    setTestCaseTags('missing');
+    near(await dictEvidence(), baseline);
+});
+
+test('API nhãn test case: kiểm tra đầu vào, 404, thiếu bảng', async t => {
+    const { prisma } = require('../dist/infrastructure/database/prisma');
+    const api = require('../dist/modules/skills/itemSkillController');
+    const ID = '66666666-6666-4666-8666-666666666666';
+    const saved = { testCase: prisma.testCase, practiceTestCase: prisma.practiceTestCase, $transaction: prisma.$transaction, $queryRawUnsafe: prisma.$queryRawUnsafe };
+    t.after(() => Object.assign(prisma, saved));
+    prisma.testCase = { findUnique: async ({ where }) => (where.id === ID ? { id: ID } : null) };
+    prisma.practiceTestCase = { findUnique: async () => null };
+    prisma.$transaction = async () => { throw Object.assign(new Error('relation "test_case_skill_tags" does not exist'), { meta: { code: '42P01' } }); };
+    prisma.$queryRawUnsafe = async () => [{ test_case_id: ID, skill_id: 'PY-DICT-02' }, { test_case_id: ID, skill_id: 'PY-STRING-01' }];
+    const call = async (handler, req) => {
+        const res = { statusCode: 200, body: null, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };
+        await handler({ query: {}, params: {}, body: {}, ...req }, res);
+        return res;
+    };
+    assert.equal((await call(api.updateTestCaseSkills, { params: { id: 'abc' } })).statusCode, 400);
+    assert.equal((await call(api.updateTestCaseSkills, { params: { id: ID }, body: { skills: ['PY-KHONG-CO'] } })).statusCode, 400);
+    assert.equal((await call(api.updateTestCaseSkills, { params: { id: ID }, body: { skills: ['PY-DICT-01', 'PY-DICT-02', 'PY-LIST-01', 'PY-FLOW-01'] } })).statusCode, 400);
+    assert.equal((await call(api.updateTestCaseSkills, { params: { id: '77777777-7777-4777-8777-777777777777' }, body: { skills: ['PY-DICT-02'] } })).statusCode, 404);
+    const noTable = await call(api.updateTestCaseSkills, { params: { id: ID }, body: { skills: ['PY-DICT-02'] } });
+    assert.equal(noTable.statusCode, 503);
+    assert.match(noTable.body.message, /test_case_skill_tags/);
+
+    assert.equal((await call(api.listTestCaseSkills, { query: { ids: 'abc' } })).statusCode, 400);
+    const listed = await call(api.listTestCaseSkills, { query: { ids: ID } });
+    assert.deepEqual(listed.body, { available: true, tags: { [ID]: ['PY-DICT-02', 'PY-STRING-01'] } });
 });

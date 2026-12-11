@@ -343,6 +343,7 @@ export const submitPracticeCode = async (req: AuthenticatedRequest, res: Respons
                         errorSummary: diagnostics.errorSummary,
                         testOutcomes: results.map((result: { passed: boolean }, index: number) => ({
                             caseIndex: index + 1,
+                            testCaseId: problem.testCases[index]?.id ?? null,
                             passed: result.passed,
                         })),
                     },

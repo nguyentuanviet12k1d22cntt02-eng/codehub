@@ -46,6 +46,11 @@ const UNSOLVED_CAP = .5;
 export interface AttemptV6 extends Attempt {
     /** Tên ngoại lệ (KeyError…) của lượt RUNTIME_ERROR, nếu đọc được. */
     exception?: string | null;
+    /**
+     * Kỹ năng gắn cho từng test trượt (mảng rỗng = test không gắn nhãn), theo testCaseId trong testOutcomes.
+     * null/undefined khi lượt nộp không ghi testCaseId (lượt cũ) (spec pha C, C3).
+     */
+    failedTestSkills?: string[][] | null;
 }
 
 export interface ExerciseGroupV6 {
@@ -101,6 +106,24 @@ const round4 = (value: number) => Math.round(value * 10000) / 10000;
 const time = (value: Date | string) => new Date(value).getTime();
 
 /** Tên ngoại lệ cuối cùng trong thông báo lỗi (dòng cuối traceback). */
+/**
+ * Kỹ năng phụ nhận phạt của một lượt sai; mảng rỗng = phạt vào kỹ năng chính.
+ * 1. Theo test trượt (C3), khi có ít nhất một test trượt được gắn nhãn: còn test trượt không nhãn,
+ *    hoặc nhãn chứa kỹ năng chính ⇒ kỹ năng chính; không thì phần giao với kỹ năng phụ (DECLARED ∪ USED).
+ * 2. Không thì theo tên ngoại lệ của lượt RUNTIME_ERROR (pha B), cùng quy tắc.
+ */
+export function routeFailure(attempt: AttemptV6, primary: Set<string>, declared: Set<string>, used: Set<string>,
+    errorMappings: Record<string, string[]>): string[] {
+    const side = (skills: string[]) => (skills.some(skill => primary.has(skill)) ? [] : skills.filter(skill => declared.has(skill) || used.has(skill)));
+    const tests = attempt.failedTestSkills;
+    if (tests && tests.some(skills => skills.length)) {
+        if (tests.some(skills => !skills.length)) return [];
+        return side([...new Set(tests.flat())]);
+    }
+    const mapped = attempt.errorType === 'RUNTIME_ERROR' && attempt.exception ? errorMappings[attempt.exception] || [] : [];
+    return side(mapped);
+}
+
 export function exceptionName(summary: string | null | undefined): string | null {
     const matches = String(summary || '').match(/\b[A-Z][A-Za-z]*(?:Error|Exception)\b/g);
     return matches ? matches[matches.length - 1] : null;
@@ -128,8 +151,7 @@ export function scoreExerciseRoles(group: ExerciseGroupV6, context: PolicyContex
     for (const attempt of counted) {
         if (attempt.status === 'PASSED') break;
         const penalty = failurePenalty(attempt.errorType);
-        const mapped = attempt.errorType === 'RUNTIME_ERROR' && attempt.exception ? context.errorMappings[attempt.exception] || [] : [];
-        const routed = mapped.some(skill => primary.has(skill)) ? [] : mapped.filter(skill => declared.has(skill) || used.has(skill));
+        const routed = routeFailure(attempt, primary, declared, used, context.errorMappings);
         if (routed.length) {
             routed.forEach(skill => usedPenalty.set(skill, (usedPenalty.get(skill) || 0) + penalty));
         } else {

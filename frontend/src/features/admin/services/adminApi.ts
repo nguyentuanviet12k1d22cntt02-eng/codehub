@@ -192,6 +192,17 @@ export const adminApi = {
         return response.data as ItemSkills;
     },
 
+    /** Nhãn kỹ năng của test case (spec pha C, C3). `available = false`: DB chưa áp migration test_case_skill_tags. */
+    getTestCaseSkills: async (ids: string[]): Promise<{ available: boolean; tags: Record<string, string[]> }> => {
+        const response = await axios.get(`${API_URL}/testcase-skills`, { headers: getAuthHeader(), params: { ids: ids.join(',') } });
+        return response.data;
+    },
+
+    updateTestCaseSkills: async (id: string, language: string, skills: string[]) => {
+        const response = await axios.put(`${API_URL}/testcases/${id}/skills`, { language, skills }, { headers: getAuthHeader() });
+        return response.data as { testCaseId: string; skills: string[] };
+    },
+
     suggestItemSkills: async (itemType: ItemType, itemId: string, language = 'PYTHON') => {
         const response = await axios.post(`${API_URL}/items/${itemType}/${itemId}/skills/suggest`, { language }, { headers: getAuthHeader() });
         return response.data as ItemSkills & { note: string | null };

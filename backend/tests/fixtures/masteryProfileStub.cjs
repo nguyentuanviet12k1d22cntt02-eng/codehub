@@ -53,7 +53,9 @@ const practiceSubmissions = [
 ];
 const interactions = [
     { sourceType: 'COURSE_SUBMISSION', sourceRecordId: 'S1', errorType: 'RUNTIME_ERROR', testsPassed: 3, testsTotal: 5,
-        payload: { errorSummary: 'Traceback (most recent call last):\n  File "main.py", line 3, in <module>\nKeyError: \'xin\'' } },
+        payload: { errorSummary: 'Traceback (most recent call last):\n  File "main.py", line 3, in <module>\nKeyError: \'xin\'',
+            // Pha C3: testCaseId T1..T5; chỉ có tác dụng khi test_case_skill_tags có nhãn
+            testOutcomes: [1, 2, 3, 4, 5].map(n => ({ caseIndex: n, testCaseId: `T${n}`, passed: n <= 3 })) } },
     { sourceType: 'COURSE_SUBMISSION', sourceRecordId: 'S2', errorType: null, testsPassed: 5, testsTotal: 5 },
     { sourceType: 'COURSE_SUBMISSION', sourceRecordId: 'S5', errorType: 'SYNTAX_ERROR', testsPassed: 0, testsTotal: 4 },
     { sourceType: 'COURSE_SUBMISSION', sourceRecordId: 'S6', errorType: 'RUNTIME_ERROR', testsPassed: 2, testsTotal: 4 },
@@ -70,6 +72,9 @@ const adaptiveEvents = [
  */
 let skillTagRows = [];
 const setSkillTags = rows => { skillTagRows = rows; };
+/** Nhãn kỹ năng của test case (bảng test_case_skill_tags, pha C3); 'missing' = chưa áp migration. */
+let testCaseTagRows = [];
+const setTestCaseTags = rows => { testCaseTagRows = rows; };
 
 function installStub(after) {
     const stubs = {
@@ -92,13 +97,17 @@ function installStub(after) {
     originals.$queryRawUnsafe = prisma.$queryRawUnsafe;
     prisma.$executeRawUnsafe = async () => 0;
     prisma.$queryRawUnsafe = async (sql, userId) => {
+        if (/test_case_skill_tags/.test(sql)) {
+            if (testCaseTagRows === 'missing') throw Object.assign(new Error('relation "test_case_skill_tags" does not exist'), { code: 'P2010', meta: { code: '42P01' } });
+            return testCaseTagRows;
+        }
         if (/item_skill_tags/.test(sql)) {
             if (skillTagRows === 'missing') throw Object.assign(new Error('relation "item_skill_tags" does not exist'), { code: 'P2010', meta: { code: '42P01' } });
             return skillTagRows;
         }
         return /adaptive_mastery_events/.test(sql) && userId === U ? adaptiveEvents : [];
     };
-    const restore = () => { Object.assign(prisma, originals); skillTagRows = []; };
+    const restore = () => { Object.assign(prisma, originals); skillTagRows = []; testCaseTagRows = []; };
     if (after) after(restore);
     return restore;
 }
@@ -109,7 +118,7 @@ const plain = value => JSON.parse(JSON.stringify(value));
 const goldenPath = version => path.join(__dirname, `masteryProfile.${version}.golden.json`);
 const GOLDEN = goldenPath('v4');
 
-module.exports = { U, installStub, plain, GOLDEN, goldenPath, setSkillTags };
+module.exports = { U, installStub, plain, GOLDEN, goldenPath, setSkillTags, setTestCaseTags };
 
 if (require.main === module && process.argv.includes('--write-golden')) {
     (async () => {

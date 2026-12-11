@@ -423,6 +423,7 @@ export const submitExercise = async (req: AuthenticatedRequest, res: Response, n
                         errorSummary: diagnostics.errorSummary,
                         testOutcomes: results.map((result: any, index: number) => ({
                             caseIndex: index + 1,
+                            testCaseId: testCases[index]?.id ?? null,
                             passed: result.passed,
                         })),
                     },

@@ -38,7 +38,9 @@ import {
 } from './adminAnalyticsController';
 import { getLearnerLessonAccess, grantLessonUnlocks, revokeLessonUnlock } from './lessonUnlockAdmin';
 import { getLearnerOverview } from './learnerOverview';
-import { listItemSkills, suggestItemSkills, updateItemSkills } from '../skills/itemSkillController';
+import {
+    listItemSkills, listTestCaseSkills, suggestItemSkills, updateItemSkills, updateTestCaseSkills,
+} from '../skills/itemSkillController';
 import { authenticateAdmin, requireAdminRole } from '../../shared/middleware/adminAuth';
 import { getAdminTutorAvailability, updateAdminTutorAvailability } from '../ai-tutor/tutorAvailability.controller';
 
@@ -90,6 +92,8 @@ router.delete('/practice-problems/:id', deletePracticeProblem);
 router.get('/item-skills', listItemSkills);
 router.post('/items/:itemType/:itemId/skills/suggest', suggestItemSkills);
 router.put('/items/:itemType/:itemId/skills', requireAdminRole, updateItemSkills);
+router.get('/testcase-skills', listTestCaseSkills);
+router.put('/testcases/:id/skills', requireAdminRole, updateTestCaseSkills);
 
 // ============ CURRICULUM & LESSONS ============
 router.get('/curriculum-tree', getCurriculumTreeAdmin);

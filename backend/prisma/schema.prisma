@@ -1025,6 +1025,16 @@ model ItemSkillTag {
   @@index([itemType, language])
   @@map("item_skill_tags")
 }
+/// Kỹ năng người soạn gắn cho từng test case (spec chấm kỹ năng pha C, C3). Truy cập bằng SQL thô.
+model TestCaseSkillTag {
+  testCaseId String   @map("test_case_id")
+  skillId    String   @map("skill_id")
+  updatedBy  String?  @map("updated_by") @db.Uuid
+  updatedAt  DateTime @default(now()) @map("updated_at") @db.Timestamptz
+
+  @@id([testCaseId, skillId])
+  @@map("test_case_skill_tags")
+}
 
 model SkillGraph {
   id        String              @id @default(uuid()) @db.Uuid
