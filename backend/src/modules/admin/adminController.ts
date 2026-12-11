@@ -662,14 +662,30 @@ export const getAllPracticeProblemsAdmin = async (req: Request, res: Response) =
     }
 };
 
+/** Test case của một bài luyện tập, để admin gắn kỹ năng cho từng test (spec chấm kỹ năng pha C, C3). */
+export const getPracticeTestCasesAdmin = async (req: Request, res: Response) => {
+    try {
+        const testCases = await prisma.practiceTestCase.findMany({
+            where: { problemId: String(req.params.id) },
+            select: { id: true, input: true, expectedOutput: true, isHidden: true },
+            orderBy: [{ createdAt: 'asc' }, { id: 'asc' }]
+        });
+        res.json(testCases);
+    } catch (error) {
+        res.status(500).json({ message: 'Lỗi khi lấy test case của bài luyện tập' });
+    }
+};
+
 export const deletePracticeProblem = async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
 
+        const testCases = await prisma.practiceTestCase.findMany({ where: { problemId: id as string }, select: { id: true } });
         await prisma.practiceProblem.delete({
             where: { id: id as string }
         });
         await deleteItemSkillTags('PRACTICE_PROBLEM', String(id));
+        await deleteTestCaseSkillTags(testCases.map(tc => tc.id));
 
         res.json({ message: 'Xóa practice problem thành công' });
     } catch (error) {

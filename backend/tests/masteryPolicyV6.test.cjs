@@ -465,3 +465,32 @@ test('API nhãn test case: kiểm tra đầu vào, 404, thiếu bảng', async t
     const listed = await call(api.listTestCaseSkills, { query: { ids: ID } });
     assert.deepEqual(listed.body, { available: true, tags: { [ID]: ['PY-DICT-02', 'PY-STRING-01'] } });
 });
+
+test('admin bài luyện tập: liệt kê test case để gắn kỹ năng, xoá bài thì xoá nhãn test', async t => {
+    const { prisma } = require('../dist/infrastructure/database/prisma');
+    const admin = require('../dist/modules/admin/adminController');
+    const PID = '88888888-8888-4888-8888-888888888888';
+    const saved = { practiceTestCase: prisma.practiceTestCase, practiceProblem: prisma.practiceProblem, $executeRawUnsafe: prisma.$executeRawUnsafe };
+    t.after(() => Object.assign(prisma, saved));
+    let query = null;
+    const rows = [{ id: 'a1', input: '1', expectedOutput: '2', isHidden: false }];
+    prisma.practiceTestCase = { findMany: async args => { query = args; return rows; } };
+    prisma.practiceProblem = { delete: async () => ({}) };
+    const statements = [];
+    prisma.$executeRawUnsafe = async (sql, ...params) => { statements.push([sql, params]); return 1; };
+    const call = async (handler, req) => {
+        const res = { statusCode: 200, body: null, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };
+        await handler({ query: {}, body: {}, ...req }, res);
+        return res;
+    };
+
+    const listed = await call(admin.getPracticeTestCasesAdmin, { params: { id: PID } });
+    assert.deepEqual(listed.body, rows);
+    assert.deepEqual(query.where, { problemId: PID });
+    assert.deepEqual(query.orderBy, [{ createdAt: 'asc' }, { id: 'asc' }]);
+
+    await call(admin.deletePracticeProblem, { params: { id: PID } });
+    const testTagDelete = statements.find(([sql]) => /test_case_skill_tags/.test(sql));
+    assert.ok(testTagDelete, 'xoá nhãn test case');
+    assert.deepEqual(testTagDelete[1], [['a1']]);
+});

@@ -173,6 +173,12 @@ export const adminApi = {
         return response.data;
     },
 
+    /** Test case của bài luyện tập (để gắn kỹ năng cho từng test). */
+    getPracticeTestCases: async (id: string): Promise<{ id: string; input: string; expectedOutput: string; isHidden: boolean }[]> => {
+        const response = await axios.get(`${API_URL}/practice-problems/${id}/testcases`, { headers: getAuthHeader() });
+        return response.data;
+    },
+
     deletePracticeProblem: async (id: string) => {
         const response = await axios.delete(`${API_URL}/practice-problems/${id}`, {
             headers: getAuthHeader()

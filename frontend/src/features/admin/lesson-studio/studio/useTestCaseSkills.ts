@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { adminApi } from '../../services/adminApi';
+import { adminApi, type ItemType } from '../../services/adminApi';
 import { graphLanguage, isSavedTestCaseId } from './skillLanguage';
 
 export interface TestCaseSkills {
@@ -14,22 +14,23 @@ export interface TestCaseSkills {
 }
 
 /**
- * Nhãn kỹ năng của các test case trong bài đang sửa (spec chấm kỹ năng pha C, C3).
- * Tải danh sách kỹ năng của đồ thị và nhãn của mọi test đã lưu trong một lượt; lưu từng test ngay khi đổi.
+ * Nhãn kỹ năng của các test case trong một bài (spec chấm kỹ năng pha C, C3): bài trong khoá (Lesson Studio)
+ * hoặc bài luyện tập (Kho bài tập). Tải danh sách kỹ năng của đồ thị và nhãn của mọi test đã lưu trong một lượt;
+ * lưu từng test ngay khi đổi.
  */
-export function useTestCaseSkills(exerciseId: string | undefined, testCaseIds: (string | undefined)[], lessonLanguage: string): TestCaseSkills {
+export function useTestCaseSkills(itemType: ItemType, itemId: string | undefined, testCaseIds: (string | undefined)[], lessonLanguage: string): TestCaseSkills {
     const language = graphLanguage(lessonLanguage);
     const ids = testCaseIds.filter(isSavedTestCaseId);
     const idsKey = ids.join(',');
     const [state, setState] = useState<{ key: string; skills: TestCaseSkills['skills']; tags: Record<string, string[]>; available: boolean; failed: boolean }>(
         { key: '', skills: null, tags: {}, available: true, failed: false });
-    const requestKey = `${exerciseId}|${language}|${idsKey}`;
+    const requestKey = `${itemType}|${itemId}|${language}|${idsKey}`;
 
     useEffect(() => {
-        if (!exerciseId || !isSavedTestCaseId(exerciseId) || !language || !idsKey) return;
+        if (!itemId || !isSavedTestCaseId(itemId) || !language || !idsKey) return;
         let active = true;
         Promise.all([
-            adminApi.getItemSkills('COURSE_EXERCISE', language, [exerciseId]),
+            adminApi.getItemSkills(itemType, language, [itemId]),
             adminApi.getTestCaseSkills(idsKey.split(',')),
         ]).then(([listing, testTags]) => {
             if (active) setState({ key: requestKey, skills: listing.skills, tags: testTags.tags, available: testTags.available, failed: false });
@@ -37,7 +38,7 @@ export function useTestCaseSkills(exerciseId: string | undefined, testCaseIds: (
             if (active) setState({ key: requestKey, skills: null, tags: {}, available: true, failed: true });
         });
         return () => { active = false; };
-    }, [exerciseId, language, idsKey, requestKey]);
+    }, [itemType, itemId, language, idsKey, requestKey]);
 
     const save = useCallback(async (testCaseId: string, skills: string[]) => {
         if (!language) return;

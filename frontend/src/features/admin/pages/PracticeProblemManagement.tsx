@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { adminApi, type ItemSkillsListing } from '../../../features/admin/services/adminApi';
 import { PracticeSkillDialog, type SkillSuggestion, type SkillTarget } from '../components/practice/PracticeSkillDialog';
+import { PracticeTestCaseDialog } from '../components/practice/PracticeTestCaseDialog';
 
 export default function PracticeProblemManagement() {
     const [problems, setProblems] = useState<any[]>([]);
@@ -10,6 +11,7 @@ export default function PracticeProblemManagement() {
     // Kỹ năng của bài (spec chấm kỹ năng pha C): nhãn đã gắn + mapping theo đồ thị
     const [skillListing, setSkillListing] = useState<ItemSkillsListing | null>(null);
     const [skillTarget, setSkillTarget] = useState<SkillTarget | null>(null);
+    const [testCaseTarget, setTestCaseTarget] = useState<SkillTarget | null>(null);
     const [suggestion, setSuggestion] = useState<SkillSuggestion | null>(null);
     const [queue, setQueue] = useState<SkillTarget[]>([]);
     const [queueIndex, setQueueIndex] = useState(0);
@@ -181,7 +183,7 @@ export default function PracticeProblemManagement() {
                                         <th className="px-6 py-4 text-xs font-bold text-text-tertiary uppercase tracking-wider">Tên Slug (Đường dẫn)</th>
                                         <th className="px-6 py-4 text-xs font-bold text-text-tertiary uppercase tracking-wider">Độ khó</th>
                                         <th className="px-6 py-4 text-xs font-bold text-text-tertiary uppercase tracking-wider">Kỹ năng (Python)</th>
-                                        <th className="px-6 py-4 text-xs font-bold text-text-tertiary uppercase tracking-wider text-center">Số Test Cases</th>
+                                        <th className="px-6 py-4 text-xs font-bold text-text-tertiary uppercase tracking-wider text-center" title="Bấm số để gắn kỹ năng cho từng test">Số Test Cases</th>
                                         <th className="px-6 py-4 text-xs font-bold text-text-tertiary uppercase tracking-wider text-center">Lượt nộp bài</th>
                                         <th className="px-6 py-4 text-xs font-bold text-text-tertiary uppercase tracking-wider">Thao tác</th>
                                     </tr>
@@ -199,7 +201,16 @@ export default function PracticeProblemManagement() {
                                             <td className="px-6 py-4 whitespace-nowrap text-xs">
                                                 <SkillCell id={problem.id} listing={skillListing} onEdit={() => setSkillTarget({ id: problem.id, title: problem.title, slug: problem.slug })} />
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-center text-sm font-mono font-bold text-text-secondary">{problem._count.testCases}</td>
+                                            <td className="px-6 py-4 whitespace-nowrap text-center text-sm font-mono font-bold text-text-secondary">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setTestCaseTarget({ id: problem.id, title: problem.title, slug: problem.slug })}
+                                                    title="Xem test case và gắn kỹ năng cho từng test"
+                                                    className="bg-transparent border-0 p-0 cursor-pointer font-mono font-bold text-violet-400 underline decoration-dotted underline-offset-4 hover:text-violet-300"
+                                                >
+                                                    {problem._count.testCases}
+                                                </button>
+                                            </td>
                                             <td className="px-6 py-4 whitespace-nowrap text-center text-sm font-mono font-bold text-text-secondary">{problem._count.submissions}</td>
                                             <td className="px-6 py-4 whitespace-nowrap text-xs">
                                                 <button
@@ -252,6 +263,10 @@ export default function PracticeProblemManagement() {
                     onSaved={() => void afterSave()}
                     onSkip={queue.length ? nextInQueue : undefined}
                 />
+            )}
+
+            {testCaseTarget && (
+                <PracticeTestCaseDialog key={testCaseTarget.id} target={testCaseTarget} onClose={() => setTestCaseTarget(null)} />
             )}
         </div>
     );

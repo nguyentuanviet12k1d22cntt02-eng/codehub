@@ -448,7 +448,7 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
     const [selectedExerciseId, setSelectedExerciseId] = useState<string>('');
     const [editingExercise, setEditingExercise] = useState<CodingExercise | null>(null);
     // Nhãn kỹ năng của từng test case trong bài đang sửa (spec chấm kỹ năng pha C, C3)
-    const testCaseSkills = useTestCaseSkills(editingExercise?.id, (editingExercise?.testCases || []).map(tc => tc.id), lessonLanguage);
+    const testCaseSkills = useTestCaseSkills('COURSE_EXERCISE', editingExercise?.id, (editingExercise?.testCases || []).map(tc => tc.id), lessonLanguage);
     const [exerciseDescriptionViewMode, setExerciseDescriptionViewMode] = useState<'visual' | 'markdown' | 'preview'>('visual');
     const [deletedTestCaseIds, setDeletedTestCaseIds] = useState<string[]>([]);
     const [isSavingExercise, setIsSavingExercise] = useState(false);

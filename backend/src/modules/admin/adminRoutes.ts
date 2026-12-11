@@ -12,6 +12,7 @@ import {
     getAllSubmissions,
     getAllPracticeProblemsAdmin,
     deletePracticeProblem,
+    getPracticeTestCasesAdmin,
     getSystemActivity,
     getCurriculumTreeAdmin,
     getAllLessonsAdmin,
@@ -87,6 +88,7 @@ router.get('/submissions', getAllSubmissions);
 // ============ PRACTICE PROBLEM MANAGEMENT ============
 router.get('/practice-problems', getAllPracticeProblemsAdmin);
 router.delete('/practice-problems/:id', deletePracticeProblem);
+router.get('/practice-problems/:id/testcases', getPracticeTestCasesAdmin);
 
 // ============ KỸ NĂNG CỦA BÀI (spec chấm kỹ năng pha C) ============
 router.get('/item-skills', listItemSkills);
