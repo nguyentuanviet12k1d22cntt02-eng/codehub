@@ -106,10 +106,11 @@ test('nhãn hồ sơ dùng cùng ngưỡng với level', () => {
     assert.equal(v5.profileOf(.4, 2), 'AVERAGE');
 });
 
-test('cờ chính sách: chỉ "v5" mới bật v5', () => {
+test('cờ chính sách: v5/v6 phải ghi rõ, còn lại là v4', () => {
     assert.equal(v5.masteryPolicyVersion(undefined), 'v4');
     assert.equal(v5.masteryPolicyVersion('V5 '), 'v5');
-    assert.equal(v5.masteryPolicyVersion('v6'), 'v4');
+    assert.equal(v5.masteryPolicyVersion('v6'), 'v6');
+    assert.equal(v5.masteryPolicyVersion('v7'), 'v4');
 });
 
 test('cờ v4 giữ nguyên kết quả cũ (file mẫu)', async t => {

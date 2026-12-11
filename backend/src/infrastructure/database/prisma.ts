@@ -11,7 +11,8 @@ console.log("🔌 Prisma Config: Database Local URL =", databaseUrl ? databaseUr
 
 const pool = new Pool({
     connectionString: databaseUrl,
-    max: 10,
+    // Pooler Supabase (session mode) chỉ cho 15 kết nối chung: script chạy tay nên đặt PG_POOL_MAX nhỏ.
+    max: Number(process.env.PG_POOL_MAX) || 10,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 10000,
 });

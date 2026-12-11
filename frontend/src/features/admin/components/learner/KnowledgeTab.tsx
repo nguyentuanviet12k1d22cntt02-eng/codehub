@@ -9,6 +9,7 @@ const levels: Record<Level, { label: string; bar: string; chip: string }> = {
     NEEDS_SUPPORT: { label: 'Cần hỗ trợ', bar: 'bg-rose-500', chip: 'bg-rose-100 text-rose-800 dark:bg-rose-500/10 dark:text-rose-300' },
     DEVELOPING: { label: 'Đang phát triển', bar: 'bg-sky-500', chip: 'bg-sky-100 text-sky-800 dark:bg-sky-500/10 dark:text-sky-300' },
     MASTERED: { label: 'Đã vững', bar: 'bg-emerald-500', chip: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300' },
+    INSUFFICIENT_DATA: { label: 'Chưa đủ dữ liệu', bar: 'bg-amber-400', chip: 'bg-amber-100 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300' },
     UNOBSERVED: { label: 'Chưa đánh giá', bar: 'bg-slate-300', chip: 'bg-slate-100 text-slate-700 dark:bg-white/5 dark:text-slate-300' },
 };
 
@@ -65,6 +66,7 @@ export function KnowledgeTab({ language, onLanguageChange, summary, overall, loa
         ['NEEDS_SUPPORT', summary.needsSupport],
         ['DEVELOPING', summary.developing],
         ['MASTERED', summary.mastered],
+        ...(summary.insufficient ? [['INSUFFICIENT_DATA', summary.insufficient] as [Level, number]] : []),
         ['UNOBSERVED', summary.unobserved],
     ];
 
@@ -137,6 +139,14 @@ export function KnowledgeTab({ language, onLanguageChange, summary, overall, loa
                                     ...(selected.evidence.items !== undefined
                                         ? [['Bài đã làm', `${selected.evidence.items} bài · đạt ${selected.evidence.items_passed ?? 0}`]]
                                         : []),
+                                    ...(selected.evidence.items_used !== undefined
+                                        ? [
+                                            ['Là kỹ năng chính', `${selected.evidence.items_primary ?? 0} bài`],
+                                            ...(selected.evidence.items_declared ? [['Người soạn khai báo', `${selected.evidence.items_declared} bài`]] : []),
+                                            ['Dùng trong lời giải', `${selected.evidence.items_used} bài`],
+                                            ['Cộng từ bài nâng cao', `${selected.evidence.prereq_credits ?? 0} bài`],
+                                        ]
+                                        : []),
                                     ['Lần thử', String(selected.evidence.attempts)],
                                     ['Đạt / chưa đạt', `${selected.evidence.passed} / ${selected.evidence.failed}`],
                                     ['Độ tin cậy', percent(selected.evidence.confidence)],
@@ -147,6 +157,14 @@ export function KnowledgeTab({ language, onLanguageChange, summary, overall, loa
                                         <dd className="m-0 text-right font-bold text-text-primary">{value}</dd>
                                     </div>
                                 ))}
+                                {selected.level === 'INSUFFICIENT_DATA' && (
+                                    <div className="pt-2">
+                                        <dt className="sr-only">Ghi chú</dt>
+                                        <dd className="m-0 text-text-tertiary">
+                                            Kỹ năng này mới chỉ xuất hiện trong lời giải của vài bài khác, chưa có bài nào luyện riêng nên chưa xếp mức.
+                                        </dd>
+                                    </div>
+                                )}
                             </dl>
                         ) : (
                             <EmptyState message="Chưa có bài làm đã kiểm thử cho kỹ năng này." />

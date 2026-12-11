@@ -10,10 +10,17 @@ export interface MasteryEvidence {
     passed: number;
     failed: number;
     last_assessed_at: string | null;
-    /** Chỉ có khi backend chạy evidence_policy_v5. */
+    /** Chỉ có khi backend chạy evidence_policy_v5 trở lên. */
     items?: number;
     items_passed?: number;
-    level?: 'MASTERED' | 'DEVELOPING' | 'NEEDS_SUPPORT';
+    /** INSUFFICIENT_DATA chỉ có ở v6: kỹ năng chưa là kỹ năng chính của bài nào và bằng chứng phụ ít hơn một bài. */
+    level?: 'MASTERED' | 'DEVELOPING' | 'NEEDS_SUPPORT' | 'INSUFFICIENT_DATA';
+    /** Chỉ có với evidence_policy_v6: bài nhận kỹ năng làm kỹ năng chính / kỹ năng dùng trong lời giải / tiên quyết. */
+    items_primary?: number;
+    items_used?: number;
+    /** Pha C: bài có kỹ năng này là kỹ năng phụ do người soạn khai báo. */
+    items_declared?: number;
+    prereq_credits?: number;
 }
 
 export interface MasteryProfile {

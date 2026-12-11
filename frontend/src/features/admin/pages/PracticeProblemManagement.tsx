@@ -1,15 +1,83 @@
 import { useEffect, useState } from 'react';
-import { adminApi } from '../../../features/admin/services/adminApi';
+import { adminApi, type ItemSkillsListing } from '../../../features/admin/services/adminApi';
+import { PracticeSkillDialog, type SkillSuggestion, type SkillTarget } from '../components/practice/PracticeSkillDialog';
 
 export default function PracticeProblemManagement() {
     const [problems, setProblems] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [pagination, setPagination] = useState({ page: 1, limit: 20, total: 0, totalPages: 0 });
-    const [filters, setFilters] = useState({ difficulty: '' });
+    const [filters, setFilters] = useState({ difficulty: '', skills: '' });
+    // Kỹ năng của bài (spec chấm kỹ năng pha C): nhãn đã gắn + mapping theo đồ thị
+    const [skillListing, setSkillListing] = useState<ItemSkillsListing | null>(null);
+    const [skillTarget, setSkillTarget] = useState<SkillTarget | null>(null);
+    const [suggestion, setSuggestion] = useState<SkillSuggestion | null>(null);
+    const [queue, setQueue] = useState<SkillTarget[]>([]);
+    const [queueIndex, setQueueIndex] = useState(0);
 
     useEffect(() => {
         loadProblems();
     }, [pagination.page, filters]);
+
+    const loadSkills = async () => {
+        try {
+            setSkillListing(await adminApi.getItemSkills('PRACTICE_PROBLEM', 'PYTHON'));
+        } catch (caught) {
+            console.error('Failed to load problem skills:', caught);
+        }
+    };
+
+    useEffect(() => {
+        void adminApi.getItemSkills('PRACTICE_PROBLEM', 'PYTHON')
+            .then(setSkillListing)
+            .catch(caught => console.error('Failed to load problem skills:', caught));
+    }, []);
+
+    /** Mở form cho một bài trong hàng đợi, gợi ý lấy trước để điền sẵn. */
+    const openQueued = async (target: SkillTarget | undefined) => {
+        setSuggestion(null);
+        if (!target) return;
+        try {
+            setSuggestion(await adminApi.suggestItemSkills('PRACTICE_PROBLEM', target.id, 'PYTHON'));
+        } catch (caught) {
+            console.error('Failed to suggest skills:', caught);
+        }
+        setSkillTarget(target);
+    };
+
+    const isUntagged = (id: string) => !!skillListing && !skillListing.tags[id] && !skillListing.graphDefaults[id];
+
+    const startQueue = () => {
+        const targets = problems.filter(problem => isUntagged(problem.id)).map(problem => ({ id: problem.id, title: problem.title, slug: problem.slug }));
+        setQueue(targets);
+        setQueueIndex(0);
+        void openQueued(targets[0]);
+    };
+
+    const closeSkills = () => {
+        setSkillTarget(null);
+        setSuggestion(null);
+        setQueue([]);
+    };
+
+    const nextInQueue = () => {
+        const next = queueIndex + 1;
+        if (queue.length && next < queue.length) {
+            setQueueIndex(next);
+            void openQueued(queue[next]);
+        } else {
+            closeSkills();
+            if (filters.skills === 'untagged') loadProblems();
+        }
+    };
+
+    const afterSave = async () => {
+        await loadSkills();
+        if (queue.length) nextInQueue();
+        else {
+            setSkillTarget(null);
+            if (filters.skills === 'untagged') loadProblems();
+        }
+    };
 
     const loadProblems = async () => {
         try {
@@ -17,7 +85,8 @@ export default function PracticeProblemManagement() {
             const data = await adminApi.getAllPracticeProblems({
                 page: pagination.page,
                 limit: pagination.limit,
-                difficulty: filters.difficulty || undefined
+                difficulty: filters.difficulty || undefined,
+                skills: filters.skills || undefined
             });
             setProblems(data.problems);
             setPagination(prev => ({ ...prev, ...data.pagination }));
@@ -57,7 +126,7 @@ export default function PracticeProblemManagement() {
                         <select
                             className="w-full bg-bg-primary text-text-primary border border-border-custom rounded-xl px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-accent-custom cursor-pointer transition-all"
                             value={filters.difficulty}
-                            onChange={(e) => setFilters({ difficulty: e.target.value })}
+                            onChange={(e) => setFilters({ ...filters, difficulty: e.target.value })}
                         >
                             <option value="">Tất cả Độ khó</option>
                             <option value="EASY">Dễ (EASY)</option>
@@ -65,6 +134,26 @@ export default function PracticeProblemManagement() {
                             <option value="HARD">Khó (HARD)</option>
                         </select>
                     </div>
+
+                    <div className="w-full sm:w-56">
+                        <select
+                            className="w-full bg-bg-primary text-text-primary border border-border-custom rounded-xl px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-accent-custom cursor-pointer transition-all"
+                            value={filters.skills}
+                            aria-label="Lọc theo kỹ năng"
+                            onChange={(e) => { setFilters({ ...filters, skills: e.target.value }); setPagination(prev => ({ ...prev, page: 1 })); }}
+                        >
+                            <option value="">Tất cả bài</option>
+                            <option value="untagged">Chưa gắn kỹ năng (Python)</option>
+                        </select>
+                    </div>
+
+                    <button
+                        onClick={startQueue}
+                        disabled={!skillListing || !problems.some(problem => isUntagged(problem.id))}
+                        className="px-6 py-2.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-xl transition-all active:scale-[0.98] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                        Gắn kỹ năng lần lượt (trang này)
+                    </button>
 
                     <button
                         onClick={() => setPagination({ ...pagination, page: 1 })}
@@ -91,6 +180,7 @@ export default function PracticeProblemManagement() {
                                         <th className="px-6 py-4 text-xs font-bold text-text-tertiary uppercase tracking-wider">Tiêu đề bài tập</th>
                                         <th className="px-6 py-4 text-xs font-bold text-text-tertiary uppercase tracking-wider">Tên Slug (Đường dẫn)</th>
                                         <th className="px-6 py-4 text-xs font-bold text-text-tertiary uppercase tracking-wider">Độ khó</th>
+                                        <th className="px-6 py-4 text-xs font-bold text-text-tertiary uppercase tracking-wider">Kỹ năng (Python)</th>
                                         <th className="px-6 py-4 text-xs font-bold text-text-tertiary uppercase tracking-wider text-center">Số Test Cases</th>
                                         <th className="px-6 py-4 text-xs font-bold text-text-tertiary uppercase tracking-wider text-center">Lượt nộp bài</th>
                                         <th className="px-6 py-4 text-xs font-bold text-text-tertiary uppercase tracking-wider">Thao tác</th>
@@ -105,6 +195,9 @@ export default function PracticeProblemManagement() {
                                                 <span className={`px-2.5 py-1 text-[10px] font-black rounded-lg border tracking-wider ${getDifficultyBadgeStyle(problem.difficulty)}`}>
                                                     {problem.difficulty}
                                                 </span>
+                                            </td>
+                                            <td className="px-6 py-4 whitespace-nowrap text-xs">
+                                                <SkillCell id={problem.id} listing={skillListing} onEdit={() => setSkillTarget({ id: problem.id, title: problem.title, slug: problem.slug })} />
                                             </td>
                                             <td className="px-6 py-4 whitespace-nowrap text-center text-sm font-mono font-bold text-text-secondary">{problem._count.testCases}</td>
                                             <td className="px-6 py-4 whitespace-nowrap text-center text-sm font-mono font-bold text-text-secondary">{problem._count.submissions}</td>
@@ -147,7 +240,50 @@ export default function PracticeProblemManagement() {
                     )}
                 </div>
             </div>
+
+            {skillTarget && skillListing && (
+                <PracticeSkillDialog
+                    key={skillTarget.id}
+                    target={skillTarget}
+                    listing={skillListing}
+                    suggestion={queue.length ? suggestion : null}
+                    queueLabel={queue.length ? `Bài ${queueIndex + 1}/${queue.length} chưa gắn kỹ năng` : undefined}
+                    onClose={closeSkills}
+                    onSaved={() => void afterSave()}
+                    onSkip={queue.length ? nextInQueue : undefined}
+                />
+            )}
         </div>
+    );
+}
+
+function SkillCell({ id, listing, onEdit }: { id: string; listing: ItemSkillsListing | null; onEdit: () => void }) {
+    if (!listing) return <span className="text-text-tertiary">…</span>;
+    const tagged = listing.tags[id];
+    const fromGraph = listing.graphDefaults[id];
+    const chip = 'px-2 py-0.5 rounded-lg text-[11px] font-bold';
+    return (
+        <button
+            type="button"
+            onClick={onEdit}
+            title="Gắn kỹ năng"
+            className="flex items-center gap-1.5 bg-transparent border-0 p-0 cursor-pointer text-left"
+        >
+            {tagged ? (
+                <>
+                    <span className={`${chip} bg-violet-500/10 text-violet-400`}>{tagged.primary.join(', ')}</span>
+                    {tagged.secondary.length > 0 && <span className="text-text-tertiary">+{tagged.secondary.length} phụ</span>}
+                </>
+            ) : fromGraph ? (
+                <>
+                    <span className={`${chip} bg-bg-tertiary text-text-secondary`}>{fromGraph.join(', ')}</span>
+                    <span className="text-text-tertiary">(đồ thị)</span>
+                </>
+            ) : (
+                <span className={`${chip} bg-amber-500/10 text-amber-400`}>Chưa gắn</span>
+            )}
+            <i className="fa-solid fa-pen text-[10px] text-text-tertiary" aria-hidden="true"></i>
+        </button>
     );
 }
 

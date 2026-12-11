@@ -165,7 +165,7 @@ export const adminApi = {
     },
 
     // Practice Problems
-    getAllPracticeProblems: async (params?: { page?: number; limit?: number; difficulty?: string }) => {
+    getAllPracticeProblems: async (params?: { page?: number; limit?: number; difficulty?: string; skills?: string }) => {
         const response = await axios.get(`${API_URL}/practice-problems`, {
             headers: getAuthHeader(),
             params
@@ -178,5 +178,33 @@ export const adminApi = {
             headers: getAuthHeader()
         });
         return response.data;
+    },
+
+    // Kỹ năng của bài (spec chấm kỹ năng pha C)
+    getItemSkills: async (itemType: ItemType, language = 'PYTHON'): Promise<ItemSkillsListing> => {
+        const response = await axios.get(`${API_URL}/item-skills`, { headers: getAuthHeader(), params: { itemType, language } });
+        return response.data;
+    },
+
+    updateItemSkills: async (itemType: ItemType, itemId: string, body: ItemSkills & { language: string }) => {
+        const response = await axios.put(`${API_URL}/items/${itemType}/${itemId}/skills`, body, { headers: getAuthHeader() });
+        return response.data as ItemSkills;
+    },
+
+    suggestItemSkills: async (itemType: ItemType, itemId: string, language = 'PYTHON') => {
+        const response = await axios.post(`${API_URL}/items/${itemType}/${itemId}/skills/suggest`, { language }, { headers: getAuthHeader() });
+        return response.data as ItemSkills & { note: string | null };
     }
 };
+
+export type ItemType = 'COURSE_EXERCISE' | 'PRACTICE_PROBLEM';
+export interface ItemSkills { primary: string[]; secondary: string[] }
+export interface ItemSkillsListing {
+    language: string;
+    /** false: DB chưa áp migration item_skill_tags, chưa lưu được nhãn. */
+    available: boolean;
+    tags: Record<string, ItemSkills>;
+    /** Kỹ năng chính lấy từ đồ thị (practice_problem_mappings) cho bài chưa gắn nhãn. */
+    graphDefaults: Record<string, string[]>;
+    skills: { id: string; name: string; module_id: string | null }[];
+}

@@ -7,7 +7,7 @@
  *   aggregateSkill cộng dồn các điểm bài của một kỹ năng theo mô hình Beta (hũ đạt / hũ chưa đạt)
  */
 
-export type MasteryPolicyVersion = 'v4' | 'v5';
+export type MasteryPolicyVersion = 'v4' | 'v5' | 'v6';
 export type EvidenceSource = 'COURSE_SANDBOX' | 'ADAPTIVE_SANDBOX' | 'MIXED_VERIFIED';
 export type MasteryLevel = 'MASTERED' | 'DEVELOPING' | 'NEEDS_SUPPORT';
 export type LearnerProfile = 'NEW' | 'STRUGGLING' | 'AVERAGE' | 'EXCELLENT';
@@ -69,7 +69,8 @@ const round4 = (value: number) => Math.round(value * 10000) / 10000;
 const time = (value: Date | string) => new Date(value).getTime();
 
 export function masteryPolicyVersion(value: string | undefined = process.env.MASTERY_POLICY_VERSION): MasteryPolicyVersion {
-    return String(value || '').trim().toLowerCase() === 'v5' ? 'v5' : 'v4';
+    const normalized = String(value || '').trim().toLowerCase();
+    return normalized === 'v5' || normalized === 'v6' ? normalized : 'v4';
 }
 
 export function difficultyWeight(difficulty: string | null | undefined): number {

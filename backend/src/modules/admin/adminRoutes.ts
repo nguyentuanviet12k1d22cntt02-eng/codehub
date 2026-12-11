@@ -38,6 +38,7 @@ import {
 } from './adminAnalyticsController';
 import { getLearnerLessonAccess, grantLessonUnlocks, revokeLessonUnlock } from './lessonUnlockAdmin';
 import { getLearnerOverview } from './learnerOverview';
+import { listItemSkills, suggestItemSkills, updateItemSkills } from '../skills/itemSkillController';
 import { authenticateAdmin, requireAdminRole } from '../../shared/middleware/adminAuth';
 import { getAdminTutorAvailability, updateAdminTutorAvailability } from '../ai-tutor/tutorAvailability.controller';
 
@@ -84,6 +85,11 @@ router.get('/submissions', getAllSubmissions);
 // ============ PRACTICE PROBLEM MANAGEMENT ============
 router.get('/practice-problems', getAllPracticeProblemsAdmin);
 router.delete('/practice-problems/:id', deletePracticeProblem);
+
+// ============ KỸ NĂNG CỦA BÀI (spec chấm kỹ năng pha C) ============
+router.get('/item-skills', listItemSkills);
+router.post('/items/:itemType/:itemId/skills/suggest', suggestItemSkills);
+router.put('/items/:itemType/:itemId/skills', requireAdminRole, updateItemSkills);
 
 // ============ CURRICULUM & LESSONS ============
 router.get('/curriculum-tree', getCurriculumTreeAdmin);

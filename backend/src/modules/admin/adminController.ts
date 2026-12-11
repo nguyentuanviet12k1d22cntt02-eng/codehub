@@ -2,6 +2,9 @@ import { Request, Response } from 'express';
 import { prisma } from '../../infrastructure/database/prisma';
 import bcrypt from 'bcryptjs';
 import { getEvidenceBasedUserMastery } from '../recommendations/recommendationController';
+import { deleteItemSkillTags, getItemSkillTags, tagKey } from '../skills/itemSkillTags';
+import { graphSkillIds, problemGraphSkills } from '../skills/graphMappings';
+import { getStoredSkillGraph } from '../../infrastructure/data/skillGraphStore';
 
 // ============ DASHBOARD STATISTICS ============
 const TREND_DAYS = 14;
@@ -610,11 +613,22 @@ export const getAllSubmissions = async (req: Request, res: Response) => {
 // ============ PRACTICE PROBLEM MANAGEMENT ============
 export const getAllPracticeProblemsAdmin = async (req: Request, res: Response) => {
     try {
-        const { page = '1', limit = '20', difficulty } = req.query;
+        const { page = '1', limit = '20', difficulty, skills } = req.query;
         const skip = (parseInt(page as string) - 1) * parseInt(limit as string);
 
         const where: any = {};
         if (difficulty) where.difficulty = difficulty;
+        // skills=untagged: bài chưa có kỹ năng Python nào (không nhãn, không mapping theo đồ thị) — pha C.
+        if (skills === 'untagged') {
+            const graph = getStoredSkillGraph('PYTHON')?.data;
+            const valid = graphSkillIds(graph);
+            const { tags } = await getItemSkillTags('PRACTICE_PROBLEM', 'PYTHON');
+            const all = await prisma.practiceProblem.findMany({ select: { id: true, slug: true } });
+            const covered = all
+                .filter(problem => tags.has(tagKey('PRACTICE_PROBLEM', problem.id)) || problemGraphSkills(graph, problem.slug, valid).length)
+                .map(problem => problem.id);
+            if (covered.length) where.id = { notIn: covered };
+        }
 
         const [problems, total] = await Promise.all([
             prisma.practiceProblem.findMany({
@@ -655,6 +669,7 @@ export const deletePracticeProblem = async (req: Request, res: Response) => {
         await prisma.practiceProblem.delete({
             where: { id: id as string }
         });
+        await deleteItemSkillTags('PRACTICE_PROBLEM', String(id));
 
         res.json({ message: 'Xóa practice problem thành công' });
     } catch (error) {
@@ -1009,6 +1024,7 @@ export const deleteExerciseAdmin = async (req: Request, res: Response) => {
     try {
         const id = req.params.id as string;
         await prisma.codingExercise.delete({ where: { id } });
+        await deleteItemSkillTags('COURSE_EXERCISE', String(id));
         res.json({ message: 'Đã xóa bài tập thành công' });
     } catch (error: any) {
         res.status(500).json({ message: 'Lỗi khi xóa bài tập', error: error.message });

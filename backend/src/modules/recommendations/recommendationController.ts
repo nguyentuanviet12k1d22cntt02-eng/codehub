@@ -5,9 +5,12 @@ import { prisma } from '../../infrastructure/database/prisma';
 import { AuthenticatedRequest } from '../../shared/middleware/auth';
 import fs from 'fs';
 import path from 'path';
-import { getAdaptiveMasterySnapshot } from '../adaptive/adaptiveRepository';
+import { getAdaptiveMasterySnapshot, getAdaptivePassedSolutions } from '../adaptive/adaptiveRepository';
 import { calculateMasteryUpdate } from '../adaptive/masteryPolicy';
-import { evidenceFromGroups, masteryPolicyVersion, profileOf, type ExerciseGroup } from '../adaptive/masteryPolicyV5';
+import { evidenceFromGroups, masteryPolicyVersion, profileOf } from '../adaptive/masteryPolicyV5';
+import { evidenceFromGroupsV6, exceptionName, ROLE_WEIGHT, USED_WEIGHT_BY_SKILL, type ExerciseGroupV6 } from '../adaptive/masteryPolicyV6';
+import { DETECTOR_VERSION, usedSkillsByPair } from '../adaptive/skillDetector';
+import { getItemSkillTags, tagKey, type ItemType } from '../skills/itemSkillTags';
 
 // Define target structures
 interface RecommendItem {
@@ -293,7 +296,9 @@ export async function getEvidenceBasedUserMastery(userId: string, language: stri
 
     const policyVersion = masteryPolicyVersion();
     // Các truy vấn độc lập chạy song song: mỗi lượt hỏi DB là một vòng mạng.
-    const [user, codingExercises, practiceProblems, submissions, practiceSubmissions, adaptive, interactions] = await Promise.all([
+    const detectsSkills = policyVersion === 'v6' && normalizedLanguage === 'PYTHON';
+    const [user, codingExercises, practiceProblems, submissions, practiceSubmissions, adaptive, interactions,
+        passedCourse, passedPractice, passedAdaptive, skillTags] = await Promise.all([
         prisma.user.findUnique({
             where: { id: userId },
             select: { username: true, email: true }
@@ -313,12 +318,33 @@ export async function getEvidenceBasedUserMastery(userId: string, language: stri
             orderBy: { submittedAt: 'asc' }
         }),
         getAdaptiveMasterySnapshot(userId, normalizedLanguage),
-        policyVersion === 'v5'
+        policyVersion === 'v5' || policyVersion === 'v6'
             ? prisma.learningInteraction.findMany({
                 where: { userId, sourceType: { in: ['COURSE_SUBMISSION', 'PRACTICE_SUBMISSION'] } },
-                select: { sourceType: true, sourceRecordId: true, errorType: true, testsPassed: true, testsTotal: true }
+                select: {
+                    sourceType: true, sourceRecordId: true, errorType: true, testsPassed: true, testsTotal: true,
+                    ...(policyVersion === 'v6' ? { payload: true } : {})
+                }
             })
-            : Promise.resolve([])
+            : Promise.resolve([] as any[]),
+        // v6, Python: lời giải đạt để phân tích kỹ năng đã dùng
+        detectsSkills
+            ? prisma.submission.findMany({
+                where: { userId, language: normalizedLanguage as any, status: 'PASSED' },
+                select: { exerciseId: true, code: true, submittedAt: true },
+                orderBy: { submittedAt: 'asc' }
+            })
+            : Promise.resolve([] as { exerciseId: string; code: string }[]),
+        detectsSkills
+            ? prisma.practiceSubmission.findMany({
+                where: { userId, language: normalizedLanguage as any, status: 'PASSED' },
+                select: { problemId: true, code: true, submittedAt: true },
+                orderBy: { submittedAt: 'asc' }
+            })
+            : Promise.resolve([] as { problemId: string; code: string }[]),
+        detectsSkills ? getAdaptivePassedSolutions(userId, normalizedLanguage) : Promise.resolve([]),
+        // v6 + pha C: kỹ năng người soạn gắn cho bài (rỗng nếu DB chưa áp migration)
+        policyVersion === 'v6' ? getItemSkillTags(null, normalizedLanguage) : Promise.resolve(null)
     ]);
 
     const username = user?.username || "Học viên";
@@ -400,10 +426,10 @@ export async function getEvidenceBasedUserMastery(userId: string, language: stri
         });
     });
 
-    if (policyVersion === 'v5') {
-        const detail = new Map(interactions.map(row => [`${row.sourceType}:${row.sourceRecordId}`, row]));
-        const groups = new Map<string, ExerciseGroup>();
-        const addAttempt = (key: string, concepts: string[], difficulty: string, source: ExerciseGroup['source'], attempt: ExerciseGroup['attempts'][number]) => {
+    if (policyVersion === 'v5' || policyVersion === 'v6') {
+        const detail = new Map<string, any>(interactions.map((row: any) => [`${row.sourceType}:${row.sourceRecordId}`, row]));
+        const groups = new Map<string, ExerciseGroupV6>();
+        const addAttempt = (key: string, concepts: string[], difficulty: string, source: ExerciseGroupV6['source'], attempt: ExerciseGroupV6['attempts'][number]) => {
             const group = groups.get(key) || { concepts: [], difficulty, source, attempts: [] };
             concepts.forEach(concept => { if (!group.concepts.includes(concept)) group.concepts.push(concept); });
             group.attempts.push(attempt);
@@ -411,16 +437,27 @@ export async function getEvidenceBasedUserMastery(userId: string, language: stri
         };
         const fromInteraction = (sourceType: string, id: string) => {
             const row = detail.get(`${sourceType}:${id}`);
-            return { errorType: row?.errorType ?? null, testsPassed: row?.testsPassed ?? null, testsTotal: row?.testsTotal ?? null };
+            return {
+                errorType: row?.errorType ?? null, testsPassed: row?.testsPassed ?? null, testsTotal: row?.testsTotal ?? null,
+                exception: row?.errorType === 'RUNTIME_ERROR' ? exceptionName(row?.payload?.errorSummary) : null
+            };
+        };
+        // Pha C: nhãn PRIMARY của người soạn thay mapping theo đồ thị; nhãn SECONDARY thành vai trò DECLARED.
+        const tagOf = (itemType: ItemType, id: string) => {
+            return skillTags?.tags.get(tagKey(itemType, id)) ?? null;
+        };
+        const primaryOf = (itemType: ItemType, id: string, mapped: string[]) => {
+            const tagged = (tagOf(itemType, id)?.primary || []).filter(skill => validConcepts.has(skill));
+            return tagged.length ? tagged : mapped;
         };
         submissions.forEach(submission => {
-            const concepts = exerciseToConcepts.get(submission.exerciseId) || [];
+            const concepts = primaryOf('COURSE_EXERCISE', submission.exerciseId, exerciseToConcepts.get(submission.exerciseId) || []);
             if (!concepts.length) return;
             addAttempt(`COURSE:${submission.exerciseId}`, concepts, exerciseDifficulty.get(submission.exerciseId) || 'MEDIUM', 'COURSE_SANDBOX',
                 { status: submission.status, at: submission.submittedAt, ...fromInteraction('COURSE_SUBMISSION', submission.id) });
         });
         practiceSubmissions.forEach(submission => {
-            const concepts = problemToConcepts.get(submission.problemId) || [];
+            const concepts = primaryOf('PRACTICE_PROBLEM', submission.problemId, problemToConcepts.get(submission.problemId) || []);
             if (!concepts.length) return;
             addAttempt(`PRACTICE:${submission.problemId}`, concepts, problemDifficulty.get(submission.problemId) || 'MEDIUM', 'COURSE_SANDBOX',
                 { status: submission.status, at: submission.submittedAt, ...fromInteraction('PRACTICE_SUBMISSION', submission.id) });
@@ -434,8 +471,47 @@ export async function getEvidenceBasedUserMastery(userId: string, language: stri
             });
         });
 
-        const { evidence: evidenceV5, items } = evidenceFromGroups(groups.values());
-        const profilesV5 = Object.values(evidenceV5);
+        for (const [key, group] of groups) {
+            const [kind, id] = key.split(':');
+            const itemType: ItemType | null = kind === 'COURSE' ? 'COURSE_EXERCISE' : kind === 'PRACTICE' ? 'PRACTICE_PROBLEM' : null;
+            const declared = itemType ? tagOf(itemType, id)?.secondary : undefined;
+            if (declared?.length) group.declaredSkills = declared;
+        }
+
+        if (detectsSkills) {
+            // Lời giải đạt đầu tiên của mỗi bài, kèm code mẫu để chỉ tính phần học viên tự viết.
+            const solutions = new Map<string, { code: string; starter: string | null }>();
+            const starterOfExercise = new Map(codingExercises.map((ex: any) => [ex.id, ex.starterCode ?? null]));
+            const starterOfProblem = new Map(practiceProblems.map((prob: any) => {
+                const codes = (prob.starterCodes || {}) as Record<string, string>;
+                return [prob.id, codes[normalizedLanguage] ?? codes[normalizedLanguage.toLowerCase()] ?? null];
+            }));
+            passedCourse.forEach((row: any) => {
+                const key = `COURSE:${row.exerciseId}`;
+                if (groups.has(key) && !solutions.has(key)) solutions.set(key, { code: row.code, starter: starterOfExercise.get(row.exerciseId) ?? null });
+            });
+            passedPractice.forEach((row: any) => {
+                const key = `PRACTICE:${row.problemId}`;
+                if (groups.has(key) && !solutions.has(key)) solutions.set(key, { code: row.code, starter: starterOfProblem.get(row.problemId) ?? null });
+            });
+            passedAdaptive.forEach((row: any) => {
+                const key = `ADAPTIVE:${row.exercise_id}`;
+                if (groups.has(key) && !solutions.has(key)) solutions.set(key, { code: row.code, starter: row.starter ?? null });
+            });
+            const keys = [...solutions.keys()];
+            const used = await usedSkillsByPair(keys.map(key => solutions.get(key)!));
+            keys.forEach((key, index) => { groups.get(key)!.usedSkills = used[index]; });
+        }
+
+        const prerequisites = new Map<string, string[]>(graph.skills.map((skill: any) => [String(skill.id), (skill.prerequisites || []).map(String)]));
+        const { evidence: evidenceV5, items } = policyVersion === 'v6'
+            ? evidenceFromGroupsV6(groups.values(), {
+                prerequisites: skillId => prerequisites.get(skillId) || [],
+                errorMappings: graph.error_mappings || {},
+                validSkills: validConcepts
+            })
+            : evidenceFromGroups(groups.values());
+        const profilesV5: Array<{ mastery: number; evidence_weight: number; attempts: number }> = Object.values(evidenceV5);
         const weightV5 = profilesV5.reduce((sum, item) => sum + item.evidence_weight, 0);
         const overallV5 = weightV5
             ? profilesV5.reduce((sum, item) => sum + item.mastery * item.evidence_weight, 0) / weightV5
@@ -449,12 +525,18 @@ export async function getEvidenceBasedUserMastery(userId: string, language: stri
             },
             evidence: evidenceV5,
             model_metadata: {
-                engine: 'evidence_policy_v5',
+                engine: policyVersion === 'v6' ? 'evidence_policy_v6' : 'evidence_policy_v5',
                 unobserved_skills_are_null: true,
                 confidence_definition: '1 - exp(-verified_evidence_weight / 3)',
                 mastery_definition: 'Beta(1 + Σ w·s, 1 + Σ w·(1 − s)); s = điểm bài, w = hệ số độ khó',
-                estimator: 'One observation per exercise: attempts up to the first pass, penalty 0.05 syntax / 0.10 other, cap 0.5; unsolved = 0.5 × best test ratio',
-                legacy_events_replayed_with_current_policy: true
+                estimator: 'One observation per exercise: attempts up to the first pass, penalty 0.05 syntax / 0.10 other, cap 0.7; unsolved = 0.5 × best test ratio × (1 − penalty)',
+                legacy_events_replayed_with_current_policy: true,
+                ...(policyVersion === 'v6' ? {
+                    role_weights: ROLE_WEIGHT,
+                    used_weight_by_skill: USED_WEIGHT_BY_SKILL,
+                    roles: 'PRIMARY = kỹ năng của bài; USED = AST thấy trong lời giải đạt (trừ code mẫu); PREREQ = tiên quyết, chỉ cộng',
+                    detector_version: detectsSkills ? DETECTOR_VERSION : null
+                } : {})
             },
             stats: {
                 lessons_completed: completedExercises.size,

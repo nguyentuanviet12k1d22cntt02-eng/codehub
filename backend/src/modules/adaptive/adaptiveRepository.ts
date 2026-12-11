@@ -245,3 +245,12 @@ export async function pendingBatchRoots(limit=20):Promise<any[]> {
     await ensureStorage();
     return rows(PENDING_BATCH_ROOTS_SQL,limit);
 }
+
+/** Lời giải đạt đầu tiên của mỗi bài adaptive cùng code mẫu (chấm kỹ năng pha B). */
+export async function getAdaptivePassedSolutions(userId:string,language:string):Promise<{exercise_id:string;code:string;starter:string|null}[]> {
+    await ensureStorage();
+    return rows(
+        "SELECT DISTINCT ON (s.exercise_id) s.exercise_id::text AS exercise_id,s.code,r.artifact->>'starter_code' AS starter FROM adaptive_submissions s JOIN adaptive_generation_runs r ON r.trace_id=s.trace_id WHERE s.user_id=$1::uuid AND s.status='PASSED' AND lower(COALESCE(r.artifact->>'language',''))=lower($2) ORDER BY s.exercise_id,s.created_at ASC",
+        userId,(language||'python').toLowerCase()
+    );
+}

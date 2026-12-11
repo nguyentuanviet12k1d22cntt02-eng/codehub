@@ -1,0 +1,98 @@
+{
+  "success": true,
+  "language": "PYTHON",
+  "student_meta": {
+    "username": "hocvien",
+    "email": "hv@example.test",
+    "profile": "AVERAGE"
+  },
+  "mastery": {
+    "Evidence-Based": {
+      "PY-BASICS-01": 0.7931,
+      "PY-EXC-02": 0.3922,
+      "PY-EXC-03": 0.3922,
+      "PY-DICT-02": 0.6333
+    }
+  },
+  "evidence": {
+    "PY-BASICS-01": {
+      "mastery": 0.7931,
+      "confidence": 0.7182,
+      "attempts": 6,
+      "passed": 4,
+      "failed": 2,
+      "evidence_weight": 3.8,
+      "passed_evidence": 3.6,
+      "failed_evidence": 0.2,
+      "source": "MIXED_VERIFIED",
+      "last_assessed_at": "2026-01-10T02:00:00.000Z",
+      "items": 4,
+      "items_passed": 4,
+      "level": "MASTERED"
+    },
+    "PY-EXC-02": {
+      "mastery": 0.3922,
+      "confidence": 0.3297,
+      "attempts": 2,
+      "passed": 0,
+      "failed": 2,
+      "evidence_weight": 1.2,
+      "passed_evidence": 0.255,
+      "failed_evidence": 0.945,
+      "source": "COURSE_SANDBOX",
+      "last_assessed_at": "2026-01-07T02:00:00.000Z",
+      "items": 1,
+      "items_passed": 0,
+      "level": "NEEDS_SUPPORT"
+    },
+    "PY-EXC-03": {
+      "mastery": 0.3922,
+      "confidence": 0.3297,
+      "attempts": 2,
+      "passed": 0,
+      "failed": 2,
+      "evidence_weight": 1.2,
+      "passed_evidence": 0.255,
+      "failed_evidence": 0.945,
+      "source": "COURSE_SANDBOX",
+      "last_assessed_at": "2026-01-07T02:00:00.000Z",
+      "items": 1,
+      "items_passed": 0,
+      "level": "NEEDS_SUPPORT"
+    },
+    "PY-DICT-02": {
+      "mastery": 0.6333,
+      "confidence": 0.2835,
+      "attempts": 2,
+      "passed": 1,
+      "failed": 1,
+      "evidence_weight": 1,
+      "passed_evidence": 0.9,
+      "failed_evidence": 0.1,
+      "source": "COURSE_SANDBOX",
+      "last_assessed_at": "2026-01-09T02:00:00.000Z",
+      "items": 1,
+      "items_passed": 1,
+      "level": "DEVELOPING"
+    }
+  },
+  "model_metadata": {
+    "engine": "evidence_policy_v5",
+    "unobserved_skills_are_null": true,
+    "confidence_definition": "1 - exp(-verified_evidence_weight / 3)",
+    "mastery_definition": "Beta(1 + Σ w·s, 1 + Σ w·(1 − s)); s = điểm bài, w = hệ số độ khó",
+    "estimator": "One observation per exercise: attempts up to the first pass, penalty 0.05 syntax / 0.10 other, cap 0.7; unsolved = 0.5 × best test ratio × (1 − penalty)",
+    "legacy_events_replayed_with_current_policy": true
+  },
+  "stats": {
+    "lessons_completed": 3,
+    "practice_completed": 1,
+    "streak_days": 0,
+    "total_actions": 12,
+    "total_evidence_weight": 7.2,
+    "observed_skills": 4,
+    "total_skills": 35,
+    "overall_mastery": 0.6373,
+    "items_total": 6
+  }
+}
