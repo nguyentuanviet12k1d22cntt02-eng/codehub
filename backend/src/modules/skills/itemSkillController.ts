@@ -1,6 +1,6 @@
 /**
  * API admin gắn kỹ năng cho bài (spec chấm kỹ năng pha C, C1).
- *   GET  /api/admin/item-skills?itemType=PRACTICE_PROBLEM&language=PYTHON
+ *   GET  /api/admin/item-skills?itemType=PRACTICE_PROBLEM&language=PYTHON[&itemIds=id1,id2]
  *   PUT  /api/admin/items/:itemType/:itemId/skills         { language, primary: [], secondary: [] }   (chỉ ADMIN)
  *   POST /api/admin/items/:itemType/:itemId/skills/suggest { language }
  */
@@ -61,16 +61,25 @@ export const listItemSkills = async (req: Request, res: Response) => {
     const itemType = itemTypeOf(req.query.itemType);
     if (!itemType) return res.status(400).json({ message: 'itemType phải là COURSE_EXERCISE hoặc PRACTICE_PROBLEM' });
     const language = normalizeGraphLanguage(String(req.query.language || 'PYTHON'));
+    const itemIds = req.query.itemIds === undefined ? undefined : String(req.query.itemIds).split(',').map(id => id.trim()).filter(Boolean);
+    if (itemIds && (itemIds.length > 500 || itemIds.some(id => !UUID.test(id)))) return res.status(400).json({ message: 'itemIds không hợp lệ' });
     try {
         const graph = graphFor(language);
         const valid = graphSkillIds(graph);
-        const { available, tags } = await getItemSkillTags(itemType, language);
+        const { available, tags } = await getItemSkillTags(itemType, language, itemIds);
         const graphDefaults: Record<string, string[]> = {};
+        const where = itemIds ? { id: { in: itemIds } } : {};
         if (itemType === 'PRACTICE_PROBLEM') {
-            const problems = await prisma.practiceProblem.findMany({ select: { id: true, slug: true } });
+            const problems = await prisma.practiceProblem.findMany({ where, select: { id: true, slug: true } });
             for (const problem of problems) {
                 const skills = problemGraphSkills(graph, problem.slug, valid);
                 if (skills.length) graphDefaults[problem.id] = skills;
+            }
+        } else {
+            const exercises = await prisma.codingExercise.findMany({ where, select: { id: true, lesson: { select: { lessonId: true, title: true } } } });
+            for (const exercise of exercises) {
+                const skills = exerciseGraphSkills(graph, exercise.lesson, valid);
+                if (skills.length) graphDefaults[exercise.id] = skills;
             }
         }
         res.json({

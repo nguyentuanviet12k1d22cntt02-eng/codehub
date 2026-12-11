@@ -181,8 +181,9 @@ export const adminApi = {
     },
 
     // Kỹ năng của bài (spec chấm kỹ năng pha C)
-    getItemSkills: async (itemType: ItemType, language = 'PYTHON'): Promise<ItemSkillsListing> => {
-        const response = await axios.get(`${API_URL}/item-skills`, { headers: getAuthHeader(), params: { itemType, language } });
+    getItemSkills: async (itemType: ItemType, language = 'PYTHON', itemIds?: string[]): Promise<ItemSkillsListing> => {
+        const params = { itemType, language, ...(itemIds ? { itemIds: itemIds.join(',') } : {}) };
+        const response = await axios.get(`${API_URL}/item-skills`, { headers: getAuthHeader(), params });
         return response.data;
     },
 

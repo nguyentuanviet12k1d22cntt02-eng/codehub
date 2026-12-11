@@ -346,3 +346,39 @@ test('API gắn kỹ năng: kiểm tra đầu vào, báo thiếu bảng, gợi �
     for (const skill of ['PY-BASICS-01', 'PY-BASICS-03', 'PY-DICT-02', 'PY-FUNC-01']) assert.ok(!suggestion.body.secondary.includes(skill), skill);
     assert.equal(writes, 0, 'gợi ý không ghi DB');
 });
+
+test('API liệt kê kỹ năng bài tập khoá học (C2): lọc theo id, kỹ năng mặc định theo bài học', async t => {
+    const { prisma } = require('../dist/infrastructure/database/prisma');
+    const api = require('../dist/modules/skills/itemSkillController');
+    const E1 = '44444444-4444-4444-8444-444444444444';
+    const E2 = '55555555-5555-4555-8555-555555555555';
+    const saved = { codingExercise: prisma.codingExercise, $queryRawUnsafe: prisma.$queryRawUnsafe };
+    t.after(() => Object.assign(prisma, saved));
+    let exerciseWhere = null;
+    let tagParams = null;
+    prisma.codingExercise = {
+        findMany: async ({ where }) => {
+            exerciseWhere = where;
+            return [{ id: E1, lesson: { lessonId: 'LS-01.01', title: 'Bài LS-01.01' } }];
+        },
+    };
+    prisma.$queryRawUnsafe = async (sql, ...params) => {
+        tagParams = params;
+        return [{ item_type: 'COURSE_EXERCISE', item_id: E2, skill_id: 'PY-DICT-02', role: 'PRIMARY' }];
+    };
+    const call = async req => {
+        const res = { statusCode: 200, body: null, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };
+        await api.listItemSkills({ params: {}, body: {}, ...req }, res);
+        return res;
+    };
+
+    const bad = await call({ query: { itemType: 'COURSE_EXERCISE', language: 'PYTHON', itemIds: 'abc' } });
+    assert.equal(bad.statusCode, 400);
+
+    const res = await call({ query: { itemType: 'COURSE_EXERCISE', language: 'PYTHON', itemIds: `${E1},${E2}` } });
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(exerciseWhere, { id: { in: [E1, E2] } }, 'chỉ tải bài đang mở');
+    assert.ok(tagParams.some(p => Array.isArray(p) && p.includes(E1) && p.includes(E2)), 'nhãn cũng lọc theo id');
+    assert.deepEqual(res.body.tags[E2], { primary: ['PY-DICT-02'], secondary: [] });
+    assert.ok(Array.isArray(res.body.graphDefaults[E1]) && res.body.graphDefaults[E1].length > 0, 'bài chưa gắn nhận kỹ năng của bài học');
+});

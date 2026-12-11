@@ -39,6 +39,7 @@ import { StudioDialogLayer } from './studio/components/StudioDialogLayer';
 import { useStudioDialogs } from './studio/useStudioDialogs';
 import { ExercisePreview } from './studio/components/ExercisePreview';
 import { QuizPreview } from './studio/components/QuizPreview';
+import { ExerciseSkillPanel } from './studio/components/ExerciseSkillPanel';
 import { LessonContentRenderer } from '../../lesson/components/lesson/LessonContentRenderer';
 import { API_BASE_URL } from '../../../config/api';
 import { applyTheme, getInitialTheme } from '../../../utils/themeHelper';
@@ -1631,6 +1632,9 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
                                             />
                                         </div>
                                     </div>
+
+                                    {/* 3.2b KỸ NĂNG ĐƯỢC CHẤM (spec chấm kỹ năng pha C, C2) */}
+                                    <ExerciseSkillPanel key={editingExercise.id} exerciseId={editingExercise.id} isDraft={isDraftId(editingExercise.id)} language={lessonLanguage} />
 
                                     {/* 3.3 CODE CONSTRAINTS & RULES CONFIGURATION */}
                                     <div className="p-4 rounded-[5px] border border-purple-200/80 dark:border-purple-900/40 bg-purple-50/20 dark:bg-purple-950/10 space-y-3.5 shadow-xs">
