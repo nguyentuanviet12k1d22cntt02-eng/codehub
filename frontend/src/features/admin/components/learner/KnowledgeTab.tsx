@@ -1,14 +1,9 @@
 import { useState } from 'react';
 import { Layers3, LoaderCircle, Search, Sparkles, Target, TrendingUp } from 'lucide-react';
 import { EmptyState, SectionHeader } from '../dashboard/SectionHeader';
-import type { KnowledgeSummary } from './knowledge';
+import type { KnowledgeSummary, SkillLevel as Level } from './knowledge';
 import { cardClass, inputClass, secondaryButton } from './styles';
-import { DEVELOPING_FROM, MASTERED_FROM, languageLabels, type SupportedLanguage } from './types';
-
-type Level = 'NEEDS_SUPPORT' | 'DEVELOPING' | 'MASTERED' | 'UNOBSERVED';
-
-const levelOf = (mastery: number | null): Level =>
-    mastery === null ? 'UNOBSERVED' : mastery >= MASTERED_FROM ? 'MASTERED' : mastery >= DEVELOPING_FROM ? 'DEVELOPING' : 'NEEDS_SUPPORT';
+import { languageLabels, type SupportedLanguage } from './types';
 
 const levels: Record<Level, { label: string; bar: string; chip: string }> = {
     NEEDS_SUPPORT: { label: 'Cần hỗ trợ', bar: 'bg-rose-500', chip: 'bg-rose-100 text-rose-800 dark:bg-rose-500/10 dark:text-rose-300' },
@@ -62,7 +57,7 @@ export function KnowledgeTab({ language, onLanguageChange, summary, overall, loa
     // Kỹ năng đã có bằng chứng và yếu nhất lên trước: đó là chỗ cần hỗ trợ.
     const matched = summary.skills
         .filter(skill => (!query || skill.name.toLocaleLowerCase('vi').includes(query) || skill.id.toLowerCase().includes(query))
-            && (filter === 'ALL' || levelOf(skill.mastery) === filter))
+            && (filter === 'ALL' || skill.level === filter))
         .sort((a, b) => (a.mastery ?? 2) - (b.mastery ?? 2));
     const visible = showAll ? matched : matched.slice(0, PAGE);
     const selected = matched.find(skill => skill.id === selectedId) ?? matched[0] ?? null;
@@ -99,7 +94,7 @@ export function KnowledgeTab({ language, onLanguageChange, summary, overall, loa
                     {visible.length > 0 ? (
                         <ul className="m-0 mt-3 list-none divide-y divide-slate-100 p-0 dark:divide-white/5">
                             {visible.map(skill => {
-                                const level = levels[levelOf(skill.mastery)];
+                                const level = levels[skill.level];
                                 return (
                                     <li key={skill.id}>
                                         <button
@@ -139,11 +134,14 @@ export function KnowledgeTab({ language, onLanguageChange, summary, overall, loa
                         {selected?.evidence ? (
                             <dl className="mt-4 space-y-2 text-xs">
                                 {([
+                                    ...(selected.evidence.items !== undefined
+                                        ? [['Bài đã làm', `${selected.evidence.items} bài · đạt ${selected.evidence.items_passed ?? 0}`]]
+                                        : []),
                                     ['Lần thử', String(selected.evidence.attempts)],
                                     ['Đạt / chưa đạt', `${selected.evidence.passed} / ${selected.evidence.failed}`],
                                     ['Độ tin cậy', percent(selected.evidence.confidence)],
                                     ['Đánh giá gần nhất', selected.evidence.last_assessed_at ? new Date(selected.evidence.last_assessed_at).toLocaleString('vi-VN') : '—'],
-                                ] as const).map(([label, value]) => (
+                                ] as [string, string][]).map(([label, value]) => (
                                     <div key={label} className="flex justify-between gap-3">
                                         <dt className="text-text-tertiary">{label}</dt>
                                         <dd className="m-0 text-right font-bold text-text-primary">{value}</dd>

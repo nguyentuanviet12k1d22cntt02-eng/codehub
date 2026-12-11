@@ -1,0 +1,85 @@
+{
+  "success": true,
+  "language": "PYTHON",
+  "student_meta": {
+    "username": "hocvien",
+    "email": "hv@example.test",
+    "profile": "STRUGGLING"
+  },
+  "mastery": {
+    "Evidence-Based": {
+      "PY-BASICS-01": 0.4655,
+      "PY-EXC-02": 0.2216,
+      "PY-EXC-03": 0.2216,
+      "PY-DICT-02": 0.3433
+    }
+  },
+  "evidence": {
+    "PY-BASICS-01": {
+      "mastery": 0.4655,
+      "confidence": 0.8233055542434032,
+      "attempts": 8,
+      "passed": 4,
+      "failed": 4,
+      "evidence_weight": 5.199999999999999,
+      "passed_evidence": 2.5166666666666666,
+      "failed_evidence": 2.6833333333333336,
+      "source": "MIXED_VERIFIED",
+      "last_assessed_at": "2026-01-10T02:00:00.000Z"
+    },
+    "PY-EXC-02": {
+      "mastery": 0.2216,
+      "confidence": 0.41725174762601025,
+      "attempts": 2,
+      "passed": 0,
+      "failed": 2,
+      "evidence_weight": 1.6199999999999999,
+      "passed_evidence": 0,
+      "failed_evidence": 1.6199999999999999,
+      "source": "COURSE_SANDBOX",
+      "last_assessed_at": "2026-01-07T02:00:00.000Z"
+    },
+    "PY-EXC-03": {
+      "mastery": 0.2216,
+      "confidence": 0.41725174762601025,
+      "attempts": 2,
+      "passed": 0,
+      "failed": 2,
+      "evidence_weight": 1.6199999999999999,
+      "passed_evidence": 0,
+      "failed_evidence": 1.6199999999999999,
+      "source": "COURSE_SANDBOX",
+      "last_assessed_at": "2026-01-07T02:00:00.000Z"
+    },
+    "PY-DICT-02": {
+      "mastery": 0.3433,
+      "confidence": 0.3623718483782268,
+      "attempts": 2,
+      "passed": 1,
+      "failed": 1,
+      "evidence_weight": 1.35,
+      "passed_evidence": 0.35,
+      "failed_evidence": 1,
+      "source": "COURSE_SANDBOX",
+      "last_assessed_at": "2026-01-09T02:00:00.000Z"
+    }
+  },
+  "model_metadata": {
+    "engine": "evidence_policy_v4",
+    "unobserved_skills_are_null": true,
+    "confidence_definition": "1 - exp(-verified_evidence_weight / 3)",
+    "repeated_exercise_weight": 0.35,
+    "estimator": "Chronological, difficulty-weighted verified observation policy across all sources",
+    "legacy_events_replayed_with_current_policy": true
+  },
+  "stats": {
+    "lessons_completed": 3,
+    "practice_completed": 1,
+    "streak_days": 0,
+    "total_actions": 14,
+    "total_evidence_weight": 9.79,
+    "observed_skills": 4,
+    "total_skills": 35,
+    "overall_mastery": 0.3679
+  }
+}

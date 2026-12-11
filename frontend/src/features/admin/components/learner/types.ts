@@ -10,6 +10,10 @@ export interface MasteryEvidence {
     passed: number;
     failed: number;
     last_assessed_at: string | null;
+    /** Chỉ có khi backend chạy evidence_policy_v5. */
+    items?: number;
+    items_passed?: number;
+    level?: 'MASTERED' | 'DEVELOPING' | 'NEEDS_SUPPORT';
 }
 
 export interface MasteryProfile {

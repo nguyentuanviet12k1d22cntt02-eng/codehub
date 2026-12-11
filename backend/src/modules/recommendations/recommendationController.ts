@@ -7,6 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import { getAdaptiveMasterySnapshot } from '../adaptive/adaptiveRepository';
 import { calculateMasteryUpdate } from '../adaptive/masteryPolicy';
+import { evidenceFromGroups, masteryPolicyVersion, profileOf, type ExerciseGroup } from '../adaptive/masteryPolicyV5';
 
 // Define target structures
 interface RecommendItem {
@@ -326,12 +327,12 @@ export async function getEvidenceBasedUserMastery(userId: string, language: stri
 
     const submissions = await prisma.submission.findMany({
         where: { userId, language: normalizedLanguage as any },
-        select: { exerciseId: true, status: true, submittedAt: true },
+        select: { id: true, exerciseId: true, status: true, submittedAt: true },
         orderBy: { submittedAt: 'asc' }
     });
     const practiceSubmissions = await prisma.practiceSubmission.findMany({
         where: { userId, language: normalizedLanguage as any },
-        select: { problemId: true, status: true, submittedAt: true },
+        select: { id: true, problemId: true, status: true, submittedAt: true },
         orderBy: { submittedAt: 'asc' }
     });
     const evidence: Record<string, EvidenceProfile> = {};
@@ -389,6 +390,80 @@ export async function getEvidenceBasedUserMastery(userId: string, language: stri
             source:'ADAPTIVE_SANDBOX'
         });
     });
+
+    if (masteryPolicyVersion() === 'v5') {
+        const interactions = await prisma.learningInteraction.findMany({
+            where: { userId, sourceType: { in: ['COURSE_SUBMISSION', 'PRACTICE_SUBMISSION'] } },
+            select: { sourceType: true, sourceRecordId: true, errorType: true, testsPassed: true, testsTotal: true }
+        });
+        const detail = new Map(interactions.map(row => [`${row.sourceType}:${row.sourceRecordId}`, row]));
+        const groups = new Map<string, ExerciseGroup>();
+        const addAttempt = (key: string, concepts: string[], difficulty: string, source: ExerciseGroup['source'], attempt: ExerciseGroup['attempts'][number]) => {
+            const group = groups.get(key) || { concepts: [], difficulty, source, attempts: [] };
+            concepts.forEach(concept => { if (!group.concepts.includes(concept)) group.concepts.push(concept); });
+            group.attempts.push(attempt);
+            groups.set(key, group);
+        };
+        const fromInteraction = (sourceType: string, id: string) => {
+            const row = detail.get(`${sourceType}:${id}`);
+            return { errorType: row?.errorType ?? null, testsPassed: row?.testsPassed ?? null, testsTotal: row?.testsTotal ?? null };
+        };
+        submissions.forEach(submission => {
+            const concepts = exerciseToConcepts.get(submission.exerciseId) || [];
+            if (!concepts.length) return;
+            addAttempt(`COURSE:${submission.exerciseId}`, concepts, exerciseDifficulty.get(submission.exerciseId) || 'MEDIUM', 'COURSE_SANDBOX',
+                { status: submission.status, at: submission.submittedAt, ...fromInteraction('COURSE_SUBMISSION', submission.id) });
+        });
+        practiceSubmissions.forEach(submission => {
+            const concepts = problemToConcepts.get(submission.problemId) || [];
+            if (!concepts.length) return;
+            addAttempt(`PRACTICE:${submission.problemId}`, concepts, problemDifficulty.get(submission.problemId) || 'MEDIUM', 'COURSE_SANDBOX',
+                { status: submission.status, at: submission.submittedAt, ...fromInteraction('PRACTICE_SUBMISSION', submission.id) });
+        });
+        adaptive.observations.forEach((observation: any) => {
+            const conceptId = String(observation.concept_id);
+            if (!validConcepts.has(conceptId)) return;
+            addAttempt(`ADAPTIVE:${observation.exercise_id}`, [conceptId], String(observation.difficulty || 'MEDIUM'), 'ADAPTIVE_SANDBOX', {
+                status: observation.status, at: observation.assessed_at,
+                testsPassed: Number(observation.passed_cases), testsTotal: Number(observation.total_cases)
+            });
+        });
+
+        const { evidence: evidenceV5, items } = evidenceFromGroups(groups.values());
+        const profilesV5 = Object.values(evidenceV5);
+        const weightV5 = profilesV5.reduce((sum, item) => sum + item.evidence_weight, 0);
+        const overallV5 = weightV5
+            ? profilesV5.reduce((sum, item) => sum + item.mastery * item.evidence_weight, 0) / weightV5
+            : null;
+        return {
+            success: true,
+            language: normalizedLanguage,
+            student_meta: { username, email, profile: profileOf(overallV5, items) },
+            mastery: {
+                'Evidence-Based': Object.fromEntries(Object.entries(evidenceV5).map(([conceptId, item]) => [conceptId, item.mastery]))
+            },
+            evidence: evidenceV5,
+            model_metadata: {
+                engine: 'evidence_policy_v5',
+                unobserved_skills_are_null: true,
+                confidence_definition: '1 - exp(-verified_evidence_weight / 3)',
+                mastery_definition: 'Beta(1 + Σ w·s, 1 + Σ w·(1 − s)); s = điểm bài, w = hệ số độ khó',
+                estimator: 'One observation per exercise: attempts up to the first pass, penalty 0.05 syntax / 0.10 other, cap 0.5; unsolved = 0.5 × best test ratio',
+                legacy_events_replayed_with_current_policy: true
+            },
+            stats: {
+                lessons_completed: completedExercises.size,
+                practice_completed: completedPractice.size,
+                streak_days: calculateCurrentStreak(activityDates),
+                total_actions: profilesV5.reduce((sum, item) => sum + item.attempts, 0),
+                total_evidence_weight: Number(weightV5.toFixed(4)),
+                observed_skills: profilesV5.length,
+                total_skills: kcs.length,
+                overall_mastery: overallV5 === null ? null : Number(overallV5.toFixed(4)),
+                items_total: items
+            }
+        };
+    }
 
     verifiedObservations
         .sort((left,right)=>new Date(left.assessedAt).getTime()-new Date(right.assessedAt).getTime())
