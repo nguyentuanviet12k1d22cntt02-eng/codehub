@@ -35,18 +35,31 @@ test('lỗi cú pháp và biên dịch bị phạt nhẹ hơn', () => {
     assert.equal(v5.scoreExercise([fail(1, 'RUNTIME_ERROR'), fail(2, 'TIMEOUT'), pass(3)]).score, .8);
 });
 
-test('tổng phạt có trần 0,5', () => {
-    const attempts = [1, 2, 3, 4, 5, 6, 7].map(minute => fail(minute)).concat(pass(8));
-    assert.equal(v5.scoreExercise(attempts).score, .5);
-    near(masteryOf(attempts), .5);
+test('tổng phạt có trần 0,7: đạt sau rất nhiều lần sai còn 0,3', () => {
+    const attempts = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(minute => fail(minute)).concat(pass(10));
+    assert.equal(v5.scoreExercise(attempts).score, .3);
+    near(masteryOf(attempts), .4333);
 });
 
-test('chưa đạt nhưng đúng một phần: nửa điểm theo tỉ lệ test tốt nhất', () => {
+test('bài nào cũng đạt sau rất nhiều lần sai thì vẫn là "Cần hỗ trợ"', () => {
+    const struggling = v5.aggregateSkill([item(.3), item(.3), item(.3)]);
+    near(struggling.mastery, 1.9 / 5);
+    assert.equal(struggling.level, 'NEEDS_SUPPORT');
+});
+
+test('bỏ dở không bao giờ được điểm cao hơn đạt ở lượt kế tiếp', () => {
+    for (let fails = 1; fails <= 10; fails += 1) {
+        const failed = [...Array(fails)].map((_, index) => fail(index, 'WRONG_OUTPUT', { testsPassed: 9, testsTotal: 10 }));
+        assert.ok(v5.scoreExercise(failed).score < v5.scoreExercise([...failed, pass(fails)]).score, `${fails} lượt sai`);
+    }
+});
+
+test('chưa đạt nhưng đúng một phần: nửa điểm theo tỉ lệ test tốt nhất, nhân hệ số phạt', () => {
     const attempts = [fail(1, 'WRONG_OUTPUT', { testsPassed: 1, testsTotal: 5 }), fail(2, 'WRONG_OUTPUT', { testsPassed: 3, testsTotal: 5 })];
     const scored = v5.scoreExercise(attempts);
-    assert.equal(scored.score, .3);
+    assert.equal(scored.score, .24); // 0,5 × 3/5 × (1 − 0,2)
     assert.equal(scored.passed, false);
-    near(masteryOf(attempts), .4333);
+    near(masteryOf(attempts), .4133);
 });
 
 test('lượt cũ không có learning_interaction: phạt 0,10, tỉ lệ test coi như 0', () => {
@@ -134,9 +147,9 @@ test('cờ v5: gộp theo bài, giữ hình dạng dữ liệu cũ và thêm tr�
     assert.equal(basics.source, 'MIXED_VERIFIED');
     assert.equal(basics.last_assessed_at, new Date(Date.UTC(2026, 0, 10, 2)).toISOString());
 
-    // E3 (HARD, gắn 2 kỹ năng): chưa đạt, tốt nhất 2/4 test → điểm 0,25; lượt PENDING bỏ qua
+    // E3 (HARD, gắn 2 kỹ năng): chưa đạt, tốt nhất 2/4 test, phạt 0,05 + 0,10 → 0,5 × 0,5 × 0,85; lượt PENDING bỏ qua
     for (const skill of ['PY-EXC-02', 'PY-EXC-03']) {
-        near(result.evidence[skill].mastery, 1.3 / 3.2);
+        near(result.evidence[skill].mastery, (1 + 1.2 * .2125) / 3.2);
         assert.equal(result.evidence[skill].attempts, 2);
         assert.equal(result.evidence[skill].level, 'NEEDS_SUPPORT');
     }

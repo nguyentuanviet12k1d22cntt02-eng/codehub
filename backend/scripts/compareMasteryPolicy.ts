@@ -18,6 +18,9 @@ const LEVELS: Level[] = ['NEEDS_SUPPORT', 'DEVELOPING', 'MASTERED'];
 const v4Level = (mastery: number): Level => (mastery >= .75 ? 'MASTERED' : mastery >= .5 ? 'DEVELOPING' : 'NEEDS_SUPPORT');
 const pct = (value: number) => `${Math.round(value * 100)}%`;
 const shortId = (id: string) => id.slice(0, 8);
+const BUCKETS = 10;
+const bucketOf = (mastery: number) => Math.min(BUCKETS - 1, Math.floor(mastery * BUCKETS));
+const bar = (count: number, max: number) => '█'.repeat(max ? Math.round((count / max) * 20) : 0);
 
 function blockWrites() {
     const refuse = async () => { throw new Error('compareMasteryPolicy chỉ đọc: lệnh ghi bị chặn'); };
@@ -48,6 +51,7 @@ async function main() {
     const profileChange: Record<string, number> = {};
     const changes: { user: string; skill: string; v4: number; v5: number; items: number; attempts: number }[] = [];
     const time = { v4: 0, v5: 0 };
+    const histogram = { v4: Array(BUCKETS).fill(0), v5: Array(BUCKETS).fill(0) };
     let analysed = 0;
     let weakestChanged = 0;
     let skillPairs = 0;
@@ -71,6 +75,8 @@ async function main() {
             if (!before || !after) continue;
             skillPairs += 1;
             deltaSum += after.mastery - before.mastery;
+            histogram.v4[bucketOf(before.mastery)] += 1;
+            histogram.v5[bucketOf(after.mastery)] += 1;
             const key = `${v4Level(before.mastery)} → ${after.level}`;
             transition[key] = (transition[key] || 0) + 1;
             changes.push({ user: shortId(id), skill, v4: before.mastery, v5: after.mastery, items: after.items, attempts: after.attempts });
@@ -99,6 +105,15 @@ async function main() {
         '| Mức | v4 (ngưỡng 0,75/0,5) | v5 |',
         '|---|---|---|',
         ...LEVELS.map((level, index) => `| ${level} | ${before[index]} | ${after[index]} |`),
+        '',
+        '## Phân bố mastery (cặp học viên–kỹ năng)',
+        '| Khoảng | v4 | | v5 | |',
+        '|---|---|---|---|---|',
+        ...histogram.v4.map((_, index) => {
+            const max = Math.max(...histogram.v4, ...histogram.v5);
+            const label = `${index * 10}–${index === BUCKETS - 1 ? 100 : index * 10 + 9}%`;
+            return `| ${label} | ${histogram.v4[index]} | ${bar(histogram.v4[index], max)} | ${histogram.v5[index]} | ${bar(histogram.v5[index], max)} |`;
+        }),
         '',
         '## Chuyển mức (v4 → v5)',
         '| Chuyển | Số cặp |',

@@ -279,14 +279,6 @@ const calculateCurrentStreak = (dates: Array<Date | string>): number => {
 };
 
 export async function getEvidenceBasedUserMastery(userId: string, language: string = 'PYTHON') {
-    const user = await prisma.user.findUnique({
-        where: { id: userId },
-        select: { username: true, email: true }
-    });
-
-    const username = user?.username || "Học viên";
-    const email = user?.email || "";
-
     const normalizedLanguage = language.toUpperCase();
     const graph = getSkillGraphData(normalizedLanguage);
     if (!graph?.skills || !Array.isArray(graph.skills)) {
@@ -299,10 +291,38 @@ export async function getEvidenceBasedUserMastery(userId: string, language: stri
     const multiSkillLessonMappings = graph?.multi_skill_lesson_mappings || {};
     const practiceMappings = graph?.practice_problem_mappings || {};
 
-    const codingExercises = await prisma.codingExercise.findMany({
-        include: { lesson: true }
-    });
-    const practiceProblems = await prisma.practiceProblem.findMany();
+    const policyVersion = masteryPolicyVersion();
+    // Các truy vấn độc lập chạy song song: mỗi lượt hỏi DB là một vòng mạng.
+    const [user, codingExercises, practiceProblems, submissions, practiceSubmissions, adaptive, interactions] = await Promise.all([
+        prisma.user.findUnique({
+            where: { id: userId },
+            select: { username: true, email: true }
+        }),
+        prisma.codingExercise.findMany({
+            include: { lesson: true }
+        }),
+        prisma.practiceProblem.findMany(),
+        prisma.submission.findMany({
+            where: { userId, language: normalizedLanguage as any },
+            select: { id: true, exerciseId: true, status: true, submittedAt: true },
+            orderBy: { submittedAt: 'asc' }
+        }),
+        prisma.practiceSubmission.findMany({
+            where: { userId, language: normalizedLanguage as any },
+            select: { id: true, problemId: true, status: true, submittedAt: true },
+            orderBy: { submittedAt: 'asc' }
+        }),
+        getAdaptiveMasterySnapshot(userId, normalizedLanguage),
+        policyVersion === 'v5'
+            ? prisma.learningInteraction.findMany({
+                where: { userId, sourceType: { in: ['COURSE_SUBMISSION', 'PRACTICE_SUBMISSION'] } },
+                select: { sourceType: true, sourceRecordId: true, errorType: true, testsPassed: true, testsTotal: true }
+            })
+            : Promise.resolve([])
+    ]);
+
+    const username = user?.username || "Học viên";
+    const email = user?.email || "";
     const exerciseToConcepts = new Map<string, string[]>();
     const problemToConcepts = new Map<string, string[]>();
     const exerciseDifficulty = new Map<string, string>();
@@ -325,16 +345,6 @@ export async function getEvidenceBasedUserMastery(userId: string, language: stri
         problemDifficulty.set(prob.id, String(prob.difficulty || 'MEDIUM'));
     });
 
-    const submissions = await prisma.submission.findMany({
-        where: { userId, language: normalizedLanguage as any },
-        select: { id: true, exerciseId: true, status: true, submittedAt: true },
-        orderBy: { submittedAt: 'asc' }
-    });
-    const practiceSubmissions = await prisma.practiceSubmission.findMany({
-        where: { userId, language: normalizedLanguage as any },
-        select: { id: true, problemId: true, status: true, submittedAt: true },
-        orderBy: { submittedAt: 'asc' }
-    });
     const evidence: Record<string, EvidenceProfile> = {};
     const activityDates: Array<Date | string> = [];
     const completedExercises = new Set<string>();
@@ -378,7 +388,6 @@ export async function getEvidenceBasedUserMastery(userId: string, language: stri
         if (passed) completedPractice.add(submission.problemId);
     });
 
-    const adaptive = await getAdaptiveMasterySnapshot(userId, normalizedLanguage);
     activityDates.push(...adaptive.verified_activity_dates);
     adaptive.observations.forEach((observation:any) => {
         if (!validConcepts.has(String(observation.concept_id))) return;
@@ -391,11 +400,7 @@ export async function getEvidenceBasedUserMastery(userId: string, language: stri
         });
     });
 
-    if (masteryPolicyVersion() === 'v5') {
-        const interactions = await prisma.learningInteraction.findMany({
-            where: { userId, sourceType: { in: ['COURSE_SUBMISSION', 'PRACTICE_SUBMISSION'] } },
-            select: { sourceType: true, sourceRecordId: true, errorType: true, testsPassed: true, testsTotal: true }
-        });
+    if (policyVersion === 'v5') {
         const detail = new Map(interactions.map(row => [`${row.sourceType}:${row.sourceRecordId}`, row]));
         const groups = new Map<string, ExerciseGroup>();
         const addAttempt = (key: string, concepts: string[], difficulty: string, source: ExerciseGroup['source'], attempt: ExerciseGroup['attempts'][number]) => {

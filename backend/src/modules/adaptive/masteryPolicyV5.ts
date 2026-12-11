@@ -20,9 +20,10 @@ export const MASTERED_MIN_ITEMS = 3;
 /** Lỗi cú pháp/biên dịch là lỗi gõ, phạt nhẹ hơn lỗi logic. */
 const LIGHT_PENALTY = .05;
 const DEFAULT_PENALTY = .1;
-const MAX_PENALTY = .5;
+/** Đạt sau rất nhiều lần sai còn 0,3 điểm: đủ thấp để học viên chật vật trên nhiều bài hiện "Cần hỗ trợ". */
+const MAX_PENALTY = .7;
 const LIGHT_ERRORS = new Set(['SYNTAX_ERROR', 'COMPILE_ERROR']);
-/** Bài chưa từng đạt chỉ được tối đa nửa điểm, theo tỉ lệ test đạt tốt nhất. */
+/** Bài chưa từng đạt: nửa điểm theo tỉ lệ test đạt tốt nhất, nhân với hệ số phạt của các lượt sai. */
 const UNSOLVED_CAP = .5;
 const DIFFICULTY_WEIGHT: Record<string, number> = { EASY: .8, MEDIUM: 1, HARD: 1.2, CHALLENGE: 1.4 };
 
@@ -107,7 +108,9 @@ export function scoreExercise(attempts: Attempt[]): ExerciseScore | null {
             best = Math.max(best, Math.min(1, Math.max(0, ok / total)));
         }
     }
-    const score = passed ? 1 - Math.min(MAX_PENALTY, penalty) : UNSOLVED_CAP * best;
+    // Chưa đạt luôn thấp hơn điểm sẽ có nếu đạt ngay lượt sau, nên bỏ cuộc không bao giờ lợi hơn làm tiếp.
+    const passScore = 1 - Math.min(MAX_PENALTY, penalty);
+    const score = passed ? passScore : UNSOLVED_CAP * best * passScore;
     return { score: round4(score), counted, failedBeforePass, passed, lastAt };
 }
 
