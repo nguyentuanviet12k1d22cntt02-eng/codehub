@@ -1216,7 +1216,8 @@ export const KnowledgeGraphTree: React.FC<KnowledgeGraphTreeProps> = ({
             };
         }
 
-        if (typeof score !== 'number' || !evidence || evidence.attempts <= 0) {
+        // INSUFFICIENT_DATA comes only from USED evidence, which has no attempts of its own (attempts = 0).
+        if (!isInsufficient(evidence) && (typeof score !== 'number' || !evidence || evidence.attempts <= 0)) {
             const locked = prerequisites.length > 0 && !prerequisitesReady;
             return {
                 status: locked ? 'LOCKED' : 'UNASSESSED',
@@ -1413,6 +1414,8 @@ export const KnowledgeGraphTree: React.FC<KnowledgeGraphTreeProps> = ({
     }, [activeConcept]);
     const activeEvidence = activeConcept ? userEvidence[activeConcept.id] : undefined;
     const activeInsufficient = isInsufficient(activeEvidence);
+    // observed_skills từ backend gồm cả kỹ năng chưa đủ dữ liệu; "Kỹ năng đã đo" chỉ đếm kỹ năng đã được đánh giá.
+    const insufficientSkillCount = Object.values(userEvidence).filter(item => isInsufficient(item)).length;
     // Chưa đủ dữ liệu: không hiện phần trăm (con số chỉ dựa trên bằng chứng phụ nên dễ gây hiểu nhầm).
     const activeMastery = activeConcept && !activeInsufficient ? userMastery[activeConcept.id] : undefined;
 
@@ -1636,8 +1639,13 @@ export const KnowledgeGraphTree: React.FC<KnowledgeGraphTreeProps> = ({
                         <div>
                             <span className="text-[11px] text-slate-500 font-medium block">Kỹ năng đã đo</span>
                             <span className="text-xs md:text-sm font-extrabold text-slate-900 block">
-                                {stats?.observed_skills || 0}/{stats?.total_skills || allSkills.length} kỹ năng
+                                {Math.max(0, (stats?.observed_skills || 0) - insufficientSkillCount)}/{stats?.total_skills || allSkills.length} kỹ năng
                             </span>
+                            {insufficientSkillCount > 0 && (
+                                <span className="text-[10px] text-amber-700 font-medium block">
+                                    {insufficientSkillCount} kỹ năng chưa đủ dữ liệu
+                                </span>
+                            )}
                         </div>
                     </div>
                 </div>
