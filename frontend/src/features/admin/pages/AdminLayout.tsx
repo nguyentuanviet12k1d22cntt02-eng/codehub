@@ -7,7 +7,6 @@ import {
     BookOpenCheck,
     ChevronDown,
     ChevronLeft,
-    CircleHelp,
     ClipboardCheck,
     Code2,
     ExternalLink,
@@ -70,12 +69,6 @@ const learningNavigation: NavigationItem[] = [
         icon: LibraryBig,
         matches: (pathname) => pathname === '/admin/courses',
     },
-    {
-        to: '/admin/practice-problems',
-        label: 'Ngân hàng câu hỏi',
-        icon: CircleHelp,
-        matches: (pathname) => pathname === '/admin/practice-problems',
-    },
 ];
 
 const operationsNavigation: NavigationItem[] = [
@@ -106,7 +99,6 @@ const pageMeta = [
     { match: (path: string) => path === '/admin/users', title: 'Quản lý học viên', eyebrow: 'User operations' },
     { match: (path: string) => path.startsWith('/admin/curriculum'), title: 'Nội dung & bài tập', eyebrow: 'Curriculum studio' },
     { match: (path: string) => path === '/admin/courses', title: 'Danh mục khóa học', eyebrow: 'Course catalog' },
-    { match: (path: string) => path === '/admin/practice-problems', title: 'Ngân hàng câu hỏi', eyebrow: 'Practice library' },
     { match: (path: string) => path.startsWith('/admin/submissions'), title: 'Duyệt bài nộp', eyebrow: 'Submission review' },
     { match: (path: string) => path.startsWith('/admin/ai-tutor'), title: 'Điều khiển AI Tutor', eyebrow: 'AI operations' },
     { match: (path: string) => path.startsWith('/admin/ai-keys'), title: 'Hồ chứa AI Keys', eyebrow: 'AI infrastructure' },

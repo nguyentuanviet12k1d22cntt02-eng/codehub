@@ -9,14 +9,12 @@ import {
     BrainCircuit,
     CheckCircle2,
     ChevronRight,
-    Code2,
     Flame,
     GraduationCap,
     Route,
     ShieldCheck,
     Sparkles,
     Target,
-    Zap,
 } from 'lucide-react';
 import { authService } from '../../../services/authService';
 import { CourseCard } from '../../course/components/CourseCard';
@@ -176,8 +174,6 @@ const Dashboard: React.FC = () => {
     const handleRecClick = (item: RecommendationItem) => {
         if (item.type === 'LESSON_EXERCISE' && item.lesson_id) {
             navigate(`/practice/${item.lesson_id}`);
-        } else if (item.type === 'PRACTICE_PROBLEM' && item.slug) {
-            navigate(`/practice-arena/${item.slug}`);
         }
     };
 
@@ -240,14 +236,6 @@ const Dashboard: React.FC = () => {
                                 >
                                     Luyện tập với AI
                                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => navigate('/practice-arena')}
-                                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/10 px-5 py-3 text-sm font-bold text-white backdrop-blur-md transition-all duration-200 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                                >
-                                    <Zap className="h-4 w-4" aria-hidden="true" />
-                                    Đấu trường code
                                 </button>
                             </div>
                         </div>
@@ -404,13 +392,13 @@ const Dashboard: React.FC = () => {
                                     <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
                                 </span>
                                 <h3 className="mt-4 text-sm font-extrabold text-text-primary">Bạn đã hoàn thành các bài đang có</h3>
-                                <p className="mt-1 max-w-sm text-xs leading-5 text-text-tertiary">Khám phá đấu trường luyện tập để tiếp tục thử thách kỹ năng của mình.</p>
+                                <p className="mt-1 max-w-sm text-xs leading-5 text-text-tertiary">Luyện tập với AI để tiếp tục thử thách kỹ năng của mình.</p>
                                 <button
                                     type="button"
-                                    onClick={() => navigate('/practice-arena')}
+                                    onClick={() => navigate('/personalized-path')}
                                     className="mt-4 text-xs font-bold text-accent-custom hover:underline"
                                 >
-                                    Mở đấu trường
+                                    Mở Luyện tập AI
                                 </button>
                             </div>
                         )}
@@ -428,7 +416,6 @@ const Dashboard: React.FC = () => {
                         <div className="mt-5 grid gap-2.5">
                             {[
                                 { to: '/personalized-path', label: 'Luyện tập với AI', note: 'AI Tutor đồng hành cá nhân hóa', icon: BrainCircuit },
-                                { to: '/practice-arena', label: 'Đấu trường code', note: 'Rèn kỹ năng thực chiến', icon: Code2 },
                                 { to: '/profile', label: 'Bản đồ tri thức', note: 'Theo dõi độ thuần thục kỹ năng', icon: Route },
                             ].map(({ to, label, note, icon: Icon }) => (
                                 <Link

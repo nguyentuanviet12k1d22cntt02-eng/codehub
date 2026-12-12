@@ -9,7 +9,6 @@ import dotenv from 'dotenv'
 import authRoutes from './modules/auth/authRoutes';
 import courseRoutes from './modules/courses/courseRoutes';
 import exerciseRoutes from './modules/exercises/exerciseRoutes';
-import practiceRoutes from './modules/practice/practiceRoutes';
 import recommendationRoutes from './modules/recommendations/recommendationRoutes';
 import adminRoutes from "./modules/admin/adminRoutes";
 import learningPathRoutes from './modules/learning-path/learningPathRoutes';
@@ -47,14 +46,12 @@ app.use('/api/learner-profile', learnerProfileRoutes)
 app.use('/api/roadmaps', roadmapRuntimeRoutes)
 app.use('/api/courses', courseRoutes)
 app.use('/api/exercises', exerciseRoutes)
-app.use('/api/practice', practiceRoutes)
 app.use('/api/recommendations', recommendationRoutes)
 app.use('/api/learning-path', learningPathRoutes)
 
 // Hỗ trợ tương thích ngược (Backward-compatibility)
 app.use('/api/auth', courseRoutes)
 app.use('/api/auth', exerciseRoutes)
-app.use('/api/auth', practiceRoutes)
 app.use('/api/auth', recommendationRoutes)
 
 // Cài đặt route admin & AI Key pool

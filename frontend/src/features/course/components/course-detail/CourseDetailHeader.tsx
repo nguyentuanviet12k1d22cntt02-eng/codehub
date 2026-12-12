@@ -72,12 +72,6 @@ export const CourseDetailHeader: React.FC<CourseDetailHeaderProps> = ({
                     >
                         Dashboard
                     </Link>
-                    <Link
-                        to="/practice-arena"
-                        className="px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-[#172033] dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-700/40 no-underline transition-all"
-                    >
-                        Luyện tập
-                    </Link>
                 </nav>
 
                 {/* Theme & User Profile */}

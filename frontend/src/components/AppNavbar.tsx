@@ -7,7 +7,6 @@ import {
     Map,
     Menu,
     Network,
-    Trophy,
     X,
 } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
@@ -18,7 +17,6 @@ export const navItems = [
     { to: '/dashboard', label: 'Tổng quan', icon: LayoutDashboard },
     { to: '/roadmap', label: 'Lộ trình', icon: Map },
     { to: '/personalized-path', label: 'Luyện tập AI', icon: BrainCircuit },
-    { to: '/practice-arena', label: 'Đấu trường', icon: Trophy },
     { to: '/profile', label: 'Tri thức', icon: Network },
 ];
 

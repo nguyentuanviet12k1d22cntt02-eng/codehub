@@ -164,28 +164,6 @@ export const adminApi = {
         return response.data;
     },
 
-    // Practice Problems
-    getAllPracticeProblems: async (params?: { page?: number; limit?: number; difficulty?: string; skills?: string }) => {
-        const response = await axios.get(`${API_URL}/practice-problems`, {
-            headers: getAuthHeader(),
-            params
-        });
-        return response.data;
-    },
-
-    /** Test case của bài luyện tập (để gắn kỹ năng cho từng test). */
-    getPracticeTestCases: async (id: string): Promise<{ id: string; input: string; expectedOutput: string; isHidden: boolean }[]> => {
-        const response = await axios.get(`${API_URL}/practice-problems/${id}/testcases`, { headers: getAuthHeader() });
-        return response.data;
-    },
-
-    deletePracticeProblem: async (id: string) => {
-        const response = await axios.delete(`${API_URL}/practice-problems/${id}`, {
-            headers: getAuthHeader()
-        });
-        return response.data;
-    },
-
     // Kỹ năng của bài (spec chấm kỹ năng pha C)
     getItemSkills: async (itemType: ItemType, language = 'PYTHON', itemIds?: string[]): Promise<ItemSkillsListing> => {
         const params = { itemType, language, ...(itemIds ? { itemIds: itemIds.join(',') } : {}) };

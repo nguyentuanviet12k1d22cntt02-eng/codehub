@@ -623,14 +623,6 @@ const PersonalizedPath: React.FC = () => {
                             </div>
 
                             <Link
-                                to="/practice-arena"
-                                className="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-semibold text-slate-600 hover:bg-white/80 hover:text-slate-900 transition-colors"
-                            >
-                                <Code2 className="w-4 h-4 text-slate-500" />
-                                <span>Đấu trường</span>
-                            </Link>
-
-                            <Link
                                 to="/profile"
                                 className="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-semibold text-slate-600 hover:bg-white/80 hover:text-slate-900 transition-colors"
                             >

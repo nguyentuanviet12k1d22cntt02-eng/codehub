@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { BrowserRouter as Router, Route, Routes } from "react-router-dom";
+import { BrowserRouter as Router, Navigate, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
@@ -9,8 +9,6 @@ import CourseDetail from "./pages/CourseDetail";
 import Practice from "./pages/Practice";
 import Lesson from "./pages/Lesson";
 import Quiz from "./pages/Quiz";
-import PracticeList from "./pages/PracticeList";
-import PracticeWorkspace from "./pages/PracticeWorkspace";
 import AdaptivePractice from "./pages/AdaptivePractice";
 import Profile from "./pages/Profile";
 import ModulePracticeSelect from "./pages/ModulePracticeSelect";
@@ -30,7 +28,6 @@ import UserDetail from "./pages/admin/UserDetail";
 import CourseManagement from "./pages/admin/CourseManagement";
 import CurriculumManagement from "./pages/admin/CurriculumManagement";
 import SubmissionManagement from "./pages/admin/SubmissionManagement";
-import PracticeProblemManagement from "./pages/admin/PracticeProblemManagement";
 import Analytics from "./pages/admin/Analytics";
 import AIKeyManagement from "./pages/admin/AIKeyManagement";
 import AITutorControl from "./pages/admin/AITutorControl";
@@ -69,8 +66,8 @@ function App() {
           <Route path="/quiz/:id" element={<Quiz />} />
           <Route path="/practice" element={<Practice />} />
           <Route path="/practice/:id" element={<Practice />} />
-          <Route path="/practice-arena" element={<PracticeList />} />
-          <Route path="/practice-arena/:slug" element={<PracticeWorkspace />} />
+          {/* Đấu trường đã gỡ (2026-12-12): link cũ quay về Dashboard */}
+          <Route path="/practice-arena/*" element={<Navigate to="/dashboard" replace />} />
           <Route path="/adaptive-practice" element={<AdaptivePractice />} />
           <Route path="/personalized-path" element={<PersonalizedPath />} />
           <Route path="/personalized-path/:pathId" element={<PersonalizedPathWorkspace />} />
@@ -93,7 +90,6 @@ function App() {
             <Route path="courses" element={<CourseManagement />} />
             <Route path="curriculum" element={<CurriculumManagement />} />
             <Route path="submissions" element={<SubmissionManagement />} />
-            <Route path="practice-problems" element={<PracticeProblemManagement />} />
             <Route path="ai-tutor" element={<AITutorControl />} />
             <Route path="ai-keys" element={<AIKeyManagement />} />
           </Route>
