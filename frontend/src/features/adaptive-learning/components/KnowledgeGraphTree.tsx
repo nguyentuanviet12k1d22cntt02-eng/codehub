@@ -42,7 +42,15 @@ export interface MasteryEvidence {
     failed: number;
     source: 'COURSE_SANDBOX' | 'ADAPTIVE_SANDBOX' | 'MIXED_VERIFIED';
     last_assessed_at: string | null;
+    /**
+     * Mức do backend tính (cách chấm v6). INSUFFICIENT_DATA: kỹ năng chỉ mới thấy trong lời giải của bài khác,
+     * chưa có bài nào luyện riêng nó, nên con số mastery chưa đáng tin để hiển thị.
+     */
+    level?: 'MASTERED' | 'DEVELOPING' | 'NEEDS_SUPPORT' | 'INSUFFICIENT_DATA';
 }
+
+/** Kỹ năng có số liệu nhưng chưa đủ để đánh giá (v6): coi như chưa có điểm ở mọi chỗ trên trang. */
+const isInsufficient = (evidence: MasteryEvidence | undefined) => evidence?.level === 'INSUFFICIENT_DATA';
 
 const EVIDENCE_SOURCE_LABELS: Record<MasteryEvidence['source'], string> = {
     COURSE_SANDBOX: 'bài học có test',
@@ -1193,7 +1201,8 @@ export const KnowledgeGraphTree: React.FC<KnowledgeGraphTreeProps> = ({
         const prerequisites: string[] = skill?.prerequisites || [];
         const prerequisitesReady = prerequisites.every(prerequisiteId => {
             const prerequisiteEvidence = userEvidence[prerequisiteId];
-            return typeof userMastery[prerequisiteId] === 'number'
+            return !isInsufficient(prerequisiteEvidence)
+                && typeof userMastery[prerequisiteId] === 'number'
                 && userMastery[prerequisiteId] >= .6
                 && (prerequisiteEvidence?.confidence || 0) >= .25;
         });
@@ -1217,6 +1226,21 @@ export const KnowledgeGraphTree: React.FC<KnowledgeGraphTreeProps> = ({
                 iconColor: locked ? 'bg-slate-300 text-slate-600' : 'bg-white text-slate-600',
                 dotColor: 'bg-slate-400', ringColor: '#94A3B8', labelColor: 'text-slate-500',
                 border: 'border-slate-200 hover:border-slate-400', pct: null as number | null
+            };
+        }
+
+        if (isInsufficient(evidence)) {
+            return {
+                status: 'INSUFFICIENT_DATA',
+                legend: 'INSUFFICIENT_DATA',
+                label: 'Chưa đủ dữ liệu',
+                badgeBg: 'bg-amber-50 text-amber-700 border-amber-200',
+                iconColor: 'bg-white text-amber-600',
+                dotColor: 'bg-amber-400',
+                ringColor: '#FBBF24',
+                labelColor: 'text-amber-700',
+                border: 'border-dashed border-amber-300 hover:border-amber-400',
+                pct: null as number | null
             };
         }
 
@@ -1357,14 +1381,15 @@ export const KnowledgeGraphTree: React.FC<KnowledgeGraphTreeProps> = ({
             const score = userMastery[skill.id];
             if (typeof score === 'number' && score >= .8 && (evidence?.confidence || 0) >= .5) return false;
             return (skill.prerequisites || []).every((prerequisiteId: string) =>
-                typeof userMastery[prerequisiteId] === 'number'
+                !isInsufficient(userEvidence[prerequisiteId])
+                && typeof userMastery[prerequisiteId] === 'number'
                 && userMastery[prerequisiteId] >= .6
                 && (userEvidence[prerequisiteId]?.confidence || 0) >= .25
             );
         });
         if (!eligible.length) return null;
         const ranked = eligible.map((skill: any) => {
-            const score = userMastery[skill.id];
+            const score = isInsufficient(userEvidence[skill.id]) ? undefined : userMastery[skill.id];
             const confidence = userEvidence[skill.id]?.confidence || 0;
             const zpdFit = typeof score === 'number' ? 1 - Math.abs(score - .65) : .72;
             const contextBonus = skill.id === activeConcept?.id ? .22 : outgoingIds.has(skill.id) ? .16 : 0;
@@ -1372,7 +1397,7 @@ export const KnowledgeGraphTree: React.FC<KnowledgeGraphTreeProps> = ({
             return { skill, rank: zpdFit + contextBonus + uncertaintyBonus };
         }).sort((left, right) => right.rank - left.rank || allSkills.indexOf(left.skill) - allSkills.indexOf(right.skill));
         const selected = ranked[0].skill;
-        const selectedScore = userMastery[selected.id];
+        const selectedScore = isInsufficient(userEvidence[selected.id]) ? undefined : userMastery[selected.id];
         return {
             ...selected,
             recommendationReason: typeof selectedScore === 'number'
@@ -1386,8 +1411,10 @@ export const KnowledgeGraphTree: React.FC<KnowledgeGraphTreeProps> = ({
         if (!activeConcept) return null;
         return CONCEPT_CODE_SNIPPETS[activeConcept.id] || null;
     }, [activeConcept]);
-    const activeMastery = activeConcept ? userMastery[activeConcept.id] : undefined;
     const activeEvidence = activeConcept ? userEvidence[activeConcept.id] : undefined;
+    const activeInsufficient = isInsufficient(activeEvidence);
+    // Chưa đủ dữ liệu: không hiện phần trăm (con số chỉ dựa trên bằng chứng phụ nên dễ gây hiểu nhầm).
+    const activeMastery = activeConcept && !activeInsufficient ? userMastery[activeConcept.id] : undefined;
 
     // Smooth wheel panning & Ctrl+wheel zooming
     useEffect(() => {
@@ -2222,7 +2249,7 @@ export const KnowledgeGraphTree: React.FC<KnowledgeGraphTreeProps> = ({
                                         <div className="flex items-center justify-between">
                                             <span className="text-[10px] text-slate-400 font-medium">Tiến độ</span>
                                             <span className="text-[11px] font-bold text-blue-600">
-                                                {typeof activeMastery === 'number' ? `${Math.round(activeMastery * 100)}%` : 'Chưa đánh giá'}
+                                                {typeof activeMastery === 'number' ? `${Math.round(activeMastery * 100)}%` : activeInsufficient ? 'Chưa đủ dữ liệu' : 'Chưa đánh giá'}
                                             </span>
                                         </div>
                                         <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mt-1">
@@ -2235,7 +2262,13 @@ export const KnowledgeGraphTree: React.FC<KnowledgeGraphTreeProps> = ({
                                 </div>
 
                                 <div className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] text-slate-600">
-                                    {activeEvidence ? (
+                                    {activeEvidence && activeInsufficient ? (
+                                        <span>
+                                            <strong className="text-amber-700">Chưa đủ dữ liệu:</strong>{' '}
+                                            hệ thống mới thấy bạn dùng kỹ năng này trong lời giải của bài khác, chưa có bài nào luyện riêng kỹ năng này.
+                                            Làm một bài về kỹ năng này để được đánh giá.
+                                        </span>
+                                    ) : activeEvidence ? (
                                         <span>
                                             <strong className="text-slate-800">Bằng chứng kiểm định:</strong>{' '}
                                             {activeEvidence.attempts} lượt · độ tin cậy {Math.round(activeEvidence.confidence * 100)}% · nguồn {EVIDENCE_SOURCE_LABELS[activeEvidence.source]}

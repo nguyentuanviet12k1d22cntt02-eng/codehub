@@ -54,6 +54,8 @@ interface LearningEvidenceStats {
     total_actions: number;
     observed_skills: number;
     total_skills: number;
+    /** Kỹ năng có số liệu nhưng "Chưa đủ dữ liệu" (cách chấm v6); không tính là có bằng chứng. */
+    insufficient_skills: number;
 }
 
 interface RecommendationItem {
@@ -138,7 +140,10 @@ const Dashboard: React.FC = () => {
                 params: { language: 'PYTHON' },
                 headers: { Authorization: `Bearer ${authToken}` },
             });
-            setLearningStats(response.data?.stats || null);
+            const stats = response.data?.stats;
+            const evidence: Record<string, { level?: string }> = response.data?.evidence || {};
+            const insufficient = Object.values(evidence).filter(item => item?.level === 'INSUFFICIENT_DATA').length;
+            setLearningStats(stats ? { ...stats, insufficient_skills: insufficient } : null);
         } catch (error) {
             console.error('Error fetching verified learning statistics:', error);
             setLearningStats(null);
@@ -149,10 +154,13 @@ const Dashboard: React.FC = () => {
         ? learningStats.lessons_completed + learningStats.practice_completed
         : null;
 
+    // Kỹ năng thực sự đã đánh giá được: bỏ các kỹ năng "Chưa đủ dữ liệu"
+    const assessedSkills = learningStats ? Math.max(0, learningStats.observed_skills - learningStats.insufficient_skills) : null;
+
     const skillProgress = useMemo(() => {
-        if (!learningStats || learningStats.total_skills <= 0) return null;
-        return Math.min(100, Math.round((learningStats.observed_skills / learningStats.total_skills) * 100));
-    }, [learningStats]);
+        if (!learningStats || assessedSkills === null || learningStats.total_skills <= 0) return null;
+        return Math.min(100, Math.round((assessedSkills / learningStats.total_skills) * 100));
+    }, [learningStats, assessedSkills]);
 
     useEffect(() => {
         if (!token) {
@@ -190,8 +198,10 @@ const Dashboard: React.FC = () => {
         },
         {
             label: 'Kỹ năng có dữ liệu',
-            value: learningStats ? `${learningStats.observed_skills}/${learningStats.total_skills}` : '—',
-            helper: 'Được xác minh từ hoạt động thật',
+            value: learningStats ? `${assessedSkills}/${learningStats.total_skills}` : '—',
+            helper: learningStats?.insufficient_skills
+                ? `${learningStats.insufficient_skills} kỹ năng khác chưa đủ dữ liệu`
+                : 'Được xác minh từ hoạt động thật',
             icon: Target,
             iconClass: 'bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300',
         },
@@ -272,7 +282,7 @@ const Dashboard: React.FC = () => {
                             </div>
                             <div className="min-w-0">
                                 <p className="text-sm font-bold text-text-primary">
-                                    {learningStats ? `${learningStats.observed_skills} kỹ năng có bằng chứng` : 'Đang tổng hợp dữ liệu'}
+                                    {learningStats ? `${assessedSkills} kỹ năng có bằng chứng` : 'Đang tổng hợp dữ liệu'}
                                 </p>
                                 <p className="mt-1.5 text-xs leading-5 text-text-tertiary">
                                     Chỉ số được tính từ bài học và bài thực hành bạn đã thực sự hoàn thành.
