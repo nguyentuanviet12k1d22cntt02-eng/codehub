@@ -92,6 +92,8 @@ function App() {
             <Route path="submissions" element={<SubmissionManagement />} />
             <Route path="ai-tutor" element={<AITutorControl />} />
             <Route path="ai-keys" element={<AIKeyManagement />} />
+            {/* Ngân hàng câu hỏi đã gỡ (2026-12-12): link cũ quay về trang tổng quan admin */}
+            <Route path="practice-problems" element={<Navigate to="/admin" replace />} />
           </Route>
         </Routes>
       </Router>
