@@ -44,7 +44,7 @@ class RoutingFlowMixin:
         pending_route = context.get("pending_confirmation")
         topic_choice_text = user_text
         if (isinstance(pending_route, dict) and pending_route.get("type") == "ROUTING_CLARIFICATION"
-                and user_text.strip().casefold() in {"python", "javascript", "js", "c++", "cpp", "sql"}
+                and user_text.strip().casefold() in {"python", "javascript", "js", "c++", "cpp"}
                 and isinstance(pending_route.get("original_user_request"), str)):
             topic_choice_text = f"{pending_route['original_user_request']} trong {routing.language or ''}"
         if (turn.intent == "REQUEST_ADAPTIVE_EXERCISE" and not context.get("batch_continuation")

@@ -6,12 +6,11 @@
   "decisionPoint": "ROADMAP_CREATION",
   "rerankAfterRoadmapCreation": false,
   "roadmapInvariant": "AT_MOST_ONE_AVAILABLE_OR_IN_PROGRESS_ITEM",
-  "supportedLanguages": ["PYTHON", "JAVASCRIPT", "CPP", "SQL"],
+  "supportedLanguages": ["PYTHON", "JAVASCRIPT", "CPP"],
   "graphVersions": {
     "PYTHON": "2.1",
     "JAVASCRIPT": "3.0.0",
-    "CPP": "4.0.0",
-    "SQL": "2.0"
+    "CPP": "4.0.0"
   },
   "candidateEligibility": {
     "allOf": [

@@ -7,7 +7,7 @@
 
 ## Mục đích và phạm vi
 
-PAL-Net ước lượng xác suất đúng ở lần thử kế tiếp từ lịch sử trước event và kỹ năng mục tiêu. Đây **không phải** mô hình đo lợi ích học tập của một bài học, và `P(correct)` không phải mastery. Dữ liệu toán không khớp miền Python/JavaScript/C++/SQL. Không đăng ký checkpoint này trong `ai-service/models/serving/registry.json` và không dùng nó chọn bài LearnPython.
+PAL-Net ước lượng xác suất đúng ở lần thử kế tiếp từ lịch sử trước event và kỹ năng mục tiêu. Đây **không phải** mô hình đo lợi ích học tập của một bài học, và `P(correct)` không phải mastery. Dữ liệu toán không khớp miền Python/JavaScript/C++. Không đăng ký checkpoint này trong `ai-service/models/serving/registry.json` và không dùng nó chọn bài LearnPython.
 
 ## Đánh giá đã chạy
 

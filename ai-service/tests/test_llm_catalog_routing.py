@@ -135,7 +135,7 @@ class CatalogRoutingTests(unittest.TestCase):
                 self.calls.append({"stage": stage, "provider": "fixture", "model": "fixture"})
                 if stage == "ClarificationAgent":
                     return {"question": "Bạn muốn làm bài tập bằng ngôn ngữ nào?",
-                            "suggested_options": ["Python", "JavaScript", "C++", "SQL"]}
+                            "suggested_options": ["Python", "JavaScript", "C++"]}
                 self.requests.append(payload)
                 if "iterator" in payload["request"]:
                     return response(language="cpp", topic="CPP-BUILD-01", topic_evidence=["iterator"],
@@ -149,7 +149,7 @@ class CatalogRoutingTests(unittest.TestCase):
             learner_context={"language": "python", "language_source": "default", "states": {}})
         self.assertEqual(first["status"], "AWAITING_CONFIRMATION")
         self.assertEqual(first["pending_confirmation"]["type"], "ROUTING_CLARIFICATION")
-        self.assertEqual(first["suggested_options"], ["Python", "JavaScript", "C++", "SQL"])
+        self.assertEqual(first["suggested_options"], ["Python", "JavaScript", "C++"])
         self.assertEqual([call["stage"] for call in client.calls], ["IntentRouterAgent"])
         self.assertEqual([record["agent"] for record in first["agent_traces"]],
                          ["IntentRouterAgent", "ClarificationAgent"])

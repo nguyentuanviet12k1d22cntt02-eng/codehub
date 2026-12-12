@@ -22,7 +22,7 @@ export function verifyInternal(body: Buffer, timestamp: string, signature: strin
 
 const resumeCoreAgents=['AdaptiveExercisePlanner','ExerciseGeneratorAgent','SchemaValidator','ConstraintValidator'];
 const resumeOptionalAgents=['SandboxValidator','ExplanationTutorAgent','KnowledgeRetrievalService'];
-const conceptIdPattern=/^(?:PY|JS|CPP|SQL)-[A-Z0-9-]+$/;
+const conceptIdPattern=/^(?:PY|JS|CPP)-[A-Z0-9-]+$/;
 
 /**
  * Recover the latest graph concept that the deterministic planner already
@@ -120,7 +120,7 @@ export function publicExercise(exercise: any): any {
 export function publicCase(tc: any): any {
     return tc.is_hidden ? {case_index:tc.case_index,is_hidden:true,category:tc.category,passed:tc.passed,executed:tc.executed,
         status:tc.status,runtime_ms:tc.runtime_ms,image:tc.image,harness_version:tc.harness_version}
-        : Object.fromEntries(Object.entries(tc).filter(([key])=>key!=='fixture_sql'));
+        : {...tc};
 }
 export function publicRecord(record: any): any {
     const {input,output,model_calls,...metadata}=record;
@@ -176,5 +176,5 @@ export function sanitizeLegacy(value: any): any {
     if (value instanceof Date) return value.toISOString();
     if (Array.isArray(value)) return value.filter(v=>!(v?.isHidden || (v?.is_hidden && v?.executed===undefined))).map(v=>v?.is_hidden?publicCase(v):sanitizeLegacy(v));
     if (!value || typeof value!=='object') return value;
-    return Object.fromEntries(Object.entries(value).filter(([key])=>!['reference_solution','solutionCode','solutionCodes','fixture_sql','correctOption','spec_snapshot'].includes(key)).map(([key,v])=>[key,sanitizeLegacy(v)]));
+    return Object.fromEntries(Object.entries(value).filter(([key])=>!['reference_solution','solutionCode','solutionCodes','correctOption','spec_snapshot'].includes(key)).map(([key,v])=>[key,sanitizeLegacy(v)]));
 }

@@ -19,7 +19,6 @@
 | PYTHON | 2.1 | 59 | 59 | 9 mapping + 7 prerequisite ref | 0 | Không |
 | JAVASCRIPT | 3.0.0 | Chưa có catalog DB định danh language | 0 | Chưa kiểm kê | 0 | Không |
 | CPP | 4.0.0 | Chưa có catalog DB định danh language | 0 | Chưa kiểm kê | 0 | Không |
-| SQL | 2.0 | Chưa có catalog DB định danh language | 0 | Chưa kiểm kê | 0 | Không |
 
 Chi tiết bản rà soát toàn khóa nằm trong `lesson_skill_mapping.v0.1.csv`. Nguồn title mapping phủ 59/59 bài seed, nhưng chỉ 22 dòng đồng thuận với legacy code mapping; 9 dòng xung đột trực tiếp và 28 dòng chỉ có title mapping. Bản mapping **toàn khóa** chưa có dòng được nâng lên `VERIFIED`.
 

@@ -165,9 +165,9 @@ export const QuizQuestionView: React.FC<QuizQuestionViewProps> = ({
                                             p: ({ node, ...props }) => <span className="leading-relaxed" {...props} />,
                                             code: ({ node, children, ...props }) => {
                                                 const codeStr = String(children || '');
-                                                const isSqlOrLong = codeStr.length > 20 || /\b(SELECT|FROM|WHERE|INSERT|UPDATE|DELETE|JOIN|GROUP\s+BY|ORDER\s+BY)\b/i.test(codeStr);
+                                                const isLong = codeStr.length > 20;
 
-                                                return isSqlOrLong ? (
+                                                return isLong ? (
                                                     <span className="font-mono text-xs sm:text-[13px] text-text-primary bg-bg-tertiary/70 border border-border-custom px-3 py-1.5 rounded-lg block w-full overflow-x-auto my-0.5 leading-relaxed">
                                                         {children}
                                                     </span>

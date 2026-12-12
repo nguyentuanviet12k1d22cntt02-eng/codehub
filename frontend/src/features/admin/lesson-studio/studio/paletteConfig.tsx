@@ -130,7 +130,7 @@ export const paletteCategories: PaletteCategory[] = [
         ]
     },
     {
-        title: 'DỮ LIỆU & SQL',
+        title: 'DỮ LIỆU',
         items: [
             {
                 type: 'table',
@@ -151,17 +151,6 @@ export const paletteCategories: PaletteCategory[] = [
                         <circle cx="18" cy="6" r="3" strokeLinecap="round" />
                         <circle cx="18" cy="18" r="3" strokeLinecap="round" />
                         <path strokeLinecap="round" d="M8.7 10.7l6.6-3.4M8.7 13.3l6.6 3.4" />
-                    </svg>
-                )
-            },
-            {
-                type: 'sql_output',
-                label: 'Kết quả SQL',
-                icon: (
-                    <svg className="w-5 h-5 text-current" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                        <ellipse cx="12" cy="5" rx="9" ry="3" strokeLinecap="round" />
-                        <path strokeLinecap="round" d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
-                        <path strokeLinecap="round" d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
                     </svg>
                 )
             }

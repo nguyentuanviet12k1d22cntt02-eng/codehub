@@ -12,7 +12,6 @@ import {
   CircleDot,
   Clock3,
   Code2,
-  Database,
   FileCheck2,
   Gauge,
   GraduationCap,
@@ -51,7 +50,6 @@ const LANGUAGE_CARDS: Array<{ id: SupportedLanguage; name: string; description: 
   { id: 'PYTHON', name: 'Python', description: 'Cú pháp, cấu trúc dữ liệu và lập trình hướng đối tượng.', icon: Code2, accentClass: 'bg-blue-600 text-white' },
   { id: 'JAVASCRIPT', name: 'JavaScript', description: 'Lập trình web hiện đại, ES6+ và bất đồng bộ.', icon: Braces, accentClass: 'bg-amber-500 text-slate-950' },
   { id: 'CPP', name: 'C++', description: 'Tư duy lập trình, bộ nhớ và thư viện chuẩn STL.', icon: Gauge, accentClass: 'bg-cyan-600 text-white' },
-  { id: 'SQL', name: 'SQL Server (T-SQL)', description: 'Truy vấn dữ liệu quan hệ, tổng hợp và JOIN.', icon: Database, accentClass: 'bg-emerald-600 text-white' },
 ];
 
 const MCODE_HISTORY_OPTIONS: Array<{ id: McodeHistory; label: string; description: string }> = [

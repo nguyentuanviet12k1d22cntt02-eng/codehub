@@ -1,7 +1,7 @@
 # 🏗️ ĐỀ XUẤT KIẾN TRÚC TÁI CẤU TRÚC (REFACTORING PROPOSAL)
 ## Nền Tảng Học Lập Trình Đa Ngôn Ngữ & Điều Phối AI Thích Ứng (CodeHub / LearnDev)
 
-> **Tài liệu tham khảo**: Chuyển đổi từ cấu trúc monolithic hiện tại sang kiến trúc **Modular Multi-Service (hoặc Polyglot Monorepo)** chuẩn công nghiệp, tối ưu hóa cho việc tích hợp **Python, JavaScript, SQL, C++** và điều phối lộ trình học tập bằng AI.
+> **Tài liệu tham khảo**: Chuyển đổi từ cấu trúc monolithic hiện tại sang kiến trúc **Modular Multi-Service (hoặc Polyglot Monorepo)** chuẩn công nghiệp, tối ưu hóa cho việc tích hợp **Python, JavaScript, C++** và điều phối lộ trình học tập bằng AI.
 
 ---
 
@@ -36,7 +36,6 @@ LearnDev-Platform/
 │   │   │   ├── 📁 courses/           # Danh sách khóa học, xem chi tiết khóa học, module
 │   │   │   ├── 📁 lesson-view/       # Giao diện học bài lý thuyết, video, markdown renderer
 │   │   │   ├── 📁 code-editor/       # Trình soạn thảo Monaco, selector ngôn ngữ, console stdout
-│   │   │   ├── 📁 sql-workspace/     # Giao diện đặc thù cho SQL (Schema Explorer, Result Table)
 │   │   │   ├── 📁 roadmap/           # Đồ thị lộ trình học AI, cây kỹ năng tương tác
 │   │   │   └── 📁 ai-tutor/          # Trợ lý gia sư AI Chat tương tác thời gian thực
 │   │   ├── 📁 hooks/                 # Custom React Hooks dùng chung toàn app
@@ -59,7 +58,6 @@ LearnDev-Platform/
 │   │   └── 📁 seeds/                 # DỮ LIỆU NẠP MÔN HỌC (Phân tách rõ ràng)
 │   │       ├── 📁 python/            # Khóa học, bài tập, test cases Python
 │   │       ├── 📁 javascript/        # Khóa học, bài tập, test cases JS/TS
-│   │       ├── 📁 sql/               # Khóa học, schema mẫu (mock DB), bài tập truy vấn SQL
 │   │       ├── 📁 cpp/               # Khóa học, bài tập C/C++
 │   │       └── seed.ts               # Điều phối chạy toàn bộ seeder
 │   ├── 📁 src/
@@ -78,7 +76,6 @@ LearnDev-Platform/
 │   │   ├── 📁 services/
 │   │   │   ├── 📁 sandbox/           # HỆ THỐNG THỰC THI CODE AN TOÀN
 │   │   │   │   ├── codeRunner.ts     # Trình chạy Python, Node.js, C++
-│   │   │   │   └── sqlRunner.ts      # Trình tạo SQLite/Postgres temp session để test query SQL
 │   │   │   └── queueService.ts       # Hàng đợi Redis / BullMQ xử lý chấm code bất đồng bộ
 │   │   ├── 📁 clients/               # Clients gọi dịch vụ ngoài (AI Service FastAPI, Cloudinary)
 │   │   │   └── aiServiceClient.ts
@@ -110,7 +107,6 @@ LearnDev-Platform/
 │   │   │   ├── 📁 python/
 │   │   │   │   ├── skill_graph.json
 │   │   │   │   └── bkt_parameters.json
-│   │   │   ├── 📁 sql/
 │   │   │   │   ├── skill_graph.json
 │   │   │   │   └── bkt_parameters.json
 │   │   │   ├── 📁 javascript/
@@ -121,7 +117,6 @@ LearnDev-Platform/
 │   │   │   ├── 📁 templates/
 │   │   │   │   ├── tutor_prompt.jinja2
 │   │   │   │   ├── code_feedback.jinja2
-│   │   │   │   └── sql_explainer.jinja2
 │   │   │   └── prompt_manager.py
 │   │   ├── 📁 schemas/               # Pydantic Data Models (Request / Response validation)
 │   │   │   ├── roadmap_schema.py
@@ -142,8 +137,7 @@ LearnDev-Platform/
 
 | Feature Directory | Trách nhiệm chính |
 | :--- | :--- |
-| `features/code-editor/` | Chứa Monaco Editor, bộ chọn ngôn ngữ (`python`, `javascript`, `sql`, `cpp`), phím tắt, terminal console hiển thị stdout/stderr. |
-| `features/sql-workspace/` | Giao diện chuyên biệt cho SQL: xem cấu trúc bảng CSDL mẫu (Schema Explorer) và hiển thị bảng dữ liệu kết quả (`Result Table`) thay vì chỉ hiện text console. |
+|
 | `features/roadmap/` | Trực quan hóa cây tri thức thích ứng (Adaptive Learning Graph), hiển thị các node bài học đã mở khóa/đang khóa dựa trên dữ liệu từ `ai-service`. |
 | `features/ai-tutor/` | Cửa sổ hội thoại hỗ trợ theo phương pháp Socratic (hỏi mở, gợi ý tư duy thay vì giải hộ toàn bộ bài). |
 
@@ -155,12 +149,10 @@ Chuyển đổi từ cấu trúc MVC phẳng sang **Module-based** và nâng c�
 1. **Thư mục Seed dữ liệu đa môn (`prisma/seeds/`)**:
    - `seeds/python/`: Chứa bài tập Python từ cơ bản đến nâng cao.
    - `seeds/javascript/`: Chứa bài tập JS, ES6+, xử lý mảng, DOM, Async.
-   - `seeds/sql/`: Chứa schema DB mẫu (ví dụ: `ecommerce_db.sql`) và các đề bài truy vấn `SELECT`, `JOIN`, `GROUP BY`.
    - `seeds/cpp/`: Chứa bài tập C/C++ thuật toán & cấu trúc dữ liệu.
 
 2. **Dịch vụ Chấm Code đa ngôn ngữ (`services/sandbox/`)**:
    - `codeRunner.ts`: Chạy code Python, JS (Node.js), C++ qua môi trường cách ly process.
-   - `sqlRunner.ts`: Khởi tạo database tạm (SQLite in-memory hoặc Postgres Schema cách ly) để thực thi câu truy vấn của học viên và đối chiếu bảng dữ liệu kết quả với bảng mẫu của giáo viên.
 
 ---
 
@@ -168,7 +160,7 @@ Chuyển đổi từ cấu trúc MVC phẳng sang **Module-based** và nâng c�
 Chuẩn hóa kiến trúc AI Service để dễ dàng huấn luyện và mở rộng thêm nhiều môn học:
 
 1. **Phân tách Đồ thị kỹ năng theo Môn (`data/<language>/skill_graph.json`)**:
-   - Mỗi môn học (Python, SQL, JS) sở hữu đồ thị tiên quyết kỹ năng độc lập.
+   - Mỗi môn học (Python, JS) sở hữu đồ thị tiên quyết kỹ năng độc lập.
    - Dễ dàng tính toán độ thành thạo (Mastery Level) của học viên cho từng môn mà không bị chồng chéo dữ liệu.
 2. **Tách biệt Prompt Templates (`prompts/templates/`)**:
    - Quản lý các prompt của AI Tutor, giải thích lỗi code, sinh bài tập dưới dạng file Jinja2 độc lập, giúp việc tinh chỉnh prompt không cần sửa code Python.
@@ -181,11 +173,8 @@ Chuẩn hóa kiến trúc AI Service để dễ dàng huấn luyện và mở r�
 
 ```mermaid
 flowchart LR
-    A["Bước 1: Chuẩn bị Data Seeds (SQL, JS, Python)"] --> B["Bước 2: Cấu trúc AI Data & Skill Graphs"]
-    B --> C["Bước 3: Nâng cấp SQL Runner & Sandbox"]
+    A["Bước 1: Chuẩn bị Data Seeds (JS, Python)"] --> B["Bước 2: Cấu trúc AI Data & Skill Graphs"]
     C --> D["Bước 4: Tổ chức Frontend Feature Modules"]
 ```
 
-1. **Giai đoạn 1 (Ưu tiên cao)**: Tạo cấu trúc `backend/prisma/seeds/` cho `sql/` và `javascript/`, sau đó tạo thư mục `ai-service/data/` tương ứng.
-2. **Giai đoạn 2**: Xây dựng `sqlRunner.ts` trong Backend để hỗ trợ chấm bài tập truy vấn SQL.
 3. **Giai đoạn 3**: Gom các component trong `frontend/src/` về các `features/` theo chuẩn thiết kế.

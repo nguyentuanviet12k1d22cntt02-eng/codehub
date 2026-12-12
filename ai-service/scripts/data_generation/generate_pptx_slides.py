@@ -363,7 +363,7 @@ add_card(s10, Inches(6.9), Inches(2.0), Inches(5.6), Inches(4.8),
              "Triển khai thử nghiệm thực tế tại các trường đại học để thu thập dữ liệu người dùng thật đa dạng hơn.",
              "Áp dụng kỹ thuật Fine-tuning mô hình PAL-Net bằng telemetry thực tế sau khi có lượng bài nộp lớn từ người học thật.",
              "Tích hợp đánh giá độ phức tạp thuật toán (Time/Space Complexity) và tối ưu hóa code vào Trợ lý AI.",
-             "Mở rộng hỗ trợ thêm các ngôn ngữ lập trình mới như Java, Go, Rust và SQL nâng cao."
+             "Mở rộng hỗ trợ thêm các ngôn ngữ lập trình mới như Java, Go và Rust."
          ], icon="🚀", title_color=COLOR_PRIMARY)
 
 # Lưu file PPTX

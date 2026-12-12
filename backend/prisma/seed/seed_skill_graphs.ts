@@ -9,7 +9,6 @@ const FILES: Array<[ProgrammingLanguage, string]> = [
   ['PYTHON', 'pythonSkillGraph.json'],
   ['JAVASCRIPT', 'javascriptSkillGraph.json'],
   ['CPP', 'cppSkillGraph.json'],
-  ['SQL', 'sqlSkillGraph.json'],
 ];
 
 export async function seedSkillGraphs(prisma: PrismaClient): Promise<void> {

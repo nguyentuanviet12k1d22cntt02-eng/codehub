@@ -6,16 +6,15 @@ const output=path.resolve(__dirname,'../../reviews/ai-pipeline/'+language+'-judg
 const sources={
  python:'def helper(n):\n    return n * 2\ndef solution(n):\n    return helper(n)',
  javascript:'function solution(n) { return n * 2; }',
- cpp:'#include <iostream>\nint main(){int n;std::cin>>n;std::cout<<n*2;return 0;}',
- sql:'SELECT n * 2 FROM numbers ORDER BY n'
+ cpp:'#include <iostream>\nint main(){int n;std::cin>>n;std::cout<<n*2;return 0;}'
 };
-const execution={mode:language==='cpp'?'stdio':language==='sql'?'sql':'function',
- entrypoint:'solution',comparator:language==='cpp'?'text':'json',...(language==='sql'?{dialect:'sqlite',ordered:true}:{call_style_required:true})};
+const execution={mode:language==='cpp'?'stdio':'function',
+ entrypoint:'solution',comparator:language==='cpp'?'text':'json',...(language==='cpp'?{}:{call_style_required:true})};
 const specification={language,target_concept:'SMOKE',difficulty:'EASY',execution,required_constructs:[],forbidden_constructs:[]};
 const draft={starter_code:'',reference_solution:sources[language],test_cases:[2,5,0,-3].map((n,i)=>({
- ...(language==='cpp'?{input:String(n)}:language==='sql'?{input:''}:{arguments:[n],call_style:'spread'}),
- expected_output:language==='sql'?JSON.stringify([[n*2]]):String(n*2),is_hidden:i>=2,category:i>=2?'boundary':'normal',
- explanation:'Real runner smoke fixture',...(language==='sql'?{fixture_sql:'CREATE TABLE numbers(n INTEGER); INSERT INTO numbers VALUES ('+n+');'}:{})
+ ...(language==='cpp'?{input:String(n)}:{arguments:[n],call_style:'spread'}),
+ expected_output:String(n*2),is_hidden:i>=2,category:i>=2?'boundary':'normal',
+ explanation:'Real runner smoke fixture'
 }))};
 (async()=>{
  const result=await runExercise(draft,specification);

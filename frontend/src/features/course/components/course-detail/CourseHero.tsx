@@ -1,5 +1,5 @@
 import React from 'react';
-import { Star, Users, Clock, Sparkles, Terminal, Cpu, Database } from 'lucide-react';
+import { Star, Users, Clock, Sparkles, Terminal, Cpu } from 'lucide-react';
 
 interface CourseHeroProps {
     title: string;
@@ -13,14 +13,11 @@ export const CourseHero: React.FC<CourseHeroProps> = ({
     totalDuration,
 }) => {
     const isCpp = /c\+\+/i.test(title);
-    const isSql = /sql/i.test(title);
     const isJs = /javascript|js\b/i.test(title);
 
     // Dynamic Gradient and Shadow per Language
     const heroBg = isCpp
         ? 'bg-gradient-to-br from-[#0B2948] to-[#0089C9] shadow-[0_12px_36px_-8px_rgba(0,137,201,0.4)] border-sky-400/25'
-        : isSql
-        ? 'bg-gradient-to-br from-[#003366] to-[#00758F] shadow-[0_12px_36px_-8px_rgba(0,117,143,0.35)] border-teal-400/25'
         : isJs
         ? 'bg-gradient-to-br from-[#F7DF1E] to-[#FFE94A] shadow-[0_16px_40px_-10px_rgba(247,223,30,0.45)] border border-[#D9B800]'
         : 'bg-gradient-to-br from-[#306998] to-[#4B8BBE] shadow-[0_10px_30px_-10px_rgba(48,105,152,0.35)] border-sky-400/20';
@@ -28,8 +25,8 @@ export const CourseHero: React.FC<CourseHeroProps> = ({
     return (
         <div className={`relative overflow-hidden rounded-[24px] ${heroBg} p-6 sm:p-8 md:p-10 border transition-all duration-300`}>
             {/* Background Decorative Lighting */}
-            <div className={`absolute -top-24 -right-24 w-72 h-72 rounded-full blur-2xl pointer-events-none ${isCpp ? 'bg-[#0089C9]/25' : isSql ? 'bg-[#00758F]/20' : isJs ? 'bg-white/40' : 'bg-[#4B8BBE]/20'}`} />
-            <div className={`absolute -bottom-20 -left-20 w-60 h-60 rounded-full blur-xl pointer-events-none ${isCpp ? 'bg-[#0B2948]/60' : isSql ? 'bg-[#003366]/60' : isJs ? 'bg-[#FFE94A]/70' : 'bg-[#306998]/40'}`} />
+            <div className={`absolute -top-24 -right-24 w-72 h-72 rounded-full blur-2xl pointer-events-none ${isCpp ? 'bg-[#0089C9]/25' : isJs ? 'bg-white/40' : 'bg-[#4B8BBE]/20'}`} />
+            <div className={`absolute -bottom-20 -left-20 w-60 h-60 rounded-full blur-xl pointer-events-none ${isCpp ? 'bg-[#0B2948]/60' : isJs ? 'bg-[#FFE94A]/70' : 'bg-[#306998]/40'}`} />
 
             {/* C++ Code Background Watermark */}
             {isCpp && (
@@ -44,15 +41,6 @@ export const CourseHero: React.FC<CourseHeroProps> = ({
                 </div>
             )}
 
-            {/* SQL Code Background Watermark */}
-            {isSql && (
-                <div className="absolute right-36 top-1/2 -translate-y-1/2 opacity-15 font-mono text-[11px] text-teal-100 pointer-events-none select-none hidden xl:block leading-5 tracking-tight">
-                    <div>SELECT course_id, title</div>
-                    <div>FROM relational_db</div>
-                    <div className="text-teal-200">WHERE status = 'ACTIVE'</div>
-                    <div className="pl-3 text-[#F29111]">ORDER BY created_at DESC;</div>
-                </div>
-            )}
 
             {/* JavaScript Code Background Watermark */}
             {isJs && (
@@ -66,7 +54,7 @@ export const CourseHero: React.FC<CourseHeroProps> = ({
             )}
 
             {/* Python Code Background Watermark */}
-            {!isCpp && !isSql && !isJs && (
+            {!isCpp && !isJs && (
                 <div className="absolute right-36 top-1/2 -translate-y-1/2 opacity-15 font-mono text-[11px] text-sky-100 pointer-events-none select-none hidden xl:block leading-5 tracking-tight">
                     <div>def main() -&gt; None:</div>
                     <div className="pl-3 text-sky-200">dataset = [x for x in range(100)]</div>
@@ -102,11 +90,9 @@ export const CourseHero: React.FC<CourseHeroProps> = ({
                                 <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold text-white px-3 py-1 rounded-full border tracking-wider uppercase shadow-xs backdrop-blur-md ${
                                     isCpp
                                         ? 'bg-sky-500/25 border-sky-300/35 text-sky-100'
-                                        : isSql
-                                        ? 'bg-[#003366]/60 border-teal-400/30 text-teal-100'
                                         : 'bg-[#24292E]/60 border-[#FFE873]/30 text-[#FFE873]'
                                 }`}>
-                                    <Sparkles className={`w-3 h-3 ${isCpp ? 'text-cyan-300' : isSql ? 'text-[#F29111]' : 'text-[#FFE873]'}`} />
+                                    <Sparkles className={`w-3 h-3 ${isCpp ? 'text-cyan-300' : 'text-[#FFE873]'}`} />
                                     <span>CẤP ĐỘ: {level || 'BASIC'}</span>
                                 </span>
 
@@ -115,11 +101,6 @@ export const CourseHero: React.FC<CourseHeroProps> = ({
                                         <>
                                             <Terminal className="w-3 h-3 text-sky-300" />
                                             <span>Chuẩn C++17 Hiện Đại</span>
-                                        </>
-                                    ) : isSql ? (
-                                        <>
-                                            <Database className="w-3 h-3 text-teal-300" />
-                                            <span>T-SQL / Relational DB</span>
                                         </>
                                     ) : (
                                         <>
@@ -187,8 +168,6 @@ export const CourseHero: React.FC<CourseHeroProps> = ({
                     <div className={`w-24 h-24 md:w-28 md:h-28 rounded-2xl flex items-center justify-center relative group transition-all duration-300 ${
                         isCpp
                             ? 'backdrop-blur-md border border-sky-400/35 bg-gradient-to-b from-[#0B2948]/70 to-[#0089C9]/40 shadow-2xl shadow-sky-950/70'
-                            : isSql
-                            ? 'backdrop-blur-md border border-teal-400/35 bg-gradient-to-b from-[#003366]/70 to-[#00758F]/40 shadow-2xl shadow-teal-950/70'
                             : isJs
                             ? 'bg-[#111111] border-2 border-black shadow-[0_12px_32px_rgba(0,0,0,0.35)]'
                             : 'backdrop-blur-md border border-sky-400/30 bg-gradient-to-b from-[#306998]/70 to-[#4B8BBE]/40 shadow-2xl shadow-blue-950/60'
@@ -196,8 +175,6 @@ export const CourseHero: React.FC<CourseHeroProps> = ({
                         <div className={`absolute inset-0 rounded-2xl transition-opacity ${
                             isCpp
                                 ? 'opacity-50 group-hover:opacity-100 bg-gradient-to-tr from-[#0B2948]/30 to-[#0089C9]/30'
-                                : isSql
-                                ? 'opacity-50 group-hover:opacity-100 bg-gradient-to-tr from-[#003366]/30 to-[#00758F]/30'
                                 : isJs
                                 ? 'opacity-20 group-hover:opacity-30 bg-gradient-to-tr from-[#FFE94A] to-transparent pointer-events-none'
                                 : 'opacity-50 group-hover:opacity-100 bg-gradient-to-tr from-[#306998]/30 to-[#4B8BBE]/30'
@@ -240,16 +217,6 @@ export const CourseHero: React.FC<CourseHeroProps> = ({
                                 
                                 {/* Second '+' Sign */}
                                 <path d="M96 66 H102 V60 H107 V66 H113 V71 H107 V77 H102 V71 H96 Z" fill="url(#cpp-plus2)"/>
-                            </svg>
-                        ) : isSql ? (
-                            /* SQL Database Emblem (Deep Blue #003366 & #00758F with subtle #F29111 accent) */
-                            <svg className="w-14 h-14 md:w-16 md:h-16 relative z-10 drop-shadow-md transform group-hover:scale-105 transition-transform duration-300" viewBox="0 0 128 128" fill="none">
-                                <ellipse cx="64" cy="32" rx="42" ry="18" fill="#00758F" />
-                                <path d="M22 32 V64 C22 74 41 82 64 82 C87 82 106 74 106 64 V32" fill="#003366" />
-                                <ellipse cx="64" cy="64" rx="42" ry="18" fill="#008EA8" />
-                                <path d="M22 64 V96 C22 106 41 114 64 114 C87 114 106 106 106 96 V64" fill="#002244" />
-                                <ellipse cx="64" cy="96" rx="42" ry="18" fill="#00758F" />
-                                <circle cx="92" cy="32" r="3.5" fill="#F29111" />
                             </svg>
                         ) : isJs ? (
                             /* JavaScript Official Logo in Dark High-Contrast Frame */

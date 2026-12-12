@@ -22,9 +22,9 @@ class SchemaValidator:
             errors.append("Cần cả test công khai và test ẩn")
         if not any(t.category == "boundary" for t in tests):
             errors.append("Thiếu test dữ liệu biên")
-        signatures = [(json.dumps(t.arguments, ensure_ascii=False, sort_keys=True, default=str), t.input, t.fixture_sql) for t in tests]
+        signatures = [(json.dumps(t.arguments, ensure_ascii=False, sort_keys=True, default=str), t.input) for t in tests]
         if len(set(signatures)) != len(signatures):
-            errors.append("Test bị lặp đầu vào/fixture")
+            errors.append("Test bị lặp đầu vào")
         if spec:
             errors.extend(validate_task_wording(draft, spec))
             if spec.language == "python" and spec.learner_evidence.get("avoid_function_syntax"):
@@ -55,17 +55,13 @@ class SchemaValidator:
                 elif tc.arguments is not None or tc.call_style is not None:
                     errors.append(f"test_cases[{index}] chỉ function mới được có arguments/call_style.")
                 elif not isinstance(tc.input, str):
-                    errors.append(f"test_cases[{index}].input phải là chuỗi cho stdio hoặc SQL.")
+                    errors.append(f"test_cases[{index}].input phải là chuỗi cho stdio.")
                 if spec.execution.get("comparator") == "json":
                     try:
-                        expected = json.loads(tc.expected_output)
-                        if spec.language == "sql" and (not isinstance(expected, list) or any(not isinstance(row, list) for row in expected)):
-                            errors.append(f"test_cases[{index}].expected_output của SQL phải là JSON mảng các hàng.")
+                        json.loads(tc.expected_output)
                     except (ValueError, TypeError):
                         errors.append(f'test_cases[{index}].expected_output không phải JSON hợp lệ: {tc.expected_output[:120]!r}. '
                                       'Dùng nháy kép JSON: [["Lan"]], tuyệt đối không dùng dạng Python [[\'Lan\']].')
-                if spec.language == "sql" and not tc.fixture_sql:
-                    errors.append(f"test_cases[{index}].fixture_sql: mỗi SQL test cần fixture riêng.")
             if len(tests) < spec.test_constraints.get("min_cases", 4):
                 errors.append("Chưa đủ số test theo đặc tả")
         return not errors, errors

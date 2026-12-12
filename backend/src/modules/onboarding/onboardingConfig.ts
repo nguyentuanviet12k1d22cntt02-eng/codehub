@@ -36,20 +36,18 @@ interface RawSkillGraph {
   skills?: Array<{ id?: unknown; name?: unknown; module_id?: unknown; prerequisites?: unknown }>;
 }
 
-export const SUPPORTED_LANGUAGES: SupportedLanguage[] = ['PYTHON', 'JAVASCRIPT', 'CPP', 'SQL'];
+export const SUPPORTED_LANGUAGES: SupportedLanguage[] = ['PYTHON', 'JAVASCRIPT', 'CPP'];
 
 export const GRAPH_VERSIONS: Record<SupportedLanguage, string> = {
   PYTHON: '2.1',
   JAVASCRIPT: '3.1.0',
   CPP: '4.1.0',
-  SQL: '2.0',
 };
 
 const GRAPH_FILENAMES: Record<SupportedLanguage, string> = {
   PYTHON: 'pythonSkillGraph.json',
   JAVASCRIPT: 'javascriptSkillGraph.json',
   CPP: 'cppSkillGraph.json',
-  SQL: 'sqlSkillGraph.json',
 };
 
 // Goals defined in docs/dac_ta_giai_doan_0.md section 2.2
@@ -140,32 +138,6 @@ export const GOAL_DEFINITIONS: Record<SupportedLanguage, GoalDefinition[]> = {
       estimatedPretestQuestions: 15,
     },
   ],
-  SQL: [
-    {
-      goalId: 'GOAL_SQL_BASICS',
-      title: 'Truy vấn SQL Server cơ bản (T-SQL Foundations)',
-      description: 'Kiến trúc RDBMS, cú pháp SELECT/FROM, lọc dữ liệu WHERE, toán tử logic và sắp xếp ORDER BY.',
-      moduleIds: ['MOD-SQL-RDBMS', 'MOD-SQL-DQL', 'MOD-SQL-FILTER', 'MOD-SQL-LOGIC', 'MOD-SQL-SORT'],
-      skillCount: 5,
-      estimatedPretestQuestions: 12,
-    },
-    {
-      goalId: 'GOAL_SQL_ANALYTICS',
-      title: 'Tổng hợp dữ liệu & Báo cáo phân tích',
-      description: 'Bao gồm truy vấn cơ bản kết hợp hàm tổng hợp (COUNT, SUM, AVG) và gom nhóm GROUP BY / HAVING.',
-      moduleIds: ['MOD-SQL-RDBMS', 'MOD-SQL-DQL', 'MOD-SQL-FILTER', 'MOD-SQL-LOGIC', 'MOD-SQL-SORT', 'MOD-SQL-AGG'],
-      skillCount: 6,
-      estimatedPretestQuestions: 14,
-    },
-    {
-      goalId: 'GOAL_SQL_FULL',
-      title: 'T-SQL toàn diện & Ghép nối dữ liệu (JOINs)',
-      description: 'Toàn bộ 7 module: INNER JOIN, LEFT/RIGHT JOIN, Full Outer Join, Cross Join và truy vấn đa bảng phức tạp.',
-      moduleIds: ['MOD-SQL-RDBMS', 'MOD-SQL-DQL', 'MOD-SQL-FILTER', 'MOD-SQL-LOGIC', 'MOD-SQL-SORT', 'MOD-SQL-AGG', 'MOD-SQL-JOIN'],
-      skillCount: 7,
-      estimatedPretestQuestions: 15,
-    },
-  ],
 };
 
 const cachedConfigs: Partial<Record<SupportedLanguage, LanguageGraphConfig>> = {};
@@ -199,7 +171,7 @@ function validateGoalDefinitions(language: SupportedLanguage, modules: ModuleDef
 export function getLanguageGraphConfig(language: string): LanguageGraphConfig {
   const upperLang = language.toUpperCase() as SupportedLanguage;
   if (!SUPPORTED_LANGUAGES.includes(upperLang)) {
-    throw new Error(`LANGUAGE_NOT_SUPPORTED: Ngôn ngữ '${language}' không nằm trong phạm vi lộ trình cá nhân hóa (chỉ hỗ trợ PYTHON, JAVASCRIPT, CPP, SQL).`);
+    throw new Error(`LANGUAGE_NOT_SUPPORTED: Ngôn ngữ '${language}' không nằm trong phạm vi lộ trình cá nhân hóa (chỉ hỗ trợ PYTHON, JAVASCRIPT, CPP).`);
   }
 
   if (cachedConfigs[upperLang]) {

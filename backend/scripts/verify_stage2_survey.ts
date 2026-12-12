@@ -27,9 +27,9 @@ async function main() {
   console.log(`✅ Created Test User B: ${testUserB.email}`);
 
   try {
-    // 1. Verify Goals & Modules API for all 4 supported languages
-    console.log('\n--- 1. Testing getGoals for all 4 languages ---');
-    const languages = ['PYTHON', 'JAVASCRIPT', 'CPP', 'SQL'] as const;
+    // 1. Verify Goals & Modules API for all 3 supported languages
+    console.log('\n--- 1. Testing getGoals for all 3 languages ---');
+    const languages = ['PYTHON', 'JAVASCRIPT', 'CPP'] as const;
     for (const lang of languages) {
       const goalsData = onboardingService.getGoals(lang);
       console.log(`✅ Language ${lang}: ${goalsData.goals.length} goals, ${goalsData.modules.length} modules, graphVersion: ${goalsData.graphVersion}`);
@@ -57,7 +57,6 @@ async function main() {
       PYTHON: { goals: 4, modules: 6, skills: 35 },
       JAVASCRIPT: { goals: 3, modules: 9, skills: 23 },
       CPP: { goals: 3, modules: 7, skills: 21 },
-      SQL: { goals: 3, modules: 7, skills: 7 },
     };
     for (const language of languages) {
       const data = onboardingService.getGoals(language);
@@ -253,16 +252,6 @@ async function main() {
       throw new Error(`FAILED: 100% course progress must be VERIFIED_COURSE_COMPLETION, got ${completion.verificationStatus}.`);
     }
     console.log('✅ 80% progress is VERIFIED_ACTIVITY; 100% is VERIFIED_COURSE_COMPLETION; actual evidence overrides contradictory self-report.');
-
-    // 7. Testing SQL Goal & Dialect metadata
-    console.log('\n--- 7. Testing SQL Goals & Modules ---');
-    const sqlGoals = onboardingService.getGoals('SQL');
-    console.log(`✅ SQL Domain: ${sqlGoals.domainName}, ${sqlGoals.goals.length} goals.`);
-    const fullSqlGoal = sqlGoals.goals.find(g => g.goalId === 'GOAL_SQL_FULL');
-    if (!fullSqlGoal || fullSqlGoal.skillCount !== 7 || fullSqlGoal.estimatedPretestQuestions !== 15) {
-      throw new Error('FAILED: GOAL_SQL_FULL configuration mismatch!');
-    }
-    console.log('✅ SQL T-SQL Goals verified.');
 
     console.log('\n🎉 ALL STAGE 2 ONBOARDING SURVEY VERIFICATIONS PASSED SUCCESSFULLY!');
   } finally {

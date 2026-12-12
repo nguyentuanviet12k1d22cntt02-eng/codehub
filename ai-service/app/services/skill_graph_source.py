@@ -22,9 +22,8 @@ _FILES = {
     "python": "pythonSkillGraph.json",
     "javascript": "javascriptSkillGraph.json",
     "cpp": "cppSkillGraph.json",
-    "sql": "sqlSkillGraph.json",
 }
-_API_LANGUAGE = {"python": "PYTHON", "javascript": "JAVASCRIPT", "cpp": "CPP", "sql": "SQL"}
+_API_LANGUAGE = {"python": "PYTHON", "javascript": "JAVASCRIPT", "cpp": "CPP"}
 _cache: dict[str, tuple[dict[str, Any], str]] = {}
 _lock = threading.Lock()
 
@@ -35,8 +34,6 @@ def normalize_language(language: str | None) -> str:
         return "cpp"
     if lang in ("js", "javascript"):
         return "javascript"
-    if lang == "sql":
-        return "sql"
     return "python"
 
 

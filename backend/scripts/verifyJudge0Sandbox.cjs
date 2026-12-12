@@ -12,18 +12,14 @@ const cases = [
     {language:'javascript', mode:'stdio', code:"const fs = require('fs'); console.log(Number(fs.readFileSync(0, 'utf8')) + 1);",
         test:{input:'2\n'}, expected:'3', comparator:'text'},
     {language:'cpp', mode:'stdio', code:'#include <iostream>\nint main() { int n; std::cin >> n; std::cout << n + 1; }',
-        test:{input:'2\n'}, expected:'3', comparator:'text'},
-    {language:'sql', mode:'sql', code:'SELECT value FROM numbers;',
-        test:{input:'', fixture_sql:'CREATE TABLE numbers (value INTEGER); INSERT INTO numbers VALUES (3);'},
-        expected:'[[3]]', comparator:'json'}
+        test:{input:'2\n'}, expected:'3', comparator:'text'}
 ];
 
 (async () => {
     const sandbox = new SandboxService();
     for (const item of cases) {
         const spec = {language:item.language, target_concept:'SMOKE-CHECK', difficulty:'EASY',
-            execution:{mode:item.mode, entrypoint:'solution', comparator:item.comparator,
-                ...(item.language==='sql' ? {dialect:'sqlite', ordered:true} : {})},
+            execution:{mode:item.mode, entrypoint:'solution', comparator:item.comparator},
             required_constructs:[], forbidden_constructs:[]};
         const draft = {reference_solution:item.code, starter_code:'',
             test_cases:Array.from({length:4},()=>({

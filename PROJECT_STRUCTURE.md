@@ -51,7 +51,7 @@
                │   Auth • Courses • Practice • Roadmap • Key Pool    │
                └──────────────┬────────────────────────┬─────────────┘
                               │                        │
-         HMAC-SHA256 Internal │                        │ SQL Queries
+         HMAC-SHA256 Internal │                        │ Prisma     
          Payload Verification │                        │ Prisma ORM 7
                               ▼                        ▼
 ┌──────────────────────────────────────────┐  ┌──────────────────────────────┐
@@ -66,7 +66,7 @@
                       ▼
 ┌────────────────────────────────────────────────────────────────────────────┐
 │         🛡️ CODE EXECUTION SANDBOX (Judge0 CE / Docker Isolation)           │
-│         Python 3.11 • C++ GCC 14 • Node.js 18 • SQLite                     │
+│         Python 3.11 • C++ GCC 14 • Node.js 18                              │
 │         Cgroups Limit (128MB RAM, 1 CPU, Network None, PIDs Limit)         │
 └────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -147,7 +147,7 @@ Hệ thống được chia thành 5 tầng độc lập với ranh giới trách
 
 ### 3.4. Tầng Hạ Tầng & Cách Ly: Code Execution Sandbox (Judge0 / AWS Docker Grader)
 * **Hai provider thực thi từ xa:**
-  * `JUDGE0`: provider mặc định và runner SQL hiện hữu.
+  * `JUDGE0`: provider mặc định.
   * `AWS_DOCKER`: môi trường chấm do dự án tự xây dựng, triển khai trên EC2 Ubuntu tại `ap-southeast-1`; hỗ trợ Python, JavaScript, C và C++.
 * **Luồng AWS Docker:** Backend Render gửi `sourceCode + stdin` qua HTTPS có Bearer token; EC2 chọn image cố định, biên dịch một lần, chạy tuần tự các test trong container tạm và trả stdout/stderr/status/runtime. Expected output và hidden answer không rời backend.
 * **Nguyên tắc bảo mật:** Chế độ **Fail-Closed** và **Zero-Trust** với mã nguồn người dùng:
@@ -162,7 +162,6 @@ Hệ thống được chia thành 5 tầng độc lập với ranh giới trách
   * JavaScript Node 20 (`AWS_DOCKER`; Judge0 ID `93` cho provider cũ)
   * C++17 GCC 14 (`AWS_DOCKER`; Judge0 ID `105` cho provider cũ)
   * C17 GCC 14 (`AWS_DOCKER`; Judge0 ID `50` cho provider cũ)
-  * SQL SQLite (Judge0/Python wrapper trong giai đoạn hiện tại)
 
 ---
 
@@ -306,7 +305,7 @@ graph TB
     end
 
     subgraph SandboxLayer["🛡️ TẦNG THỰC THI AN TOÀN (Isolated Sandbox Execution)"]
-        SB["🐳 Remote Sandbox Providers<br>• Judge0: provider mặc định + SQL<br>• AWS Docker Grader: Python 3.11, GCC 14, Node 20<br>• Network None, 1 CPU, timeout cứng<br>• Non-root UID 10001, Read-only Rootfs"]
+        SB["🐳 Remote Sandbox Providers<br>• Judge0: provider mặc định<br>• AWS Docker Grader: Python 3.11, GCC 14, Node 20<br>• Network None, 1 CPU, timeout cứng<br>• Non-root UID 10001, Read-only Rootfs"]
     end
 
     subgraph DataLayer["🗄️ TẦNG DỮ LIỆU & LƯU TRỮ (Data Persistence)"]
@@ -321,7 +320,7 @@ graph TB
     end
 
     UI -->|HTTPS / REST API / JWT| GW
-    GW -->|Prisma Client / SQL| DB
+    GW -->|Prisma Client| DB
     GW -->|HMAC SHA-256 Signed HTTP| AI
     GW -->|Code Submission / Run Testcases| SB
     AI -->|Tra Cứu Quan Hệ Kỹ Năng| KG

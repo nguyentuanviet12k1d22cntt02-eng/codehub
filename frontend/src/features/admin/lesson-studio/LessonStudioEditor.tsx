@@ -287,7 +287,6 @@ const isDraftId = (id: string) => !id || id.startsWith('draft-');
 // Comment marker of a language, for starter code templates
 const commentPrefixFor = (language: string) => {
     const l = (language || '').toLowerCase();
-    if (l === 'sql') return '--';
     if (['javascript', 'typescript', 'c++', 'cpp', 'java', 'c#', 'c'].includes(l)) return '//';
     return '#';
 };
@@ -304,7 +303,7 @@ const describeFailure = async (res: Response) => {
 interface QuickInsertToolbarProps {
     onInsert: (textToInsert: string) => void;
     isDarkTheme?: boolean;
-    /** Language of the lesson's code (Python, SQL...), used for the code block template */
+    /** Language of the lesson's code (Python, C++...), used for the code block template */
     language?: string;
 }
 
@@ -1985,7 +1984,7 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
                                     <form id="quiz-edit-form" onSubmit={handleSaveQuiz} className="space-y-3.5 text-xs">
                                         <div>
                                             <label className="block font-bold mb-1">
-                                                Nội dung câu hỏi (Hỗ trợ Bảng dữ liệu Markdown, Khối code SQL, In đậm...)
+                                                Nội dung câu hỏi (Hỗ trợ Bảng dữ liệu Markdown, Khối code, In đậm...)
                                             </label>
 
                                             {/* Quick Insert Toolbar */}
@@ -2004,7 +2003,7 @@ export const LessonStudioEditor: React.FC<LessonStudioEditorProps> = ({ lesson, 
                                                 value={editingQuiz.question}
                                                 onChange={(e) => setEditingQuiz({ ...editingQuiz, question: e.target.value })}
                                                 rows={5}
-                                                placeholder="Nhập câu hỏi, chèn bảng Markdown hoặc code SQL..."
+                                                placeholder="Nhập câu hỏi, chèn bảng Markdown hoặc code..."
                                                 className="w-full p-2.5 rounded-[4px] border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-bg-tertiary font-mono focus:outline-none focus:border-purple-500 leading-relaxed"
                                             />
                                         </div>

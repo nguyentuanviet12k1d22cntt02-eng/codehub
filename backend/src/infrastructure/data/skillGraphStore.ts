@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { prisma } from '../database/prisma';
 
-export type GraphLanguage = 'PYTHON' | 'JAVASCRIPT' | 'CPP' | 'SQL';
+export type GraphLanguage = 'PYTHON' | 'JAVASCRIPT' | 'CPP';
 
 export interface StoredSkillGraph {
   language: GraphLanguage;
@@ -18,7 +18,6 @@ const FILE_BY_LANGUAGE: Record<GraphLanguage, string> = {
   PYTHON: 'pythonSkillGraph.json',
   JAVASCRIPT: 'javascriptSkillGraph.json',
   CPP: 'cppSkillGraph.json',
-  SQL: 'sqlSkillGraph.json',
 };
 
 const cache = new Map<GraphLanguage, StoredSkillGraph>();
@@ -27,7 +26,6 @@ export function normalizeGraphLanguage(language?: string): GraphLanguage {
   const lang = (language || 'PYTHON').toUpperCase();
   if (lang === 'JS' || lang === 'JAVASCRIPT') return 'JAVASCRIPT';
   if (lang === 'C++' || lang === 'CPP') return 'CPP';
-  if (lang === 'SQL') return 'SQL';
   return 'PYTHON';
 }
 

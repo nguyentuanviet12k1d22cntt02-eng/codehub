@@ -149,11 +149,6 @@ test('EC2 Docker harness allows queue and sandbox startup time',()=>{
  assert.equal(executionTimeoutMs('javascript'),8000);
  assert.equal(executionTimeoutMs('cpp'),12000);
 });
-test('SQL bag comparison preserves duplicates',()=>{
- const sql={...spec,language:'sql',execution:{mode:'sql',comparator:'json',ordered:false}};
- assert.equal(equalOutput('[[2],[1]]','[[1],[2]]',sql),true);
- assert.equal(equalOutput('[[1],[1]]','[[1]]',sql),false);
-});
 test('JS AST ignores forbidden words in strings, rejects actual loops',()=>{
  const js={...spec,language:'javascript',forbidden_constructs:['for']};
  assert.deepEqual(staticConstraints('function solution(){return "for";}',js),[]);

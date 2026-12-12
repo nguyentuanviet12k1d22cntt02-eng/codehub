@@ -25,65 +25,54 @@ export function equalOutput(actual: string, expected: string, spec: Specificatio
     const canonical = (value: any): any => Array.isArray(value) ? value.map(canonical)
         : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map(k => [k, canonical(value[k])])) : value;
     try {
-        let a = canonical(JSON.parse(actual)), e = canonical(JSON.parse(expected));
-        if (spec.language === 'sql' && !spec.execution.ordered) {
-            a = a.map((row: any) => JSON.stringify(row)).sort();
-            e = e.map((row: any) => JSON.stringify(row)).sort();
-        }
+        const a = canonical(JSON.parse(actual)), e = canonical(JSON.parse(expected));
         return JSON.stringify(a) === JSON.stringify(e);
     } catch { return false; }
 }
 
-const PYTHON = `import sys,json,io,ast,sqlite3
+const PYTHON = `import sys,json,io,ast
 p=json.loads(sys.stdin.read())
 code=p["code"]; spec=p["specification"]; tc=p["test"]
-if spec["language"]=="sql":
-    db=sqlite3.connect(":memory:")
-    db.executescript(tc.get("fixture_sql") or p.get("fixture_sql") or "")
-    db.set_authorizer(lambda action,*args: sqlite3.SQLITE_DENY if action in (sqlite3.SQLITE_ATTACH,sqlite3.SQLITE_DETACH,sqlite3.SQLITE_PRAGMA) else sqlite3.SQLITE_OK)
-    rows=db.execute(code).fetchall()
-    print(json.dumps(rows,ensure_ascii=False,allow_nan=False))
-else:
+try:
+    tree=ast.parse(code,filename="<submission>")
+except SyntaxError as error:
+    print("__LEARNER_SYNTAX__"+json.dumps({"message":error.msg,"line":error.lineno,"column":error.offset,"end_line":error.end_lineno,"end_column":error.end_offset},ensure_ascii=False),file=sys.stderr)
+    raise
+found=set()
+kinds={ast.For:"for",ast.AsyncFor:"for",ast.While:"while",ast.ClassDef:"class",ast.Lambda:"lambda",ast.FunctionDef:"function",ast.AsyncFunctionDef:"function"}
+for node in ast.walk(tree):
+    for cls,name in kinds.items():
+        if isinstance(node,cls): found.add(name)
+    if isinstance(node,ast.Call):
+        if isinstance(node.func,ast.Name): found.add(node.func.id)
+        if isinstance(node.func,ast.Attribute): found.add(node.func.attr)
+for fn in [n for n in ast.walk(tree) if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))]:
+    if any(isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id==fn.name for n in ast.walk(fn)):
+        found.add("recursion")
+violations=["CONSTRAINT_REQUIRED:"+c for c in spec.get("required_constructs",[]) if c not in found]
+violations+=["CONSTRAINT_FORBIDDEN:"+c for c in spec.get("forbidden_constructs",[]) if c in found]
+if violations:
+    # Báo vi phạm qua marker riêng, không kèm traceback của harness; mã học viên chưa chạy.
+    print("__LEARNER_CONSTRAINT__"+json.dumps(violations),file=sys.stderr)
+    sys.exit(1)
+scope={"__name__":"__main__"}
+if spec["execution"]["mode"]=="function":
+    args=tc.get("arguments")
+    style=tc.get("call_style")
+    if not isinstance(args,list): raise ValueError("ARGUMENTS_MUST_BE_ARRAY")
+    if style not in ("spread","single"): raise ValueError("CALL_STYLE_REQUIRED")
+    if style=="single" and len(args)!=1: raise ValueError("SINGLE_CALL_REQUIRES_ONE_ARGUMENT")
+    stdout=sys.stdout
+    sys.stdout=io.StringIO()
     try:
-        tree=ast.parse(code,filename="<submission>")
-    except SyntaxError as error:
-        print("__LEARNER_SYNTAX__"+json.dumps({"message":error.msg,"line":error.lineno,"column":error.offset,"end_line":error.end_lineno,"end_column":error.end_offset},ensure_ascii=False),file=sys.stderr)
-        raise
-    found=set()
-    kinds={ast.For:"for",ast.AsyncFor:"for",ast.While:"while",ast.ClassDef:"class",ast.Lambda:"lambda",ast.FunctionDef:"function",ast.AsyncFunctionDef:"function"}
-    for node in ast.walk(tree):
-        for cls,name in kinds.items():
-            if isinstance(node,cls): found.add(name)
-        if isinstance(node,ast.Call):
-            if isinstance(node.func,ast.Name): found.add(node.func.id)
-            if isinstance(node.func,ast.Attribute): found.add(node.func.attr)
-    for fn in [n for n in ast.walk(tree) if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))]:
-        if any(isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id==fn.name for n in ast.walk(fn)):
-            found.add("recursion")
-    violations=["CONSTRAINT_REQUIRED:"+c for c in spec.get("required_constructs",[]) if c not in found]
-    violations+=["CONSTRAINT_FORBIDDEN:"+c for c in spec.get("forbidden_constructs",[]) if c in found]
-    if violations:
-        # Báo vi phạm qua marker riêng, không kèm traceback của harness; mã học viên chưa chạy.
-        print("__LEARNER_CONSTRAINT__"+json.dumps(violations),file=sys.stderr)
-        sys.exit(1)
-    scope={"__name__":"__main__"}
-    if spec["execution"]["mode"]=="function":
-        args=tc.get("arguments")
-        style=tc.get("call_style")
-        if not isinstance(args,list): raise ValueError("ARGUMENTS_MUST_BE_ARRAY")
-        if style not in ("spread","single"): raise ValueError("CALL_STYLE_REQUIRED")
-        if style=="single" and len(args)!=1: raise ValueError("SINGLE_CALL_REQUIRES_ONE_ARGUMENT")
-        stdout=sys.stdout
-        sys.stdout=io.StringIO()
-        try:
-            exec(compile(tree,"<submission>","exec"),scope,scope)
-            fn=scope[spec["execution"]["entrypoint"]]
-            value=fn(*args) if style=="spread" else fn(args[0])
-        finally: sys.stdout=stdout
-        print(json.dumps(value,ensure_ascii=False,allow_nan=False))
-    else:
-        sys.stdin=io.StringIO(tc["input"])
         exec(compile(tree,"<submission>","exec"),scope,scope)
+        fn=scope[spec["execution"]["entrypoint"]]
+        value=fn(*args) if style=="spread" else fn(args[0])
+    finally: sys.stdout=stdout
+    print(json.dumps(value,ensure_ascii=False,allow_nan=False))
+else:
+    sys.stdin=io.StringIO(tc["input"])
+    exec(compile(tree,"<submission>","exec"),scope,scope)
 `;
 
 const JAVASCRIPT = `const fs = require('fs'), vm = require('vm');
@@ -136,7 +125,6 @@ export function staticConstraints(code: string, spec: Specification): string[] {
             if (new RegExp('\\b' + name + '\\b').test(stripped)) found.add(name);
         }
     } else if (spec.language === 'python') return []; // Enforced on AST inside the isolated Python harness.
-    else if (spec.required_constructs.length || spec.forbidden_constructs.length) return ['SQL_CONSTRAINT_REQUIRES_SQL_POLICY'];
     return [...spec.required_constructs.filter(c => !found.has(c)).map(c => 'CONSTRAINT_REQUIRED:' + c),
         ...spec.forbidden_constructs.filter(c => found.has(c)).map(c => 'CONSTRAINT_FORBIDDEN:' + c)];
 }
@@ -156,7 +144,7 @@ export function pythonConstraintViolations(stderr: string): string[] | null {
 export function sandboxInput(code: string, draft: Draft, spec: Specification, index: number) {
     const tc=draft.test_cases[index];
     return {code,specification:{language:spec.language,execution:spec.execution,required_constructs:spec.required_constructs,forbidden_constructs:spec.forbidden_constructs},
-        test:{input:tc.input,arguments:tc.arguments,call_style:tc.call_style,fixture_sql:tc.fixture_sql},fixture_sql:draft.fixture_sql};
+        test:{input:tc.input,arguments:tc.arguments,call_style:tc.call_style}};
 }
 
 export function executionTimeoutMs(language: string): number {
@@ -174,7 +162,7 @@ function testContractErrors(draft: Draft, spec: Specification): string[] {
             if (!['spread', 'single'].includes(tc.call_style || '')) errors.push(`TEST_${index + 1}_CALL_STYLE_REQUIRED`);
             if (tc.call_style === 'single' && tc.arguments?.length !== 1) errors.push(`TEST_${index + 1}_SINGLE_REQUIRES_ONE_ARGUMENT`);
         } else if (typeof tc.input !== 'string' || tc.arguments != null || tc.call_style != null) {
-            errors.push(`TEST_${index + 1}_STDIO_OR_SQL_INPUT_REQUIRED`);
+            errors.push(`TEST_${index + 1}_STDIO_INPUT_REQUIRED`);
         }
     });
     return errors;
@@ -187,7 +175,7 @@ async function executeSandboxCase(code: string, draft: Draft, spec: Specificatio
     const language = spec.language === 'cpp' ? 'CPP' : spec.language === 'javascript' ? 'JAVASCRIPT' : 'PYTHON';
     const stdin = spec.language === 'cpp' ? tc.input || '' : JSON.stringify(sandboxInput(code, draft, spec, index));
     try {
-        // SQL uses the Python/SQLite harness; every language executes on EC2 Docker.
+        // Every language executes on EC2 Docker.
         const output = await sandboxService.execute(source, language, {
             inputData: stdin,
             timeoutMs: executionTimeoutMs(spec.language),
@@ -215,7 +203,7 @@ async function executeSandboxCase(code: string, draft: Draft, spec: Specificatio
 
 export async function runExercise(rawDraft: unknown, rawSpec: unknown, code?: string) {
     const draft = draftSchema.parse(rawDraft), spec = specificationSchema.parse(rawSpec);
-    if ((spec.language === 'cpp' && spec.execution.mode !== 'stdio') || (spec.language === 'sql' && (spec.execution.mode !== 'sql' || spec.execution.dialect !== 'sqlite'))
+    if ((spec.language === 'cpp' && spec.execution.mode !== 'stdio')
         || (['python','javascript'].includes(spec.language) && !['function','stdio'].includes(spec.execution.mode))) throw Error('EXECUTION_MODE_MISMATCH');
     const source = code ?? draft.reference_solution;
     if (!source.trim() || source.length > 20000) throw Error('SOURCE_SIZE_INVALID');

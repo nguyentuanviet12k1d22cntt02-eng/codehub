@@ -4,7 +4,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class TestCase(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
-    # Function exercises use typed arguments.  stdio and SQL retain input as
+    # Function exercises use typed arguments.  stdio retains input as
     # exact text because whitespace is part of their execution contract.
     input: Optional[str] = None
     arguments: Optional[list[Any]] = None
@@ -13,7 +13,6 @@ class TestCase(BaseModel):
     is_hidden: bool
     category: Literal["normal", "boundary"]
     explanation: str = Field(min_length=5)
-    fixture_sql: Optional[str] = None
 
 
 class Hints(BaseModel):
@@ -35,7 +34,6 @@ class ExerciseDraft(BaseModel):
     hints: Hints
     constraints: list[str]
     common_pitfall_warning: str
-    fixture_sql: Optional[str] = None
 
 
 class CriticReview(BaseModel):

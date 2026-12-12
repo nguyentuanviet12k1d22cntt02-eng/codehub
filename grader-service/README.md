@@ -104,8 +104,7 @@ AWS_DOCKER_GRADER_TOKEN=<same random token as GRADER_API_TOKEN on EC2>
 ```
 
 Redeploy the Render backend after changing the environment. `AWS_DOCKER` is the
-default for Python, JavaScript, C, C++, and SQL; the URL and token must be configured.
-SQL runs through the Python image with an SQLite wrapper inside the Docker sandbox.
+default for Python, JavaScript, C, and C++; the URL and token must be configured.
 
 ## API example
 

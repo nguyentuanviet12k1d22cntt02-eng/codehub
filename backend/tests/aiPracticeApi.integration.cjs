@@ -185,9 +185,9 @@ test('B16 gửi tin thứ hai khi lượt trước của cùng phiên chưa xong
 
 test('B04/B05 câu hỏi chọn ngôn ngữ được giữ: trả lời "C++" làm request tiếp theo mang language=cpp', { skip }, async () => {
   queue(request => ({ report: H.reports.chat(request, 'Bạn muốn dùng ngôn ngữ nào?', { intent: 'REQUEST_ADAPTIVE_EXERCISE',
-    pending_confirmation: { type: 'ROUTING_CLARIFICATION', original_user_request: 'cho tôi bài tập về mảng' }, suggested_options: ['Python', 'JavaScript', 'C++', 'SQL'] }) }));
+    pending_confirmation: { type: 'ROUTING_CLARIFICATION', original_user_request: 'cho tôi bài tập về mảng' }, suggested_options: ['Python', 'JavaScript', 'C++'] }) }));
   const first = await start(ctx.users.a, 'cho tôi bài tập về mảng');
-  assert.deepEqual(first.complete.aiMessage.metadata.suggestedOptions, ['Python', 'JavaScript', 'C++', 'SQL']);
+  assert.deepEqual(first.complete.aiMessage.metadata.suggestedOptions, ['Python', 'JavaScript', 'C++']);
   queue(request => ({ report: H.reports.chat(request, 'Đã chọn C++') }));
   await reply(ctx.users.a, first.complete.sessionId, 'C++');
   const sent = ctx.ai.state.requests.at(-1);

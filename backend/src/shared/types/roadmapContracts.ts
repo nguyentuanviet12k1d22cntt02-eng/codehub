@@ -3,7 +3,7 @@
  * Tuân thủ theo Đặc tả Giai đoạn 0 (docs/dac_ta_giai_doan_0.md) & .agent/specs/current-task.md
  */
 
-export type SupportedLanguage = 'PYTHON' | 'JAVASCRIPT' | 'CPP' | 'SQL';
+export type SupportedLanguage = 'PYTHON' | 'JAVASCRIPT' | 'CPP';
 
 export type SurveyVerificationStatus = 
   | 'VERIFIED_COURSE_COMPLETION'

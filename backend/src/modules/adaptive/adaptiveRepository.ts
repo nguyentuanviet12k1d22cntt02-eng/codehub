@@ -21,9 +21,9 @@ let ready: Promise<unknown> | undefined;
 export function ensureStorage() {
     if (!ready) {
         ready = (async () => {
-            for (const sql of schemaStatements) {
+            for (const statement of schemaStatements) {
                 try {
-                    await prisma.$executeRawUnsafe(sql);
+                    await prisma.$executeRawUnsafe(statement);
                 } catch (e: any) {
                     console.warn(`[ensureStorage] Notice: ${e.message}`);
                 }
@@ -35,7 +35,7 @@ export function ensureStorage() {
     }
     return ready;
 }
-const rows = (sql:string,...args:any[]):Promise<any[]> => prisma.$queryRawUnsafe(sql,...args);
+const rows = (query:string,...args:any[]):Promise<any[]> => prisma.$queryRawUnsafe(query,...args);
 
 /**
  * A RUNNING row whose backend died (restart, crash) is never finished by anyone.

@@ -110,7 +110,7 @@ rõ ràng, một Ví dụ khớp test công khai, chỉ có Ràng buộc khi c�
 đề lan man, giảng lý thuyết hoặc tiết lộ cách giải trong Mô tả.
 Tuân thủ execution.mode: function dùng arguments có kiểu và call_style tường minh (spread hoặc single),
 không được dùng input JSON mơ hồ; stdio chạy chương trình Python/JavaScript/C++
-với stdin/stdout văn bản, không gọi solution; sql thực thi truy vấn SQLite, không gọi hàm.
+với stdin/stdout văn bản, không gọi solution.
 Nếu learner_evidence.avoid_function_syntax=true, không chấp thuận đề, mã khung hay lý thuyết
 bắt học viên tự định nghĩa hàm, tham số hoặc return khi chúng không phải mục tiêu học.
 Việc nghiệm mẫu qua test không chứng minh test đúng; kiểm tra expected_output bằng suy luận

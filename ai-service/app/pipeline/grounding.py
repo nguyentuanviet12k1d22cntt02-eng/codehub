@@ -7,7 +7,7 @@ from app.services.knowledge_graph_service import _fold_topic, lesson_frontmatter
 class GroundingService:
     def retrieve(self, spec, kg):
         concept = kg.get_concept(spec.language, spec.target_concept)
-        folder = ROOT.parent / "docs" / "Dữ liệu nội dung bài học" / {"python": "Python", "javascript": "JS", "cpp": "C++", "sql": "SQL"}[spec.language]
+        folder = ROOT.parent / "docs" / "Dữ liệu nội dung bài học" / {"python": "Python", "javascript": "JS", "cpp": "C++"}[spec.language]
         keywords = [k for k in _fold_topic(spec.concept_title or "").split() if len(k) > 3]
         lesson_mappings = kg.graphs.get(spec.language, {}).get("lesson_mappings", {})
         mapped_lesson_ids = {
@@ -42,6 +42,6 @@ class GroundingService:
             if lesson_id:
                 source["lesson_id"] = lesson_id
             sources.append(source)
-        graph_file = {"python": "python", "javascript": "javascript", "cpp": "cpp", "sql": "sql"}[spec.language] + "SkillGraph.json"
+        graph_file = {"python": "python", "javascript": "javascript", "cpp": "cpp"}[spec.language] + "SkillGraph.json"
         sources.insert(0, {"id": "ai-service/data/" + graph_file + "#" + spec.target_concept, "sha256": digest(concept), "excerpt": concept})
         return {"concept": concept, "sources": sources, "retrieval_method": "local_graph_and_keyword_search"}

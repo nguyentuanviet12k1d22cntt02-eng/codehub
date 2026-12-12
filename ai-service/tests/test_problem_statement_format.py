@@ -80,16 +80,6 @@ class ProblemStatementFormatTests(unittest.TestCase):
         self.assertIn("[2,3,4]", value["problem_statement"])
         self.assertEqual([], validate_statement(ExerciseDraft.model_validate(value), "function"))
 
-    def test_sql_example_uses_the_public_fixture_and_expected_rows(self):
-        value = draft()
-        value["test_cases"][0]["fixture_sql"] = "CREATE TABLE items(x); INSERT INTO items VALUES (1);"
-        value["test_cases"][0]["expected_output"] = "[[1]]"
-        value["problem_statement"] = format_statement(value, "sql")
-        value["statement_format_version"] = 2
-        self.assertIn("CREATE TABLE items(x)", value["problem_statement"])
-        self.assertIn("**Output**\n```text\n[[1]]", value["problem_statement"])
-        self.assertEqual([], validate_statement(ExerciseDraft.model_validate(value), "sql"))
-
     def test_generator_marks_every_new_draft_for_validation(self):
         class Client:
             def json(self, *_args):

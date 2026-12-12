@@ -112,7 +112,6 @@ export const normalizeCodeLanguage = (lang?: string, codeSnippet?: string): stri
     const raw = (lang || '').toLowerCase();
     if (raw.includes('c++') || raw.includes('cpp') || raw === 'c') return 'cpp';
     if (raw.includes('js') || raw.includes('javascript') || raw.includes('ts') || raw.includes('typescript')) return 'javascript';
-    if (raw.includes('sql')) return 'sql';
     if (codeSnippet && /#include\s*<|using\s+namespace\s+std|std::/i.test(codeSnippet)) return 'cpp';
     if (codeSnippet && /console\.log|function\s*\(|let\s+|const\s+/i.test(codeSnippet)) return 'javascript';
     return 'python';

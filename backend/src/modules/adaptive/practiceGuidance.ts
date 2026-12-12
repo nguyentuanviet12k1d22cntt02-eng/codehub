@@ -16,7 +16,7 @@ export interface PracticeGuidance {
 export function isGraderFailure(result: any): boolean {
     if (['INFRA_ERROR', 'CONTRACT_VIOLATION'].includes(result?.status)) return true;
     const errors: string[] = Array.isArray(result?.errors) ? result.errors.map(String) : [];
-    if (errors.some(error => /^(?:TEST_\d+_|UNSUPPORTED_CONSTRAINT|SQL_CONSTRAINT_REQUIRES_SQL_POLICY|SANDBOX_)/.test(error))) return true;
+    if (errors.some(error => /^(?:TEST_\d+_|UNSUPPORTED_CONSTRAINT|SANDBOX_)/.test(error))) return true;
     return (Array.isArray(result?.test_results) ? result.test_results : [])
         .some((item: any) => item?.status === 'INFRA_ERROR' || /(?:ARGUMENTS_MUST_BE_ARRAY|CALL_STYLE_REQUIRED|SINGLE_CALL_REQUIRES_ONE_ARGUMENT)/.test(String(item?.stderr || '')));
 }

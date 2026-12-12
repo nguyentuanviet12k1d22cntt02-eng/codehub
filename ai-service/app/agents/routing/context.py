@@ -8,7 +8,7 @@ def _mentioned_languages(value):
     words = set(_fold_topic(value).split())
     found = {language for language, names in {
         "python": {"python"}, "javascript": {"javascript", "js"},
-        "cpp": {"cpp"}, "sql": {"sql"},
+        "cpp": {"cpp"},
     }.items() if words.intersection(names)}
     if "c++" in value.casefold():
         found.add("cpp")
@@ -26,7 +26,7 @@ def _open_ended_learning_request(value):
     return not any(phrase in folded for phrase in explicit_modes)
 
 def _language_only_reply(value):
-    return _fold_topic(value) in {"python", "javascript", "js", "c", "cpp", "sql"} and len(_mentioned_languages(value)) == 1
+    return _fold_topic(value) in {"python", "javascript", "js", "c", "cpp"} and len(_mentioned_languages(value)) == 1
 
 
 class RoutingContextMixin:
@@ -38,7 +38,7 @@ class RoutingContextMixin:
         resumed_choice = pending.get("resumed_mode_choice")
         if (isinstance(resumed_choice, str) and
                 _mentioned_languages(user_text) == {pending.get("language")} and
-                _fold_topic(user_text) in {"python", "javascript", "js", "c", "cpp", "sql"}):
+                _fold_topic(user_text) in {"python", "javascript", "js", "c", "cpp"}):
             selected_text = resumed_choice
         intent = {"hoc ly thuyet": "EXPLAIN_CONCEPT",
                   "lam bai thuc hanh": "REQUEST_ADAPTIVE_EXERCISE"}.get(_fold_topic(selected_text))
@@ -58,7 +58,7 @@ class RoutingContextMixin:
                 or not all(isinstance(item, str) for item in [*required, *forbidden])
                 or (set(required) | set(forbidden)) - self.ALLOWED_CONSTRUCTS[language]
                 or set(required) & set(forbidden)
-                or not isinstance(ordered, bool) or (ordered and language != "sql")):
+                or not isinstance(ordered, bool) or ordered):
             raise PipelineError("ROUTING_SCHEMA_INVALID", "Ràng buộc của lựa chọn học tập đã lưu không hợp lệ.")
         original = pending.get("original_user_request")
         return RoutingDecision(
@@ -83,7 +83,7 @@ class RoutingContextMixin:
             r"(?:(?:tôi|toi|mình|minh|em)\s+)?(?:muốn|muon|cần|can)\s+"
             r"(?:học|hoc)\s+(?:(?:về|ve)\s+)?(?P<topic>.+?)"
             r"(?:\s+(?:trong|bằng|bang|với|voi)\s+"
-            r"(?:python|javascript|js|c\+\+|cpp|sql))?[.!?]*",
+            r"(?:python|javascript|js|c\+\+|cpp))?[.!?]*",
             user_text.strip(), re.IGNORECASE,
         )
         subject = match["topic"].strip() if match else user_text.strip() if subject_only else None

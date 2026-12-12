@@ -9,6 +9,7 @@ const normalize = value => value.replace(/\r\n/g, '\n');
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 
 function list(directory, extensions) {
+    if (!fs.existsSync(path.join(root, directory))) return [];
     return fs.readdirSync(path.join(root, directory), { withFileTypes: true }).flatMap(item => {
         const relative = directory + '/' + item.name;
         if (item.isDirectory() && !['__pycache__', 'node_modules', '.venv', 'venv'].includes(item.name))
@@ -26,10 +27,11 @@ const groups = [
         list('ai-service/app/agents', ['.py']).filter(file => !file.endsWith('/adaptive_agent_orchestrator.py'))],
     ['Hợp đồng dữ liệu, pipeline và validator', [
         ...list('ai-service/app/contracts', ['.py']), ...list('ai-service/app/pipeline', ['.py']),
-        ...list('ai-service/app/validation', ['.py']),
+        ...list('ai-service/app/validation', ['.py']), ...list('ai-service/app/llm/pipeline', ['.py']),
     ]],
     ['Đồ thị, trạng thái, lịch sử và pool key', [
         ...list('ai-service/app/services', ['.py']), 'ai-service/app/llm/key_pool_manager.py',
+        'ai-service/app/llm/key_admin_client.py', ...list('ai-service/app/llm/providers', ['.py']),
     ]],
     ['Backend điều phối, lưu trữ, retry, chấm bài và feedback', [
         ...list('backend/src/modules/adaptive', ['.ts']),
@@ -51,12 +53,16 @@ const groups = [
             'PracticeGuidanceCard.tsx', 'PracticeGuidanceCard.css', 'practiceGuidanceResult.ts', 'editorDiagnostics.ts']
             .map(file => 'frontend/src/features/adaptive-learning/components/' + file),
     ]],
-    ['Client legacy / tương thích, không phải đường API adaptive hiện tại', [
-        'ai-service/app/llm/omniroute_client.py',
+    ['Agent và client legacy / tương thích, không phải đường API adaptive hiện tại', [
+        'ai-service/core/adaptive_agent_orchestrator.py', 'ai-service/app/agents/adaptive_agent_orchestrator.py',
+        'ai-service/app/llm/omniroute_client.py', 'ai-service/core/omniroute_client.py',
+        ...list('ai-service/app/legacy', ['.py']),
     ]],
     ['Kiểm thử hồi quy liên quan, không tự chạy khi sinh tài liệu', [
+        ...list('ai-service/tests/fixtures', ['.py']), ...list('ai-service/tests/pipeline', ['.py']),
+        ...list('ai-service/tests/routing', ['.py']),
         ...['test_missing_learning_topic.py', 'test_router_concept_consistency.py', 'test_llm_catalog_routing.py',
-            'test_pipeline_v3.py', 'test_constrained_exercise_repair.py', 'test_set_generation_regression.py',
+            'test_pipeline_v3.py', 'test_refactor_compatibility.py', 'test_constrained_exercise_repair.py', 'test_set_generation_regression.py',
             'test_problem_statement_format.py', 'test_exercise_count.py', 'test_batch_failure_regression.py',
             'test_learner_knowledge_contract.py', 'test_practice_feedback.py', 'test_adaptive_agent.py']
             .map(file => 'ai-service/tests/' + file),
@@ -71,7 +77,8 @@ const groups = [
 ];
 
 const seen = new Set();
-const entries = groups.flatMap(([group, files], groupIndex) => files.map(file => {
+// Sources removed from the repository are dropped from the snapshot.
+const entries = groups.flatMap(([group, files], groupIndex) => files.filter(file => fs.existsSync(path.join(root, file))).map(file => {
     if (seen.has(file)) throw Error('Duplicate source: ' + file);
     seen.add(file);
     const absolute = path.resolve(root, file);
@@ -99,8 +106,10 @@ for (const entry of entries)
 output.push('', '## B.2. Dữ liệu catalog mà pipeline đọc', '',
     'Graph là nguồn dữ liệu, không phải agent. Bảng ghi inventory/hash; alias và resolver có nguyên code trong KnowledgeGraphService. Không sao chép kho bài giảng hoặc dữ liệu huấn luyện vào phụ lục code.', '',
     '| Ngôn ngữ | File | Skill | Lesson mapping | SHA-256 |', '| --- | --- | ---: | ---: | --- |');
-for (const language of ['python', 'javascript', 'cpp', 'sql']) {
-    const file = 'ai-service/data/' + language + 'SkillGraph.json';
+for (const language of ['python', 'javascript', 'cpp']) {
+    const file = ['ai-service/data/', 'backend/src/infrastructure/data/'].map(dir => dir + language + 'SkillGraph.json')
+        .find(candidate => fs.existsSync(path.join(root, candidate)));
+    if (!file) throw Error('Missing skill graph: ' + language);
     const raw = fs.readFileSync(path.join(root, file));
     const graph = JSON.parse(raw.toString('utf8').replace(/^\uFEFF/, ''));
     output.push(`| ${language} | ${file} | ${(graph.skills || []).length} | ${Object.keys(graph.lesson_mappings || {}).length} | \`${sha256(raw)}\` |`);

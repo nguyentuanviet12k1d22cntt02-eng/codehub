@@ -3,7 +3,7 @@
  * Đồng bộ 1:1 với backend/src/shared/types/roadmapContracts.ts
  */
 
-export type SupportedLanguage = 'PYTHON' | 'JAVASCRIPT' | 'CPP' | 'SQL';
+export type SupportedLanguage = 'PYTHON' | 'JAVASCRIPT' | 'CPP';
 
 export type SurveyVerificationStatus = 
   | 'VERIFIED_COURSE_COMPLETION'

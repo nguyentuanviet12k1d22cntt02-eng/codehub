@@ -46,7 +46,7 @@ class ExecutionResult(BaseModel):
     )
     runtime: str = Field(
         default="python",
-        description="Môi trường chạy: python, cpp, javascript, sql"
+        description="Môi trường chạy: python, cpp, javascript"
     )
     raw_error: Optional[str] = Field(
         default=None,

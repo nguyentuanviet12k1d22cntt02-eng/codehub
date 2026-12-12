@@ -26,7 +26,6 @@ export const CourseCurriculum: React.FC<CourseCurriculumProps> = ({ modules, cou
     // Bài khoá vừa được bấm: hiện gợi ý cần học bài nào trước.
     const [lockedHint, setLockedHint] = useState<string | null>(null);
     const isCpp = /c\+\+/i.test(courseTitle || '');
-    const isSql = /sql/i.test(courseTitle || '');
     const isJs = /javascript|js\b/i.test(courseTitle || '');
     // Admin/giáo viên được miễn khoá (reason ROLE); blockedBy cho biết học viên cùng tiến độ sẽ bị khoá.
     const staffView = !!sequentialUnlock && modules.some(m => m.chapters.some(c => c.lessons.some(l => l.access?.reason === 'ROLE')));
@@ -48,8 +47,6 @@ export const CourseCurriculum: React.FC<CourseCurriculumProps> = ({ modules, cou
                     <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
                         isCpp
                             ? 'bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 border-sky-100 dark:border-sky-900/40'
-                            : isSql
-                            ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border-teal-100 dark:border-teal-900/40'
                             : isJs
                             ? 'bg-[#FFFDF2] text-[#111111] border-[#F7DF1E]'
                             : 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border-blue-100 dark:border-blue-900/40'
@@ -113,8 +110,6 @@ export const CourseCurriculum: React.FC<CourseCurriculumProps> = ({ modules, cou
                                 isExpanded
                                     ? isCpp
                                         ? 'border-2 border-[#0089C9] shadow-sm'
-                                        : isSql
-                                        ? 'border-2 border-[#00758F] shadow-sm'
                                         : isJs
                                         ? 'border-2 border-[#F7DF1E] shadow-[0_4px_20px_rgba(247,223,30,0.15)]'
                                         : 'border-2 border-[#306998] shadow-sm'
@@ -122,8 +117,6 @@ export const CourseCurriculum: React.FC<CourseCurriculumProps> = ({ modules, cou
                                     ? 'border border-[#E5E7EB] dark:border-slate-800 hover:border-[#F7DF1E] shadow-[0_2px_10px_rgba(0,0,0,0.03)]'
                                     : isCpp
                                     ? 'border border-[#E5E7EB] dark:border-slate-800 hover:border-[#0089C9]'
-                                    : isSql
-                                    ? 'border border-[#E5E7EB] dark:border-slate-800 hover:border-[#00758F]'
                                     : 'border border-[#E5E7EB] dark:border-slate-800 hover:border-[#306998]'
                             }`}
                         >
@@ -133,8 +126,6 @@ export const CourseCurriculum: React.FC<CourseCurriculumProps> = ({ modules, cou
                                     isExpanded
                                         ? isCpp
                                             ? 'bg-sky-50/40 dark:bg-sky-950/20'
-                                            : isSql
-                                            ? 'bg-teal-50/40 dark:bg-teal-950/20'
                                             : isJs
                                             ? 'bg-[#FFFDF2] dark:bg-slate-900/40'
                                             : 'bg-sky-50/40 dark:bg-sky-950/20'
@@ -147,8 +138,6 @@ export const CourseCurriculum: React.FC<CourseCurriculumProps> = ({ modules, cou
                                     <span className={`inline-flex items-center gap-1.5 text-[11px] px-3 py-0.5 rounded-full border uppercase tracking-wide ${
                                         isCpp
                                             ? 'text-sky-700 dark:text-sky-300 bg-sky-100/80 dark:bg-sky-950/80 border-sky-200/70 dark:border-sky-800/60 font-bold'
-                                            : isSql
-                                            ? 'text-[#00758F] dark:text-teal-300 bg-teal-100/70 dark:bg-teal-950/70 border-teal-200/70 dark:border-teal-800/60 font-bold'
                                             : isJs
                                             ? 'text-[#F7DF1E] bg-[#111111] border-black font-black shadow-xs'
                                             : 'text-[#306998] dark:text-sky-300 bg-sky-100/70 dark:bg-sky-950/70 border-sky-200/70 dark:border-sky-800/60 font-bold'
@@ -173,8 +162,6 @@ export const CourseCurriculum: React.FC<CourseCurriculumProps> = ({ modules, cou
                                 <h4 className={`text-base sm:text-lg font-black text-[#111111] dark:text-white m-0 tracking-tight transition-colors ${
                                     isCpp
                                         ? 'group-hover:text-[#0089C9] dark:group-hover:text-sky-400'
-                                        : isSql
-                                        ? 'group-hover:text-[#00758F] dark:group-hover:text-teal-400'
                                         : isJs
                                         ? 'group-hover:text-[#D9B800] dark:group-hover:text-[#FFE94A]'
                                         : 'group-hover:text-[#306998] dark:group-hover:text-sky-400'
@@ -189,8 +176,6 @@ export const CourseCurriculum: React.FC<CourseCurriculumProps> = ({ modules, cou
                                             className={`h-full rounded-full transition-all duration-500 ${
                                                 isCpp
                                                     ? 'bg-gradient-to-r from-[#0B2948] to-[#0089C9]'
-                                                    : isSql
-                                                    ? 'bg-gradient-to-r from-[#003366] to-[#00758F]'
                                                     : isJs
                                                     ? 'bg-[#F7DF1E]'
                                                     : 'bg-gradient-to-r from-[#306998] to-[#4B8BBE]'
@@ -373,8 +358,6 @@ export const CourseCurriculum: React.FC<CourseCurriculumProps> = ({ modules, cou
                                                                     ? 'bg-[#111111] text-white border-2 border-[#F7DF1E] shadow-[0_6px_24px_rgba(247,223,30,0.15)]'
                                                                     : isCpp
                                                                     ? 'bg-gradient-to-r from-sky-50/90 via-slate-50/70 to-blue-50/90 dark:from-sky-950/30 dark:via-slate-900/25 dark:to-blue-950/30 border border-sky-200/80 dark:border-sky-800/60 shadow-sm hover:shadow-md'
-                                                                    : isSql
-                                                                    ? 'bg-gradient-to-r from-teal-50/90 via-slate-50/70 to-cyan-50/90 dark:from-teal-950/30 dark:via-slate-900/25 dark:to-cyan-950/30 border border-teal-200/80 dark:border-teal-800/60 shadow-sm hover:shadow-md'
                                                                     : 'bg-gradient-to-r from-sky-50/90 via-slate-50/70 to-blue-50/90 dark:from-sky-950/30 dark:via-slate-900/25 dark:to-blue-950/30 border border-sky-200/80 dark:border-sky-800/60 shadow-sm hover:shadow-md'
                                                             }`}
                                                         >
@@ -385,8 +368,6 @@ export const CourseCurriculum: React.FC<CourseCurriculumProps> = ({ modules, cou
                                                                         ? 'bg-[#F7DF1E] text-[#111111]'
                                                                         : isCpp
                                                                         ? 'bg-gradient-to-tr from-[#0B2948] to-[#0089C9] text-white shadow-sky-500/20'
-                                                                        : isSql
-                                                                        ? 'bg-gradient-to-tr from-[#003366] to-[#00758F] text-white shadow-teal-500/20'
                                                                         : 'bg-gradient-to-tr from-[#306998] to-[#4B8BBE] text-white shadow-sky-500/20'
                                                                 }`}>
                                                                     <Terminal className="w-5 h-5" />
@@ -397,11 +378,9 @@ export const CourseCurriculum: React.FC<CourseCurriculumProps> = ({ modules, cou
                                                                             ? 'text-[#111111] bg-[#F7DF1E] border border-yellow-400'
                                                                             : isCpp
                                                                             ? 'text-sky-700 dark:text-sky-300 bg-sky-100/80 dark:bg-sky-950/70 border border-sky-200 dark:border-sky-800/60 font-bold'
-                                                                            : isSql
-                                                                            ? 'text-[#00758F] dark:text-teal-300 bg-teal-100/80 dark:bg-teal-950/70 border border-teal-200 dark:border-teal-800/60 font-bold'
                                                                             : 'text-[#306998] dark:text-sky-300 bg-sky-100/80 dark:bg-sky-950/70 border border-sky-200 dark:border-sky-800/60 font-bold'
                                                                     }`}>
-                                                                        <Sparkles className={`w-3 h-3 ${isJs ? 'text-[#111111]' : isCpp ? 'text-[#0089C9]' : isSql ? 'text-[#F29111]' : 'text-[#FFE873]'}`} />
+                                                                        <Sparkles className={`w-3 h-3 ${isJs ? 'text-[#111111]' : isCpp ? 'text-[#0089C9]' : 'text-[#FFE873]'}`} />
                                                                         <span>Luyện tập tổng hợp: {topicLabel}</span>
                                                                     </span>
                                                                     <h5 className={`text-sm sm:text-base font-bold m-0 mt-0.5 ${isJs ? 'text-white' : 'text-[#111111] dark:text-white'}`}>
@@ -442,8 +421,6 @@ export const CourseCurriculum: React.FC<CourseCurriculumProps> = ({ modules, cou
                                                                         ? 'bg-[#F7DF1E] hover:bg-[#FFE94A] text-[#111111] shadow-[0_4px_16px_rgba(247,223,30,0.35)]'
                                                                         : isCpp
                                                                         ? 'bg-gradient-to-r from-[#0B2948] to-[#0089C9] hover:from-[#081F37] hover:to-[#007AB3] text-white shadow-sky-500/20'
-                                                                        : isSql
-                                                                        ? 'bg-gradient-to-r from-[#003366] to-[#00758F] hover:from-[#00274D] hover:to-[#006277] text-white shadow-teal-500/20'
                                                                         : 'bg-gradient-to-r from-[#306998] to-[#4B8BBE] hover:from-[#28577E] hover:to-[#3E74A1] text-white shadow-sky-500/20'
                                                                 }`}
                                                             >

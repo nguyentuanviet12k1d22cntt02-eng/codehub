@@ -67,8 +67,6 @@ def fixture_route(data):
         "Tạo bài Python về array": ("REQUEST_ADAPTIVE_EXERCISE", "python", "PY-LIST-01", "array"),
         "Tạo bài tập về while trong Python": ("REQUEST_ADAPTIVE_EXERCISE", "python", "PY-FLOW-02", "while"),
         "Xin chào, tạo bài tập Python": ("REQUEST_ADAPTIVE_EXERCISE", "python", None, None),
-        "Cho bài SQL về SELECT": ("REQUEST_ADAPTIVE_EXERCISE", "sql", "SQL-DQL-01", "SELECT"),
-        "Tạo bài SQL về SELECT": ("REQUEST_ADAPTIVE_EXERCISE", "sql", "SQL-DQL-01", "SELECT"),
         "Bài dễ hơn": ("REQUEST_ADAPTIVE_EXERCISE", "javascript", "JS-FUNC-01", None),
         "Giải thích thêm lý thuyết": ("EXPLAIN_CONCEPT", "python", "PY-FLOW-03", None),
         "Tạo bài tập Python dùng while, không dùng for và không dùng sum": ("REQUEST_ADAPTIVE_EXERCISE", "python", "PY-FLOW-02", "while"),
@@ -585,7 +583,6 @@ class PipelineTests(unittest.TestCase):
     def test_while_not_greeting(self):
         self.assertEqual(IntentRouterAgent().route("Tạo bài tập về while trong Python").intent,"REQUEST_ADAPTIVE_EXERCISE")
         self.assertEqual(IntentRouterAgent().route("Xin chào, tạo bài tập Python").intent,"REQUEST_ADAPTIVE_EXERCISE")
-        self.assertEqual(IntentRouterAgent().route("Cho bài SQL về SELECT").language,"sql")
 
     def test_followup_preserves_concept(self):
         r=IntentRouterAgent().route("Bài dễ hơn",{"language":"javascript","last_concept_id":"JS-FUNC-01"})
@@ -606,11 +603,10 @@ class PipelineTests(unittest.TestCase):
         self.assertIn("không dùng",spec.user_request)
 
     def test_cold_start_explicit_is_diagnostic(self):
-        r=IntentRouterAgent().route("Tạo bài SQL về SELECT")
+        r=IntentRouterAgent().route("Tạo bài C++ dùng while")
         spec=AdaptiveExercisePlanner().plan_exercise(r,"u")
-        self.assertEqual(spec.language,"sql")
+        self.assertEqual(spec.language,"cpp")
         self.assertEqual(spec.mode,"diagnostic")
-        self.assertEqual(spec.execution["dialect"],"sqlite")
         self.assertIsNone(spec.learner_evidence["mastery"])
 
     def test_cpp_spec_matches_real_program_entrypoint(self):
@@ -709,15 +705,12 @@ class PipelineTests(unittest.TestCase):
         self.assertFalse(SchemaValidator.validate(draft)[0])
 
     def test_schema_feedback_identifies_invalid_nested_json(self):
-        # SQL-SORT-01 is intentionally not published.  Use a published
-        # Python lesson because this test verifies JSON output validation,
-        # not SQL curriculum availability.
+        # A published Python lesson: this test verifies JSON output validation.
         spec=AdaptiveExercisePlanner().plan_exercise(IntentRouterAgent().route('Tạo bài Python về dictionary'),'u',
             learner_context={"states":{"PY-FUNC-01":{"mastery":.8,"attempts":4,"confidence":.7}}})
         self.assertEqual(spec.execution['comparator'], 'json')
         draft=copy.deepcopy(DRAFT)
         for index,tc in enumerate(draft['test_cases']):
-            tc['fixture_sql']=f'CREATE TABLE t(x); INSERT INTO t VALUES ({index});'
             tc['expected_output']="[['Lan']]"
         passed,errors=SchemaValidator.validate(draft,spec)
         self.assertFalse(passed)

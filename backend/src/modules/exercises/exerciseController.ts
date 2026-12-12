@@ -24,9 +24,8 @@ export const runCodeDynamic = async (req: Request, res: Response): Promise<void>
         }
 
         const isCpp = /#include\s*<|std::/i.test(code);
-        const isSql = /SELECT|FROM|WHERE|INSERT|UPDATE|DELETE/i.test(code);
         const isJs = /console\.log|function\s*\(|let\s+|const\s+|var\s+/i.test(code);
-        const execLanguage = language || (isCpp ? 'CPP' : isSql ? 'SQL' : isJs ? 'JAVASCRIPT' : 'PYTHON');
+        const execLanguage = language || (isCpp ? 'CPP' : isJs ? 'JAVASCRIPT' : 'PYTHON');
         const result = await exerciseService.runDynamicCode(code, execLanguage as any, input || '', 5000);
 
         if (result.status === 'TIMEOUT') {
@@ -264,9 +263,8 @@ export const submitExercise = async (req: AuthenticatedRequest, res: Response, n
         const lessonCode = exercise.lesson?.lessonId || '';
         const isPythonExercise = lessonCode.startsWith('LS-');
         const isCppExercise = !isPythonExercise && (lessonCode.startsWith('CPP') || /#include\s*<|std::/i.test(code));
-        const isSqlExercise = !isPythonExercise && !isCppExercise && (lessonCode.startsWith('SQL') || /SELECT|FROM|WHERE/i.test(code));
-        const isJsExercise = !isPythonExercise && !isCppExercise && !isSqlExercise && (lessonCode.startsWith('JS') || /console\.log|function\s*\(|let\s+|const\s+/i.test(code));
-        const execLanguage = isCppExercise ? 'CPP' : isSqlExercise ? 'SQL' : isJsExercise ? 'JAVASCRIPT' : 'PYTHON';
+        const isJsExercise = !isPythonExercise && !isCppExercise && (lessonCode.startsWith('JS') || /console\.log|function\s*\(|let\s+|const\s+/i.test(code));
+        const execLanguage = isCppExercise ? 'CPP' : isJsExercise ? 'JAVASCRIPT' : 'PYTHON';
 
         // 2. Phân tích tĩnh AST & cấu trúc logic code (không chặn testcase chạy để học viên vẫn xem được output)
         let astResult: ReturnType<typeof StaticCodeAnalyzer.analyze> = { isValid: true, error: null, warnings: [] };

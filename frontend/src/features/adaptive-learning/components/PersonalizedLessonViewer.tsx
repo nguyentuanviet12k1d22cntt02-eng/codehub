@@ -116,8 +116,8 @@ export const PersonalizedLessonViewer: React.FC<PersonalizedLessonViewerProps> =
     const rawLang = String(lesson.exercise?.language || '').toUpperCase();
     const isCpp = rawLang === 'CPP' || rawLang.includes('C++') || (lesson.exercise?.starterCode && /#include\s*<|std::/i.test(lesson.exercise.starterCode));
     const isJs = !isCpp && (rawLang === 'JAVASCRIPT' || rawLang.includes('JS') || (lesson.exercise?.starterCode && /console\.log|function\s*\(|let\s+|const\s+/i.test(lesson.exercise.starterCode)));
-    const monacoLang = rawLang === 'SQL' ? 'sql' : isCpp ? 'cpp' : (isJs ? 'javascript' : 'python');
-    const fileLabel = rawLang === 'SQL' ? 'solution.sql' : isCpp ? 'solution.cpp (C++17)' : (isJs ? 'solution.js' : 'solution.py');
+    const monacoLang = isCpp ? 'cpp' : (isJs ? 'javascript' : 'python');
+    const fileLabel = isCpp ? 'solution.cpp (C++17)' : (isJs ? 'solution.js' : 'solution.py');
     const defaultStarter = isCpp 
         ? '#include <iostream>\nusing namespace std;\n\nint main() {\n    // Nhập dữ liệu và cài đặt giải thuật tại đây:\n    \n    return 0;\n}'
         : (isJs ? '// Viết code JavaScript tại đây\n' : 'def solution():\n    pass');

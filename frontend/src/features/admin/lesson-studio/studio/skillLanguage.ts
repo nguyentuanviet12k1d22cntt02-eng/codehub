@@ -4,7 +4,6 @@ export const graphLanguage = (language: string): string | null => {
     if (l === 'python' || l === 'py') return 'PYTHON';
     if (l === 'javascript' || l === 'js') return 'JAVASCRIPT';
     if (l === 'c++' || l === 'cpp') return 'CPP';
-    if (l === 'sql') return 'SQL';
     return null;
 };
 

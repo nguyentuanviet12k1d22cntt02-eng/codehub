@@ -1,7 +1,7 @@
 // Consolidates previously captured real runs. It never calls a model or fabricates evidence.
 const fs=require('fs'),path=require('path'),crypto=require('crypto'),assert=require('assert/strict');
 const root=path.resolve(__dirname,'../../reviews/ai-pipeline');
-const languages=['python','javascript','cpp','sql'];
+const languages=['python','javascript','cpp'];
 const read=name=>JSON.parse(fs.readFileSync(path.join(root,name),'utf8'));
 const hash=name=>crypto.createHash('sha256').update(fs.readFileSync(path.join(root,name))).digest('hex');
 const files=[];
@@ -16,7 +16,6 @@ const runs=languages.map(language=>{
   const modelCalls=report.agent_traces.flatMap(r=>r.model_calls||[]);
   assert.ok(modelCalls.filter(c=>c.status==='SUCCEEDED').length>=3,language+' real model calls');
   assert.ok(!JSON.stringify(publicReport).includes('reference_solution'),language+' public report hides solution');
-  assert.ok(!JSON.stringify(publicReport).includes('fixture_sql'),language+' public report hides SQL fixtures');
   assert.equal(grading.correct.isPassed,true,language+' correct solution passes');
   assert.equal(grading.wrong.isPassed,false,language+' wrong solution fails');
   assert.equal(grading.repeated.adaptiveFeedback.delta,0,language+' repeated pass has no mastery gain');
@@ -31,9 +30,9 @@ const runs=languages.map(language=>{
       real_wrong_submission_fails:true,duplicate_mastery_gain_prevented:true,judge0_smoke_passes:true}
   };
 });
-for(const name of ['cpp-first-attempt-failed.json','cpp-second-attempt-failed.json','sql-provider-timeout.json','sql-schema-repair-failed.json']) if(fs.existsSync(path.join(root,name))) add(name);
+for(const name of ['cpp-first-attempt-failed.json','cpp-second-attempt-failed.json']) if(fs.existsSync(path.join(root,name))) add(name);
 const result={schema_version:'1.0',kind:'REAL_PIPELINE_EVIDENCE_INDEX',generated_at:new Date().toISOString(),status:'PASSED',
-  statement:'Four real provider pipelines completed without fallback; every published artifact passed deterministic validation, Judge0 execution and critic review.',
+  statement:'Three real provider pipelines completed without fallback; every published artifact passed deterministic validation, Judge0 execution and critic review.',
   runs,retained_failures:files.filter(f=>f.file.includes('failed')||f.file.includes('timeout')),files};
 const encoded=JSON.stringify(result,null,2);
 fs.writeFileSync(path.join(root,'final-verification-summary.json'),encoded);

@@ -2,7 +2,7 @@
 
 **Phạm vi:** `GOAL_PY_BASICS`, Python graph `2.1`, 12 câu `PT-PYB-001`…`012`. **Dùng nội bộ:** tài liệu này chứa đáp án và ca kiểm thử ẩn; không đưa cho học viên. Bản nháp được duyệt phải có SHA-256 `9048eb9f86553977e47f5f99760c73e85c0d8c7122b002cc4de3c0629f1aba68`. Nếu SHA khác, dừng và duyệt lại bản mới.
 
-Trạng thái hiện tại: phần **A–C** có thể kiểm tra ngay; phần **D** cần Docker; phần **E–G** là tiêu chí nghiệm thu khi API và dữ liệu thật được triển khai, **chưa thể báo đạt**. Tình huống ghi `PENDING_IMPLEMENTATION` hoặc `PENDING_REAL_DATA` là tiêu chí cần chạy sau này, **không phải PASS**. Mọi bước FAIL/UNAVAILABLE phải giữ bank phát hành rỗng; không sửa kết quả bằng cách điền cờ `APPROVED` hoặc dùng dữ liệu synthetic. Phạm vi này là pilot **Python Basics**, không chứng nhận JavaScript/C++/SQL hay toàn bộ 59 bài Python.
+Trạng thái hiện tại: phần **A–C** có thể kiểm tra ngay; phần **D** cần Docker; phần **E–G** là tiêu chí nghiệm thu khi API và dữ liệu thật được triển khai, **chưa thể báo đạt**. Tình huống ghi `PENDING_IMPLEMENTATION` hoặc `PENDING_REAL_DATA` là tiêu chí cần chạy sau này, **không phải PASS**. Mọi bước FAIL/UNAVAILABLE phải giữ bank phát hành rỗng; không sửa kết quả bằng cách điền cờ `APPROVED` hoặc dùng dữ liệu synthetic. Phạm vi này là pilot **Python Basics**, không chứng nhận JavaScript/C++ hay toàn bộ 59 bài Python.
 
 ## A. Kiểm tra đúng phiên bản và cấu trúc đề — chạy ngay
 

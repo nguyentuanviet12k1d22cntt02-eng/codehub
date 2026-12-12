@@ -96,16 +96,16 @@ function installStub(after) {
     originals.$executeRawUnsafe = prisma.$executeRawUnsafe;
     originals.$queryRawUnsafe = prisma.$queryRawUnsafe;
     prisma.$executeRawUnsafe = async () => 0;
-    prisma.$queryRawUnsafe = async (sql, userId) => {
-        if (/test_case_skill_tags/.test(sql)) {
+    prisma.$queryRawUnsafe = async (query, userId) => {
+        if (/test_case_skill_tags/.test(query)) {
             if (testCaseTagRows === 'missing') throw Object.assign(new Error('relation "test_case_skill_tags" does not exist'), { code: 'P2010', meta: { code: '42P01' } });
             return testCaseTagRows;
         }
-        if (/item_skill_tags/.test(sql)) {
+        if (/item_skill_tags/.test(query)) {
             if (skillTagRows === 'missing') throw Object.assign(new Error('relation "item_skill_tags" does not exist'), { code: 'P2010', meta: { code: '42P01' } });
             return skillTagRows;
         }
-        return /adaptive_mastery_events/.test(sql) && userId === U ? adaptiveEvents : [];
+        return /adaptive_mastery_events/.test(query) && userId === U ? adaptiveEvents : [];
     };
     const restore = () => { Object.assign(prisma, originals); skillTagRows = []; testCaseTagRows = []; };
     if (after) after(restore);

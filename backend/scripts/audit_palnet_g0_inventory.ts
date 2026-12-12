@@ -9,8 +9,8 @@ import { Pool, PoolClient } from 'pg';
 
 type AggregateRow = Record<string, string | number | boolean | null>;
 
-async function select(client: PoolClient, sql: string): Promise<AggregateRow[]> {
-  const result = await client.query<AggregateRow>(sql);
+async function select(client: PoolClient, query: string): Promise<AggregateRow[]> {
+  const result = await client.query<AggregateRow>(query);
   return result.rows;
 }
 

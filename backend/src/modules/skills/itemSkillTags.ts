@@ -42,19 +42,19 @@ export async function getItemSkillTags(itemType: ItemType | null, language: stri
     const tags = new Map<string, ItemSkills & { itemType: ItemType }>();
     if (itemIds && !itemIds.length) return { available: true, tags };
     const params: unknown[] = [normalizeLanguage(language)];
-    let sql = 'SELECT item_type, item_id::text AS item_id, skill_id, role FROM item_skill_tags WHERE language = $1';
+    let query = 'SELECT item_type, item_id::text AS item_id, skill_id, role FROM item_skill_tags WHERE language = $1';
     if (itemType) {
         params.push(itemType);
-        sql += ` AND item_type = $${params.length}`;
+        query += ` AND item_type = $${params.length}`;
     }
     if (itemIds) {
         params.push(itemIds);
-        sql += ` AND item_id = ANY($${params.length}::uuid[])`;
+        query += ` AND item_id = ANY($${params.length}::uuid[])`;
     }
-    sql += ' ORDER BY item_type, item_id, role, skill_id';
+    query += ' ORDER BY item_type, item_id, role, skill_id';
     let rows: { item_type: ItemType; item_id: string; skill_id: string; role: string }[];
     try {
-        rows = await prisma.$queryRawUnsafe(sql, ...params);
+        rows = await prisma.$queryRawUnsafe(query, ...params);
     } catch (error) {
         if (isMissingTable(error)) return { available: false, tags };
         throw error;

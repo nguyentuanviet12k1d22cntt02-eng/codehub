@@ -15,13 +15,11 @@ GRAPH_FILES = {
     "python": ROOT / "backend/src/infrastructure/data/pythonSkillGraph.json",
     "javascript": ROOT / "backend/src/infrastructure/data/javascriptSkillGraph.json",
     "cpp": ROOT / "backend/src/infrastructure/data/cppSkillGraph.json",
-    "sql": ROOT / "backend/src/infrastructure/data/sqlSkillGraph.json",
 }
 CONTENT_DIRS = {
     "python": ROOT / "docs/Dữ liệu nội dung bài học/Python",
     "javascript": ROOT / "docs/Dữ liệu nội dung bài học/JS",
     "cpp": ROOT / "docs/Dữ liệu nội dung bài học/C++",
-    "sql": ROOT / "docs/Dữ liệu nội dung bài học/SQL",
 }
 
 
@@ -37,7 +35,7 @@ class CatalogFixtureClient:
         context = data.get("context", {})
         lower = request.casefold()
         language = ("cpp" if "c++" in lower else "javascript" if "javascript" in lower else
-                    "sql" if "sql" in lower else "python" if "python" in lower else
+                    "python" if "python" in lower else
                     (context.get("pending_confirmation") or {}).get("language") or context.get("language_hint") or "python")
         if request in ("Học lý thuyết", "Làm bài thực hành"):
             topic = context["pending_confirmation"]["target_concept_id"]
@@ -110,7 +108,7 @@ class LanguageClarificationClient:
         if stage == "ClarificationAgent":
             return {
                 "question": "Bạn muốn học vòng lặp for trong ngôn ngữ nào?",
-                "suggested_options": ["Python", "JavaScript", "C++", "SQL"],
+                "suggested_options": ["Python", "JavaScript", "C++"],
             }
         return {
             "intent": "CLARIFY_LEARNING_MODE", "language": "python", "topic": "PY-FLOW-03",
@@ -131,7 +129,6 @@ class RouterConceptConsistencyTests(unittest.TestCase):
             ("python", "dictionary", "PY-DICT-01"),
             ("javascript", "object", "JS-OBJECT-01"),
             ("cpp", "vector", "CPP-VECTOR-01"),
-            ("sql", "join", "SQL-JOIN-01"),
         ]
         for language, topic, expected in cases:
             with self.subTest(language=language, topic=topic):
@@ -289,7 +286,7 @@ class RouterConceptConsistencyTests(unittest.TestCase):
             "IntentRouterAgent", "ClarificationAgent",
         ])
         self.assertIsNone(result["pending_confirmation"]["language"])
-        self.assertEqual(result["suggested_options"], ["Python", "JavaScript", "C++", "SQL"])
+        self.assertEqual(result["suggested_options"], ["Python", "JavaScript", "C++"])
 
     def test_language_answer_does_not_silently_choose_theory_for_if_else(self):
         class ModeDriftClient:
@@ -300,7 +297,7 @@ class RouterConceptConsistencyTests(unittest.TestCase):
                 self.calls.append({"stage": stage, "provider": "fixture", "model": "fixture"})
                 if stage == "ClarificationAgent":
                     return {"question": "Bạn muốn học if-else bằng ngôn ngữ lập trình nào?",
-                            "suggested_options": ["Python", "JavaScript", "C++", "SQL"]}
+                            "suggested_options": ["Python", "JavaScript", "C++"]}
                 if stage == "IntentRouterAgent":
                     # Reproduce the unwanted model drift to EXPLAIN_CONCEPT.
                     return {
@@ -322,7 +319,7 @@ class RouterConceptConsistencyTests(unittest.TestCase):
         )
         self.assertEqual(first["status"], "AWAITING_CONFIRMATION")
         self.assertEqual(first["pending_confirmation"]["original_intent"], "CLARIFY_LEARNING_MODE")
-        self.assertEqual(first["suggested_options"], ["Python", "JavaScript", "C++", "SQL"])
+        self.assertEqual(first["suggested_options"], ["Python", "JavaScript", "C++"])
 
         client.calls.clear()
         second = orchestrator.process_turn(
@@ -474,7 +471,6 @@ class RouterConceptConsistencyTests(unittest.TestCase):
             ("Tôi muốn luyện Dictionary trong Python", "python", "PY-DICT-01"),
             ("Tôi muốn luyện object trong JavaScript", "javascript", "JS-OBJECT-01"),
             ("Tôi muốn luyện vector trong C++", "cpp", "CPP-VECTOR-01"),
-            ("Tôi muốn luyện WHERE trong SQL", "sql", "SQL-WHERE-01"),
         ]
         router = IntentRouterAgent(CatalogFixtureClient(self.kg), self.kg)
         planner = AdaptiveExercisePlanner(self.kg)
@@ -504,7 +500,6 @@ class RouterConceptConsistencyTests(unittest.TestCase):
             ("Tôi muốn luyện Dictionary trong Python", "LS-06.02"),
             ("Tôi muốn luyện object trong JavaScript", "JS2-09.01"),
             ("Tôi muốn luyện vector trong C++", "CPP2-02.01"),
-            ("Tôi muốn luyện WHERE trong SQL", "SQL-02.03"),
         ]
         router = IntentRouterAgent(CatalogFixtureClient(self.kg), self.kg)
         planner = AdaptiveExercisePlanner(self.kg)
@@ -515,11 +510,6 @@ class RouterConceptConsistencyTests(unittest.TestCase):
                 lesson_sources = [source for source in grounding["sources"] if source.get("lesson_id")]
                 self.assertTrue(lesson_sources)
                 self.assertEqual(lesson_sources[0]["lesson_id"], expected_lesson_id)
-
-    def test_sql_topics_without_lesson_content_are_not_published(self):
-        for concept_id in ("SQL-SORT-01", "SQL-AGG-01", "SQL-JOIN-01"):
-            with self.subTest(concept_id=concept_id):
-                self.assertEqual(self.kg.get_concept("sql", concept_id).get("content_status"), "PLANNED")
 
     def test_all_graph_references_and_lesson_mappings_are_valid(self):
         for language, graph_path in GRAPH_FILES.items():

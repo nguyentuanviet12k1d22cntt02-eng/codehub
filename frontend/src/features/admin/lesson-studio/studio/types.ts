@@ -7,7 +7,6 @@ export type BlockType =
     | 'divider'
     | 'code'
     | 'output'
-    | 'sql_output'
     | 'explanation'
     | 'exercise'
     | 'quiz'

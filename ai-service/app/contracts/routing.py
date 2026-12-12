@@ -8,7 +8,7 @@ class RoutingDecision(BaseModel):
     # A language is intentionally absent until the learner explicitly states
     # one or a non-default session context establishes it.  The router must
     # never turn the application's default Python preference into user intent.
-    language: Optional[Literal["python", "javascript", "cpp", "sql"]] = Field(...)
+    language: Optional[Literal["python", "javascript", "cpp"]] = Field(...)
     topic: Optional[str] = Field(...)
     topic_match: Literal["matched", "unmatched", "unspecified"] = "unspecified"
     requested_topic: Optional[str] = None

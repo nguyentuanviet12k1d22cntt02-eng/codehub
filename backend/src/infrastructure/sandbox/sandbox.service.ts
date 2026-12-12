@@ -1,5 +1,3 @@
-import { existsSync, readFileSync } from 'fs';
-import path from 'path';
 import { executeAwsDockerBatch } from './aws-docker/docker-grader.client';
 import { parsePythonFileCase, preparePythonFileExecution } from './pythonFileCase';
 import {
@@ -19,12 +17,6 @@ export class SandboxService {
         if (selected !== 'AWS_DOCKER') throw new Error('SANDBOX_PROVIDER_MUST_BE_AWS_DOCKER');
     }
 
-    private sqlWrapper(): string {
-        const deployed = path.join(__dirname, 'sql', 'sql.runner.py');
-        const source = path.join(__dirname, '..', '..', '..', 'src', 'infrastructure', 'sandbox', 'sql', 'sql.runner.py');
-        return readFileSync(existsSync(deployed) ? deployed : source, 'utf8');
-    }
-
     public async execute(
         code: string,
         language: SupportedLanguage = 'PYTHON',
@@ -33,15 +25,14 @@ export class SandboxService {
         this.assertAwsDocker();
         const fileExecution = language === 'PYTHON'
             ? preparePythonFileExecution(code, options?.inputData || '', options?.timeoutMs || 5000) : null;
-        const results = await executeAwsDockerBatch(fileExecution?.code || (language === 'SQL' ? this.sqlWrapper() : code),
-            language === 'SQL' ? 'PYTHON' : language, [fileExecution?.input ?? (language === 'SQL' ? code : options?.inputData || '')],
+        const results = await executeAwsDockerBatch(fileExecution?.code || code,
+            language, [fileExecution?.input ?? (options?.inputData || '')],
             options?.timeoutMs || 5000, {
             memoryKb: options?.memoryKb
         });
         return results[0];
     }
 
-    /** SQL runs through a Python/SQLite wrapper inside the same EC2 Docker sandbox. */
     public async executeBatch(
         code: string,
         language: SupportedLanguage,
@@ -61,8 +52,7 @@ export class SandboxService {
             }));
             return results;
         }
-        return executeAwsDockerBatch(language === 'SQL' ? this.sqlWrapper() : code,
-            language === 'SQL' ? 'PYTHON' : language, language === 'SQL' ? inputData.map(() => code) : inputData,
+        return executeAwsDockerBatch(code, language, inputData,
             options?.timeoutMs || 5000, { memoryKb: options?.memoryKb });
     }
 }

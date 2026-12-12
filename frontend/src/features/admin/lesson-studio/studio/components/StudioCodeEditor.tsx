@@ -35,7 +35,6 @@ export const tokenizeAndHighlight = (rawCode: string, lang: string = 'Python'): 
     const pythonKeywords = new Set(['def', 'class', 'import', 'from', 'return', 'if', 'elif', 'else', 'for', 'while', 'in', 'try', 'except', 'finally', 'with', 'as', 'pass', 'break', 'continue', 'lambda', 'yield', 'raise', 'assert', 'async', 'await', 'True', 'False', 'None', 'not', 'and', 'or', 'is', 'global', 'nonlocal']);
     const pythonBuiltins = new Set(['print', 'len', 'range', 'input', 'str', 'int', 'float', 'list', 'dict', 'set', 'tuple', 'open', 'type', 'sum', 'min', 'max', 'enumerate', 'zip', 'isinstance', 'sorted', 'abs', 'round', 'map', 'filter', 'all', 'any']);
 
-    const sqlKeywords = new Set(['SELECT', 'FROM', 'WHERE', 'ORDER', 'BY', 'GROUP', 'HAVING', 'INSERT', 'INTO', 'UPDATE', 'DELETE', 'JOIN', 'LEFT', 'RIGHT', 'INNER', 'OUTER', 'ON', 'AS', 'AND', 'OR', 'NOT', 'IN', 'LIKE', 'ASC', 'DESC', 'LIMIT', 'OFFSET', 'VALUES', 'SET', 'CREATE', 'DROP', 'ALTER', 'TABLE', 'PRIMARY', 'KEY', 'FOREIGN', 'NULL', 'DISTINCT', 'UNION', 'ALL', 'EXISTS', 'BETWEEN', 'CASE', 'WHEN', 'THEN', 'ELSE', 'END']);
 
     const jsKeywords = new Set(['const', 'let', 'var', 'function', 'return', 'if', 'else', 'switch', 'case', 'break', 'for', 'while', 'do', 'import', 'export', 'default', 'class', 'extends', 'new', 'this', 'async', 'await', 'try', 'catch', 'finally', 'throw', 'typeof', 'instanceof', 'true', 'false', 'null', 'undefined']);
     const jsBuiltins = new Set(['console', 'log', 'document', 'window', 'Math', 'JSON', 'Promise', 'Array', 'Object', 'String', 'Number', 'fetch', 'setTimeout', 'setInterval']);
@@ -56,9 +55,7 @@ export const tokenizeAndHighlight = (rawCode: string, lang: string = 'Python'): 
     ]);
 
     let regex: RegExp;
-    if (l === 'SQL') {
-        regex = /(--[^\n]*|\/\*[\s\S]*?\*\/)|('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")|(\b\d+(?:\.\d+)?\b)|(\b[a-zA-Z_][a-zA-Z0-9_]*\b)|([^\s\w])/g;
-    } else if (l === 'PYTHON') {
+    if (l === 'PYTHON') {
         regex = /(#[^\n]*)|(f?'''[\s\S]*?'''|f?"""[\s\S]*?"""|f?'(?:[^'\\]|\\.)*'|f?"(?:[^"\\]|\\.)*")|(\b\d+(?:\.\d+)?\b)|(\b[a-zA-Z_][a-zA-Z0-9_]*\b)|([^\s\w])/g;
     } else if (l === 'C++' || l === 'CPP') {
         regex = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")|(\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?(?:LL|ULL|ll|ull|f|F|u|U|l|L)?\b)|(#[a-zA-Z_]\w*|\b[a-zA-Z_][a-zA-Z0-9_]*\b)|([^\s\w])/g;
@@ -84,13 +81,7 @@ export const tokenizeAndHighlight = (rawCode: string, lang: string = 'Python'): 
         } else if (numberLit) {
             htmlResult += `<span style="color: #38bdf8; font-weight: 500;">${escapeHtml(numberLit)}</span>`;
         } else if (word) {
-            if (l === 'SQL') {
-                if (sqlKeywords.has(word.toUpperCase())) {
-                    htmlResult += `<span style="color: #f43f5e; font-weight: 700;">${escapeHtml(word)}</span>`;
-                } else {
-                    htmlResult += `<span style="color: #f8fafc;">${escapeHtml(word)}</span>`;
-                }
-            } else if (l === 'PYTHON') {
+            if (l === 'PYTHON') {
                 if (pythonKeywords.has(word)) {
                     htmlResult += `<span style="color: #f59e0b; font-weight: 700;">${escapeHtml(word)}</span>`;
                 } else if (pythonBuiltins.has(word)) {

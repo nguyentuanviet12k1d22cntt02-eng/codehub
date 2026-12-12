@@ -8,7 +8,6 @@ interface CourseOverviewProps {
 
 export const CourseOverview: React.FC<CourseOverviewProps> = ({ description, courseTitle }) => {
     const isCpp = /c\+\+/i.test(courseTitle || '');
-    const isSql = /sql/i.test(courseTitle || '');
     const isJs = /javascript|js\b/i.test(courseTitle || '');
 
     const defaultObjectives = isCpp ? [
@@ -16,11 +15,6 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({ description, cou
         'Làm chủ cấu trúc rẽ nhánh, vòng lặp và chuyên đề giải thuật số học (Số nguyên tố, GCD, Palindrome, Fibonacci).',
         'Nắm vững cơ chế phân rã hàm, truyền tham chiếu (&), tham chiếu hằng (const &) và đệ quy.',
         'Thao tác mảng 1 chiều, mảng 2 chiều, chuỗi std::string, vector động và hoàn thiện Game Cờ Caro.'
-    ] : isSql ? [
-        'Hiểu sâu kiến trúc cơ sở dữ liệu quan hệ, bảng, khóa chính và khóa ngoại.',
-        'Làm chủ kỹ thuật truy vấn dữ liệu từ cơ bản đến phức tạp (SELECT, WHERE, JOIN, GROUP BY).',
-        'Thực hành chuẩn hóa cơ sở dữ liệu, tối ưu hóa câu truy vấn và đánh chỉ mục (Index).',
-        'Sẵn sàng quản trị và xử lý dữ liệu quy mô lớn trong môi trường doanh nghiệp.'
     ] : isJs ? [
         'Làm chủ cú pháp JavaScript hiện đại ES6+ (let/const, Arrow function, Destructuring, Spread/Rest).',
         'Hiểu sâu cơ chế thực thi của JS Engine: Call Stack, Event Loop, Scope Chain và Closures.',
@@ -45,8 +39,6 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({ description, cou
                     <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
                         isCpp
                             ? 'bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 border-sky-100 dark:border-sky-900/40'
-                            : isSql
-                            ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border-teal-100 dark:border-teal-900/40'
                             : isJs
                             ? 'bg-[#FFFDF2] text-[#111111] border-[#F7DF1E]'
                             : 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border-blue-100 dark:border-blue-900/40'
@@ -72,8 +64,6 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({ description, cou
                     <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
                         isCpp
                             ? 'bg-cyan-50 dark:bg-cyan-950/60 text-cyan-600 dark:text-cyan-400 border-cyan-100 dark:border-cyan-900/40'
-                            : isSql
-                            ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border-emerald-100 dark:border-emerald-900/40'
                             : isJs
                             ? 'bg-[#FFFDF2] text-[#111111] border-[#F7DF1E]'
                             : 'bg-sky-50 dark:bg-sky-950/60 text-[#306998] dark:text-[#FFE873] border-sky-100 dark:border-sky-900/40'

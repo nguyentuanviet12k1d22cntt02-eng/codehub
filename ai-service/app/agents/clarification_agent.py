@@ -1,9 +1,9 @@
 class ClarificationAgent:
     """Ask one safe, focused question without depending on an LLM provider."""
 
-    LANGUAGE_OPTIONS = ["Python", "JavaScript", "C++", "SQL"]
+    LANGUAGE_OPTIONS = ["Python", "JavaScript", "C++"]
     LANGUAGE_NAMES = {"python": "Python", "javascript": "JavaScript",
-                      "cpp": "C++", "sql": "SQL"}
+                      "cpp": "C++"}
 
     def __init__(self, client=None):
         # Keep the constructor compatible with existing orchestration callers.

@@ -23,10 +23,10 @@ Chọn đúng một intent:
 </intents>
 
 <language_resolution_rules>
-- Đọc chính xác request và context. language chỉ nhận "python", "javascript", "cpp", "sql" hoặc null; xác định từ ngôn ngữ người học nêu rõ hoặc ngôn ngữ đã xác nhận trong context.
+- Đọc chính xác request và context. language chỉ nhận "python", "javascript", "cpp" hoặc null; xác định từ ngôn ngữ người học nêu rõ hoặc ngôn ngữ đã xác nhận trong context.
 - Một tên chủ đề đầy đủ khớp duy nhất đúng một mục đã phát hành trong toàn bộ catalog cũng xác nhận được ngôn ngữ của mục đó; không áp dụng cho từ khóa/alias ngắn có thể thuộc nhiều ngôn ngữ như "for", "map" hoặc "filter".
 - language_hint chỉ là thông tin phiên học, không phải lựa chọn mới. Nếu language_source="default", bỏ qua gợi ý Python.
-- Khi yêu cầu học/luyện cần ngôn ngữ mà request không nêu Python, JavaScript, C++ hoặc SQL và context không có ngôn ngữ đã xác nhận: language=null, topic=null, topic_match="unspecified", requested_topic=null. Không suy ra PY-*, JS-*, CPP-* hay SQL-* từ mặc định ứng dụng; vẫn có thể giữ topic_evidence là từ khóa người học đã nêu.
+- Khi yêu cầu học/luyện cần ngôn ngữ mà request không nêu Python, JavaScript hoặc C++ và context không có ngôn ngữ đã xác nhận: language=null, topic=null, topic_match="unspecified", requested_topic=null. Không suy ra PY-*, JS-* hay CPP-* từ mặc định ứng dụng; vẫn có thể giữ topic_evidence là từ khóa người học đã nêu.
 </language_resolution_rules>
 
 <topic_matching_rules>
@@ -42,7 +42,6 @@ Chọn đúng một intent:
 <constraints_and_flags>
 - Tách ràng buộc phương pháp khỏi chủ đề: required_constructs là cú pháp phải dùng, forbidden_constructs là cú pháp bị cấm. Chỉ chọn giá trị trong allowed_constructs của ngôn ngữ tương ứng; viết thường đúng như danh sách (forEach thành foreach). Không biến "không dùng for" thành chủ đề vòng lặp for.
 - Nếu required_constructs và forbidden_constructs mâu thuẫn, không tự sửa; kết quả sẽ bị từ chối. Nếu người học nêu đích danh phương thức JavaScript như reduce và filter, ghi từng phương thức vào required_constructs.
-- ordered_output=true chỉ với SQL khi người học yêu cầu thứ tự kết quả cụ thể; còn lại false.
 - difficulty_request chỉ là "easier", "same", "harder" hoặc "auto"; mặc định "auto", không bao giờ null.
 - confirm_prerequisite_override=true chỉ khi người học xác nhận rõ muốn tiếp tục đúng chủ đề trong pending_confirmation loại PREREQUISITE_OVERRIDE; không tự xác nhận.
 </constraints_and_flags>

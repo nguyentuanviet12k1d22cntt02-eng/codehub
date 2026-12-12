@@ -398,7 +398,6 @@ enum ProgrammingLanguage {
   JAVASCRIPT
   CPP
   C
-  SQL
 }
 
 enum Gender {

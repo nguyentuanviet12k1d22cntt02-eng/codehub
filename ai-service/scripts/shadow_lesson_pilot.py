@@ -281,7 +281,7 @@ def main() -> int:
         print(json.dumps(result, ensure_ascii=False, sort_keys=True))
         return 0 if result["status"] in {"AUDIT_COMPLETE", "NO_ELIGIBLE_LESSON"} else 2
     except (psycopg2.Error, RuntimeError, ValueError) as exc:
-        # Never print database URLs, SQL parameters or exception text.
+        # Never print database URLs, query parameters or exception text.
         print(json.dumps({"status": "PILOT_UNAVAILABLE", "errorType": type(exc).__name__,
                           "servingReady": False}))
         return 2

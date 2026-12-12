@@ -8,7 +8,7 @@
 - **Backend**: Node.js 22, Express 5, Prisma 7 (PrismaPg adapter + `pg`), TypeScript — Render.
 - **Frontend**: React 19, Vite, TanStack Query 5, React Router 7, Tailwind CSS 4, Monaco Editor — Vercel.
 - **AI service**: Python 3.11, FastAPI, PyTorch (PAL-Net / DKT / BKT), multi-agent tutor pipeline — Render (`codehub-ai`).
-- **Grader**: `grader-service/` on a dedicated EC2 host; Docker per submission (Python, JavaScript, C, C++, SQL via a Python/SQLite wrapper).
+- **Grader**: `grader-service/` on a dedicated EC2 host; Docker per submission (Python, JavaScript, C, C++).
 - **Storage**: PostgreSQL (Supabase). Adaptive tutor tables are created additively at startup (`adaptiveRepository.schemaStatements`).
 - **LLM providers**: Groq, Inception (Mercury), Gemini, OpenRouter, OpenAI; keys live in `ai_provider_keys` (Admin → AI Keys).
 - **Tests / CI**: `ai-service` pytest, `backend` `node --test` (on `dist/`), `frontend` node + Vite SSR tests; `.github/workflows/ci.yml` runs all three.
@@ -26,7 +26,7 @@
 ```mermaid
 graph TD
     FE["Frontend (React, Vercel)"] -->|REST + SSE /api| BE["Backend (Express, Render)"]
-    BE -->|SQL| PG[("PostgreSQL / Supabase")]
+    BE -->|Prisma| PG[("PostgreSQL / Supabase")]
     BE -->|signed SSE /pal-net/adaptive-tutor-agent/stream| AI["AI service (FastAPI, Render)"]
     AI -->|GET /api/internal/ai-keys/active| BE
     AI -->|LLM calls, health-ordered| LLM["Groq · Mercury · Gemini · OpenRouter · OpenAI"]

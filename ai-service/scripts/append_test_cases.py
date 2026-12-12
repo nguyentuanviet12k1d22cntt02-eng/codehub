@@ -116,12 +116,12 @@ def build_test_cases():
     reply_1 = (
         "Xin chào! Tôi là AI Tutor - Trợ lý gia sư thông minh của hệ thống Mcode. "
         "Tôi có thể đồng hành và hỗ trợ bạn trong suốt quá trình học tập với các tính năng chuyên sâu:\n\n"
-        "1. Giải thích lý thuyết & Khái niệm: Giải thích trực quan, chi tiết từng dòng mã nguồn, phân tích cú pháp và ví dụ thực tế cho các ngôn ngữ Python, JavaScript, C++, SQL.\n"
+        "1. Giải thích lý thuyết & Khái niệm: Giải thích trực quan, chi tiết từng dòng mã nguồn, phân tích cú pháp và ví dụ thực tế cho các ngôn ngữ Python, JavaScript, C++.\n"
         "2. Tạo bài tập cá nhân hóa (Adaptive Practice): Tự động đánh giá năng lực của bạn thông qua mô hình DKT (Deep Knowledge Tracing) để sinh bài tập với độ khó và mức độ hỗ trợ (scaffold) phù hợp nhất.\n"
         "3. Phân tích cú pháp AST & Sandbox Validator: Kiểm tra ràng buộc cú pháp bài làm (bắt buộc/cấm dùng cấu trúc nhất định) và chạy kiểm thử an toàn trên Docker Sandbox.\n"
         "4. Phản hồi lỗi & Gợi mở Socratic: Giúp bạn gỡ lỗi (debug) logic hoặc lỗi biên dịch bằng phương pháp sư phạm gợi mở, giúp bạn tự tìm ra giải pháp mà không đưa code giải sẵn.\n"
         "5. Tra cứu cây tri thức (Knowledge Graph): Hiển thị bản đồ kỹ năng, các điều kiện tiên quyết (Prerequisites) và lộ trình học tập tối ưu.\n\n"
-        "Bạn đang quan tâm đến ngôn ngữ lập trình nào (Python, JavaScript, C++, SQL) để chúng ta cùng bắt đầu nhé!"
+        "Bạn đang quan tâm đến ngôn ngữ lập trình nào (Python, JavaScript, C++) để chúng ta cùng bắt đầu nhé!"
     )
     trace_1 = "trace_8f3d1b94e72a4c10a56291a84f331001"
     steps_1 = [
@@ -267,7 +267,7 @@ def build_test_cases():
             "inputs": {"request": "Tạo bài tập về vòng lặp while", "reason": "language"},
             "output": {
                 "question": "Bạn muốn thực hành vòng lặp while trong ngôn ngữ lập trình nào?",
-                "suggested_options": ["Python", "C++", "JavaScript", "SQL"]
+                "suggested_options": ["Python", "C++", "JavaScript"]
             }
         }
     ]
@@ -526,63 +526,6 @@ def build_test_cases():
         }
     ]
     cases.append(("7", user_6, format_evidence_cell(reply_6, trace_6, "Hoàn thành", steps_6)))
-
-    # =========================================================================
-    # CASE 7 (Phiên 8): ASK_KNOWLEDGE - Tra cứu cây tri thức SQL
-    # =========================================================================
-    user_7 = 'User:\n“Cho tôi xem toàn bộ lộ trình và các kỹ năng cần học của SQL”\n18:01\n'
-    reply_7 = (
-        "Dưới đây là cây tri thức chuẩn và lộ trình học tập SQL từ cơ bản đến nâng cao trong hệ thống Mcode:\n\n"
-        "- SQL-QUERY-01: Truy vấn cơ bản với SELECT, FROM, WHERE và đặt bí danh AS.\n"
-        "- SQL-QUERY-02: Sắp xếp kết quả (ORDER BY) và giới hạn số dòng (LIMIT / OFFSET).\n"
-        "- SQL-AGG-01: Các hàm tổng hợp dữ liệu (COUNT, SUM, AVG, MIN, MAX).\n"
-        "- SQL-AGG-02: Nhóm dữ liệu với GROUP BY và lọc nhóm với HAVING.\n"
-        "- SQL-JOIN-01: Liên kết bảng cơ bản (INNER JOIN, LEFT JOIN, RIGHT JOIN).\n"
-        "- SQL-JOIN-02: Phép nối nâng cao (FULL OUTER JOIN, CROSS JOIN, SELF JOIN).\n"
-        "- SQL-SUB-01: Truy vấn con (Subqueries trong mệnh đề WHERE và FROM).\n"
-        "- SQL-DDL-01: Định nghĩa cấu trúc dữ liệu (CREATE TABLE, ALTER TABLE, DROP TABLE).\n"
-        "- SQL-DML-01: Thao tác dữ liệu (INSERT INTO, UPDATE, DELETE).\n"
-        "- SQL-INDEX-01: Tối ưu hóa hiệu năng truy vấn với chỉ mục INDEX và ràng buộc toàn vẹn.\n\n"
-        "Bạn có thể bắt đầu với bất kỳ chủ đề nào bằng cách gõ: \"Tôi muốn học [Mã chủ đề]\" hoặc \"Tạo bài tập [Tên kỹ năng]\"!"
-    )
-    trace_7 = "trace_99e56fa43b7c7654e342ad8554265007"
-    steps_7 = [
-        {
-            "label": "Hiểu yêu cầu", "agent": "IntentRouterAgent", "method": "LLM_WITH_PUBLISHED_CATALOG",
-            "duration_ms": 11350, "time_range": "18:01:05 22/10/2026 → 18:01:16",
-            "model_calls": [make_call(provider="GROQ", model="qwen/qwen3.8-27b", status="Hoàn thành", duration_ms=2500, prompt_tokens=5430, completion_tokens=95)],
-            "inputs": {"request": "Cho tôi xem toàn bộ lộ trình và các kỹ năng cần học của SQL", "language": "sql"},
-            "output": {
-                "mode": "progression", "topic": None, "intent": "ASK_KNOWLEDGE", "language": "sql",
-                "trace_id": trace_7, "user_text": "Cho tôi xem toàn bộ lộ trình và các kỹ năng cần học của SQL",
-                "confidence": 1.0, "topic_match": "unspecified", "ordered_output": False, "selection_mode": "adaptive",
-                "topic_evidence": ["lộ trình", "kỹ năng", "SQL"], "requested_topic": None, "difficulty_request": "auto",
-                "language_confirmed": True, "required_constructs": [], "forbidden_constructs": [],
-                "confirm_prerequisite_override": False
-            }
-        },
-        {
-            "label": "Tra cứu học liệu", "agent": "KnowledgeRetrievalService", "method": "LOCAL_GRAPH",
-            "duration_ms": 15, "time_range": "18:01:16 22/10/2026 → 18:01:16", "has_gemini_fallback": False,
-            "inputs": {"language": "sql"},
-            "output": {
-                "domain": "SQL", "total_concepts": 10,
-                "concepts": [
-                    {"id": "SQL-QUERY-01", "name": "Truy vấn cơ bản với SELECT, FROM, WHERE"},
-                    {"id": "SQL-QUERY-02", "name": "Sắp xếp ORDER BY & Phân trang LIMIT"},
-                    {"id": "SQL-AGG-01", "name": "Hàm tổng hợp COUNT, SUM, AVG, MIN, MAX"},
-                    {"id": "SQL-AGG-02", "name": "Gom nhóm GROUP BY & Lọc HAVING"},
-                    {"id": "SQL-JOIN-01", "name": "Liên kết bảng INNER JOIN & LEFT JOIN"},
-                    {"id": "SQL-JOIN-02", "name": "Phép nối FULL OUTER JOIN & SELF JOIN"},
-                    {"id": "SQL-SUB-01", "name": "Truy vấn con Subqueries"},
-                    {"id": "SQL-DDL-01", "name": "Định nghĩa bảng CREATE, ALTER, DROP"},
-                    {"id": "SQL-DML-01", "name": "Thao tác dữ liệu INSERT, UPDATE, DELETE"},
-                    {"id": "SQL-INDEX-01", "name": "Tối ưu hóa chỉ mục INDEX & Ràng buộc"}
-                ]
-            }
-        }
-    ]
-    cases.append(("8", user_7, format_evidence_cell(reply_7, trace_7, "Hoàn thành", steps_7)))
 
     # =========================================================================
     # CASE 8 (Phiên 9): SUBMISSION_FEEDBACK / DEBUGGING - Phân tích lỗi IndexError

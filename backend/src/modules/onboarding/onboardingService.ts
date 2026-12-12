@@ -23,7 +23,6 @@ const COURSE_TITLE_MATCHERS: Record<SupportedLanguage, { terms: string[]; matche
   PYTHON: { terms: ['python'], matches: (title) => /\bpython\b/i.test(title) },
   JAVASCRIPT: { terms: ['javascript'], matches: (title) => /\bjavascript\b/i.test(title) },
   CPP: { terms: ['c++', 'cpp'], matches: (title) => /(?:\bc\+\+|\bcpp\b)/i.test(title) },
-  SQL: { terms: ['sql', 't-sql', 'tsql'], matches: (title) => /(?:\bsql\b|\bt-sql\b|\btsql\b)/i.test(title) },
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -38,7 +37,7 @@ function assertEnumValue<T extends string>(value: unknown, allowedValues: readon
 
 function assertSupportedLanguage(value: unknown): asserts value is SupportedLanguage {
   if (typeof value !== 'string' || !SUPPORTED_LANGUAGES.includes(value.toUpperCase() as SupportedLanguage)) {
-    throw new Error(`LANGUAGE_NOT_SUPPORTED: Ngôn ngữ '${String(value ?? '')}' không được hỗ trợ trong lộ trình cá nhân hóa (chỉ hỗ trợ PYTHON, JAVASCRIPT, CPP, SQL).`);
+    throw new Error(`LANGUAGE_NOT_SUPPORTED: Ngôn ngữ '${String(value ?? '')}' không được hỗ trợ trong lộ trình cá nhân hóa (chỉ hỗ trợ PYTHON, JAVASCRIPT, CPP).`);
   }
 }
 

@@ -110,17 +110,15 @@ class AdaptiveExercisePlanner:
         # learner has evidence for functions, only a function lesson itself may
         # require them; earlier concepts use the already-supported stdio runner.
         use_function = routing.language in ("python", "javascript") and (function_ready or function_lesson)
-        execution_mode = "sql" if routing.language == "sql" else "function" if use_function else "stdio"
+        execution_mode = "function" if use_function else "stdio"
         execution = {"mode": execution_mode,
-                     "entrypoint": "query" if execution_mode == "sql" else "solution" if use_function else "main",
-                     "comparator": "json" if execution_mode in ("sql", "function") else "text"}
+                     "entrypoint": "solution" if use_function else "main",
+                     "comparator": "json" if use_function else "text"}
         if use_function:
             # The generator chooses this explicitly on every test case.  The
             # value here declares that a call style is mandatory, not a
             # default the runner may silently infer.
             execution["call_style_required"] = True
-        if routing.language == "sql":
-            execution.update(dialect="sqlite", ordered=routing.ordered_output)
         focus = [f'Áp dụng {c} đúng yêu cầu và xử lý trường hợp biên.' for c in dict.fromkeys(required)]
         sub_skills = focus or self.kg.get_sub_skills(routing.language, cid)[:1 if difficulty == 'EASY' else 2]
         if cid == "PY-FLOW-03" and isinstance(ctx.get("batch_index"), int):

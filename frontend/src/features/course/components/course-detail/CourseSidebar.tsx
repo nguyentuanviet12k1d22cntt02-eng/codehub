@@ -22,7 +22,6 @@ export const CourseSidebar: React.FC<CourseSidebarProps> = ({
 }) => {
     const navigate = useNavigate();
     const isCpp = /c\+\+/i.test(courseTitle || '');
-    const isSql = /sql/i.test(courseTitle || '');
     const isJs = /javascript|js\b/i.test(courseTitle || '');
 
     return (
@@ -53,8 +52,6 @@ export const CourseSidebar: React.FC<CourseSidebarProps> = ({
                     className={`w-full py-3.5 px-6 rounded-xl flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer text-sm select-none group ${
                         isCpp
                             ? 'bg-gradient-to-r from-[#0B2948] to-[#0089C9] hover:from-[#081F37] hover:to-[#007AB3] text-white font-bold border-none shadow-lg shadow-sky-600/30'
-                            : isSql
-                            ? 'bg-gradient-to-r from-[#003366] to-[#00758F] hover:from-[#00274D] hover:to-[#006277] text-white font-bold border-none shadow-lg shadow-teal-500/25'
                             : isJs
                             ? 'bg-[#F7DF1E] hover:bg-[#FFE94A] text-[#111111] font-black border border-[#D9B800] shadow-[0_4px_20px_rgba(247,223,30,0.4)]'
                             : 'bg-gradient-to-r from-[#306998] to-[#4B8BBE] hover:from-[#28577E] hover:to-[#3E74A1] text-white font-bold border-none shadow-lg shadow-[#306998]/25'
@@ -86,8 +83,6 @@ export const CourseSidebar: React.FC<CourseSidebarProps> = ({
                         <span className={`font-black ${
                             isCpp
                                 ? 'text-sky-600 dark:text-sky-400'
-                                : isSql
-                                ? 'text-[#00758F] dark:text-teal-400'
                                 : isJs
                                 ? 'text-[#111111] dark:text-[#FFE94A]'
                                 : 'text-[#306998] dark:text-[#FFE873]'
@@ -99,15 +94,13 @@ export const CourseSidebar: React.FC<CourseSidebarProps> = ({
                         <div className={`h-full rounded-full w-[4%] ${
                             isCpp
                                 ? 'bg-gradient-to-r from-[#0B2948] to-[#0089C9]'
-                                : isSql
-                                ? 'bg-gradient-to-r from-[#003366] to-[#00758F]'
                                 : isJs
                                 ? 'bg-[#F7DF1E]'
                                 : 'bg-gradient-to-r from-[#306998] to-[#4B8BBE]'
                         }`} />
                     </div>
                     <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                        {isCpp ? 'Chưa bắt đầu • Sẵn sàng học C++ Bài 1' : isSql ? 'Chưa bắt đầu • Sẵn sàng học SQL Bài 1' : isJs ? 'Chưa bắt đầu • Sẵn sàng học JavaScript Bài 1' : 'Chưa bắt đầu • Sẵn sàng học Python Bài 1'}
+                        {isCpp ? 'Chưa bắt đầu • Sẵn sàng học C++ Bài 1' : isJs ? 'Chưa bắt đầu • Sẵn sàng học JavaScript Bài 1' : 'Chưa bắt đầu • Sẵn sàng học Python Bài 1'}
                     </span>
                 </div>
 
@@ -134,8 +127,6 @@ export const CourseSidebar: React.FC<CourseSidebarProps> = ({
                             <div className={`w-6 h-6 rounded-md flex items-center justify-center ${
                                 isJs
                                     ? 'bg-[#FFFDF2] text-[#111111] border border-[#F7DF1E]/40'
-                                    : isSql
-                                    ? 'bg-teal-50 dark:bg-teal-950/60 text-[#00758F] dark:text-teal-400'
                                     : isCpp
                                     ? 'bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400'
                                     : 'bg-blue-50 dark:bg-blue-950/60 text-[#306998] dark:text-[#FFE873]'
@@ -154,8 +145,6 @@ export const CourseSidebar: React.FC<CourseSidebarProps> = ({
                             <div className={`w-6 h-6 rounded-md flex items-center justify-center ${
                                 isJs
                                     ? 'bg-[#FFFDF2] text-[#111111] border border-[#F7DF1E]/40'
-                                    : isSql
-                                    ? 'bg-amber-50 dark:bg-amber-950/60 text-[#F29111] dark:text-amber-400'
                                     : 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400'
                             }`}>
                                 <BarChart3 className="w-3.5 h-3.5" />
@@ -188,8 +177,6 @@ export const CourseSidebar: React.FC<CourseSidebarProps> = ({
                             <div className={`w-6 h-6 rounded-md flex items-center justify-center ${
                                 isJs
                                     ? 'bg-[#FFFDF2] text-[#111111] border border-[#F7DF1E]/40'
-                                    : isSql
-                                    ? 'bg-teal-50 dark:bg-teal-950/60 text-[#00758F] dark:text-teal-400'
                                     : isCpp
                                     ? 'bg-sky-50 dark:bg-sky-950/60 text-[#0089C9] dark:text-sky-400'
                                     : 'bg-blue-50 dark:bg-blue-950/60 text-[#306998] dark:text-[#FFE873]'
@@ -206,7 +193,7 @@ export const CourseSidebar: React.FC<CourseSidebarProps> = ({
 
                 {/* Footer Assurance */}
                 <div className="pt-2 flex items-center gap-2 text-[11px] text-slate-400 dark:text-slate-500 border-t border-slate-100 dark:border-slate-800/60">
-                    <ShieldCheck className={`w-4 h-4 shrink-0 ${isJs ? 'text-[#D9B800]' : isCpp ? 'text-[#0089C9]' : isSql ? 'text-[#F29111]' : 'text-[#306998]'}`} />
+                    <ShieldCheck className={`w-4 h-4 shrink-0 ${isJs ? 'text-[#D9B800]' : isCpp ? 'text-[#0089C9]' : 'text-[#306998]'}`} />
                     <span>Học tương tác với Trình biên dịch Code trực tuyến & AI Tutor</span>
                 </div>
             </div>

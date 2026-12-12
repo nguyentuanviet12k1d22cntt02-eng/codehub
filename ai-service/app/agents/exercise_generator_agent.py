@@ -73,10 +73,8 @@ Nếu bài Python dùng dictionary, các khóa phải hashable: list/dict từ J
 thể dùng trực tiếp làm khóa. Nếu đề chủ ý dùng khóa tuple, nghiệm mẫu phải chuyển list
 đầu vào thành tuple trước khi truy cập dictionary; thêm test biên cho trường hợp này.
 Python/JS ở chế độ function không cần tự gọi solution. C++ dùng main đọc stdin, xuất stdout, chuẩn C++17.
-SQL dùng SQLite, cung cấp fixture_sql CREATE TABLE/INSERT, expected_output JSON mảng các hàng
-(ví dụ [[1,2],[3,4]] hoặc [["Lan"],["Minh"]]); chuỗi trong JSON dùng nháy kép,
-không dùng dạng Python có nháy đơn. Khi nhúng vào output JSON, escape nháy kép đúng chuẩn.
-Mỗi test có fixture_sql riêng. Đề SQL phải mô tả rõ tên bảng, cột và kiểu dữ liệu.
+Chuỗi trong JSON dùng nháy kép, không dùng dạng Python có nháy đơn.
+Khi nhúng vào output JSON, escape nháy kép đúng chuẩn.
 Starter chỉ chứa khung/TODO hướng dẫn, không được chép nghiệm mẫu.
 Giải pháp đúng phải qua mọi test, gợi ý không chép nguyên nghiệm mẫu.
 JSON bắt buộc có title, problem_statement, quick_theory, starter_code,

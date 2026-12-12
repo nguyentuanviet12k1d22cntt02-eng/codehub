@@ -26,7 +26,6 @@ Synthetic hiện có chuỗi 83–170 event/người học, median 96; các prof
 | PYTHON | 7 | 759 | 460 | 59 | 1 / 31 / 156,4 / 322 |
 | CPP | 2 | 35 | 15 | 13 | 1 / 7,5 / 12,7 / 14 |
 | JAVASCRIPT | 1 | 10 | 4 | 5 | 4 / 4 / 4 / 4 |
-| SQL | 0 | 0 | 0 | 0 | N/A |
 
 Database có tổng cộng 6 course `PUBLISHED`, 181 lesson và 722 coding exercise. Không phân bổ các con số catalog này theo language vì `Course.language` chưa tồn tại. Snapshot máy đọc được lưu tại `data_inventory.snapshot.2026-10-06.json`.
 
@@ -37,7 +36,6 @@ Database có tổng cộng 6 course `PUBLISHED`, 181 lesson và 722 coding exerc
 | PYTHON | 2.1 | 35 | Seed có 59 bài; 59 title mapping provisional, 0 verified. |
 | JAVASCRIPT | 3.0.0 | 23 | Có nội dung file, chưa có catalog DB định danh language và mapping verified. |
 | CPP | 4.0.0 | 21 | Có nội dung file, chưa có catalog DB định danh language và mapping verified. |
-| SQL | 2.0 | 7 | Có graph; chưa có catalog/mapping verified. |
 
 Khoảng trống schema: `Course` không có language; `Lesson` không có quan hệ versioned tới skill; trạng thái content validation chưa tồn tại trên lesson. Vì thế không được suy luận “bài có file/ở DB” là nội dung đã kiểm định.
 

@@ -1,16 +1,14 @@
 import { z } from 'zod';
 
 export const specificationSchema = z.object({
-    language: z.enum(['python', 'javascript', 'cpp', 'sql']),
+    language: z.enum(['python', 'javascript', 'cpp']),
     target_concept: z.string().min(1),
     difficulty: z.enum(['EASY', 'MEDIUM', 'HARD', 'CHALLENGE']),
     execution: z.object({
-        mode: z.enum(['function', 'stdio', 'sql']),
+        mode: z.enum(['function', 'stdio']),
         entrypoint: z.string().regex(/^[A-Za-z_]\w*$/).default('solution'),
         comparator: z.enum(['text', 'json']),
-        call_style_required: z.boolean().optional(),
-        dialect: z.literal('sqlite').optional(),
-        ordered: z.boolean().optional()
+        call_style_required: z.boolean().optional()
     }),
     required_constructs: z.array(z.string()).default([]),
     forbidden_constructs: z.array(z.string()).default([]),
@@ -27,10 +25,8 @@ export const draftSchema = z.object({
         expected_output: z.string().max(20000),
         is_hidden: z.boolean(),
         category: z.enum(['normal', 'boundary']),
-        explanation: z.string(),
-        fixture_sql: z.string().max(20000).nullable().optional()
-    })).min(4).max(8),
-    fixture_sql: z.string().max(20000).nullable().optional()
+        explanation: z.string()
+    })).min(4).max(8)
 }).passthrough();
 
 export type Specification = z.infer<typeof specificationSchema>;

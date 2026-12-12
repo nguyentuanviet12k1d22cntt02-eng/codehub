@@ -14,14 +14,13 @@ const args=process.argv.slice(2);
 const promptIndex=args.indexOf('--prompt-base64');
 const customPrompt=promptIndex===-1?null:Buffer.from(args[promptIndex+1]||'', 'base64').toString('utf8');
 const languages=args.filter((value,index)=>index!==promptIndex&&index!==promptIndex+1&&value!=='ui-fixture');
-if(!languages.length) languages.push('python','javascript','cpp','sql');
+if(!languages.length) languages.push('python','javascript','cpp');
 if(customPrompt&&languages.length!==1) throw Error('--prompt-base64 requires exactly one language');
-const summaryFile=languages.length===4?'live-summary.json':languages.join('-')+'-latest-summary.json';
+const summaryFile=languages.length===3?'live-summary.json':languages.join('-')+'-latest-summary.json';
 const prompts={
 python:'Tạo một bài tập Python mức dễ luyện vòng lặp while, bắt buộc dùng while, không dùng for và không dùng sum. Hàm solution nhận một số nguyên n từ 0 đến 100 và trả tổng từ 1 đến n.',
 javascript:'Tạo bài tập JavaScript mức dễ về hàm. Hàm solution nhận mảng số nguyên và trả số phần tử dương, bao gồm tình huống mảng rỗng.',
-cpp:'Tạo bài tập C++ mức dễ về vòng lặp while: nhập một số nguyên n từ 0 đến 100 và in tổng các số từ 1 đến n. Bắt buộc dùng while.',
-sql:'Tạo bài tập SQL mức dễ về SELECT và WHERE: liệt kê tên học viên có điểm từ 8 trở lên. Dùng SQLite, kiểm tra cả dữ liệu rỗng và điểm bằng 8.'
+cpp:'Tạo bài tập C++ mức dễ về vòng lặp while: nhập một số nguyên n từ 0 đến 100 và in tổng các số từ 1 đến n. Bắt buộc dùng while.'
 };
 let user,token;
 async function api(url,body,method='POST'){
@@ -71,7 +70,6 @@ async function main(){
   assert.ok(!ex.test_cases.some(c=>c.is_hidden));
   const publicJson=JSON.stringify(terminal.pipeline);
   assert.ok(!publicJson.includes('"reference_solution"'));
-  assert.ok(!publicJson.includes('"fixture_sql"'));
   item.checks.public_response_protects_answers=true;
   const report=await api('/adaptive/runs/'+traceId,undefined,'GET');assert.equal(report.status,200);
   const adminReport=await api('/adaptive/runs/'+traceId+'?full=true',undefined,'GET');assert.equal(adminReport.status,403);
@@ -94,7 +92,7 @@ async function main(){
   assert.deepEqual(before.states,after.states);
   const newPass=await api('/submit-exercise',{...request,submissionId:randomUUID()});
   assert.equal(newPass.data.adaptiveFeedback.delta,0);
-  const wrongCode={python:'def solution(n):\n    return -999',javascript:'function solution(a) { return -999; }',cpp:'#include <iostream>\nint main(){std::cout << -999;}',sql:'SELECT 999;'}[language];
+  const wrongCode={python:'def solution(n):\n    return -999',javascript:'function solution(a) { return -999; }',cpp:'#include <iostream>\nint main(){std::cout << -999;}'}[language];
   const wrong=await api('/submit-exercise',{...request,submissionId:randomUUID(),code:wrongCode});
   assert.equal(wrong.data.isPassed,false);assert.equal(wrong.data.adaptiveFeedback.delta,0);
   item.checks.real_submission_pass_wrong_answer_fail=true;

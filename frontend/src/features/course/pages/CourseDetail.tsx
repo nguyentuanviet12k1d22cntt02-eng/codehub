@@ -98,8 +98,7 @@ const CourseDetail: React.FC = () => {
         : null;
 
     const isJs = /javascript|js\b/i.test(course.title);
-    const isSql = /sql/i.test(course.title);
-    const pageBg = isJs ? 'bg-[#FFFDF2]' : isSql ? 'bg-[#F4F6F9]' : 'bg-[#F6F8FC]';
+    const pageBg = isJs ? 'bg-[#FFFDF2]' : 'bg-[#F6F8FC]';
 
     return (
         <div className={`${pageBg} dark:bg-[#0B0F19] text-[#24292E] dark:text-white min-h-screen w-full relative overflow-x-hidden flex flex-col font-sans transition-colors duration-200`}>

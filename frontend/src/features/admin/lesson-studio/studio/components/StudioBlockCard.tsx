@@ -56,7 +56,6 @@ export const StudioBlockCard: React.FC<StudioBlockCardProps> = ({
             case 'iframe':
                 return 'bg-[#181822] border border-dashed border-slate-700 text-white';
             case 'output':
-            case 'sql_output':
             case 'table':
                 return 'bg-white border border-dashed border-sky-300/90 text-slate-800';
             case 'explanation':
@@ -136,10 +135,10 @@ export const StudioBlockCard: React.FC<StudioBlockCardProps> = ({
                             Iframe nhúng
                         </span>
                     )}
-                    {compact && (block.type === 'output' || block.type === 'sql_output' || block.type === 'table') && (
+                    {compact && (block.type === 'output' || block.type === 'table') && (
                         <span className={`text-xs font-bold ${isDarkTheme ? 'text-white/70' : 'text-slate-700'}`}>Bảng dữ liệu</span>
                     )}
-                    {!compact && (block.type === 'output' || block.type === 'sql_output' || block.type === 'table') && (
+                    {!compact && (block.type === 'output' || block.type === 'table') && (
                         <div className="flex items-center gap-1.5 text-xs font-bold flex-1 min-w-0">
                             <input
                                 type="text"
@@ -211,7 +210,7 @@ export const StudioBlockCard: React.FC<StudioBlockCardProps> = ({
                     <span className={`text-[10px] px-2 py-0.5 rounded-[2px] font-semibold ${
                         block.type === 'code' || block.type === 'iframe'
                             ? 'bg-emerald-500/10 text-emerald-400 border border-dashed border-emerald-500/30'
-                            : block.type === 'output' || block.type === 'sql_output' || block.type === 'table'
+                            : block.type === 'output' || block.type === 'table'
                                 ? 'bg-sky-50 text-sky-700 border border-dashed border-sky-300/80'
                                 : block.type === 'explanation' || block.type === 'callout'
                                     ? 'bg-amber-50 text-amber-800 border border-dashed border-amber-300/80'
@@ -347,7 +346,7 @@ export const StudioBlockCard: React.FC<StudioBlockCardProps> = ({
                 )}
 
                 {/* 4. TABLE / OUTPUT BLOCK WITH FULL RICHTEXT FORMATTING & ALIGNMENTS */}
-                {(block.type === 'output' || block.type === 'table' || block.type === 'sql_output') && (
+                {(block.type === 'output' || block.type === 'table') && (
                     <div className="space-y-2">
                         <div className={`overflow-x-auto rounded-[3px] border border-dashed ${
                             isDarkTheme ? 'border-white/10' : 'border-slate-200'

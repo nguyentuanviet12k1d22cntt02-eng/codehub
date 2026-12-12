@@ -42,8 +42,6 @@ def sections(statement):
 def example_values(test, mode):
     if mode == "function":
         value = json.dumps(test.get("arguments"), ensure_ascii=False, separators=(",", ":"))
-    elif mode == "sql":
-        value = test.get("fixture_sql") or ""
     else:
         value = test.get("input") or ""
     return value, test.get("expected_output") or ""
@@ -111,7 +109,7 @@ def validate_statement(draft, mode, difficulty=None):
         errors.append("Mô tả/Input/Output còn dài; hãy viết ngắn gọn, đi thẳng vào nhiệm vụ.")
     prose_words = len(" ".join((draft.title, description, parts["Input"], parts["Output"],
                                  parts.get("Ràng buộc", ""))).split())
-    if prose_words > (190 if mode == "sql" else 170 if hard else 130):
+    if prose_words > (170 if hard else 130):
         errors.append("Phần lời của đề quá dài; ưu tiên khoảng 50–100 từ, trừ dữ liệu ví dụ cần thiết.")
     if re.search(r"(?i)\b(?:lý thuyết|gợi ý|cách giải|bước 1|bước 2)\b", description):
         errors.append("Đề không được đưa lý thuyết hay hướng dẫn giải vào phần Mô tả.")

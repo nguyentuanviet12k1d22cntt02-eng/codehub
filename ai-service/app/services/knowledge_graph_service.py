@@ -59,12 +59,10 @@ class KnowledgeGraphService(KnowledgeGraphIndexingMixin, KnowledgeGraphQueriesMi
             return "cpp"
         if "js" in lang or "javascript" in lang:
             return "javascript"
-        if "sql" in lang:
-            return "sql"
         return "python"
 
     def _load_graphs(self):
-        languages = ["python", "cpp", "javascript", "sql"]
+        languages = ["python", "cpp", "javascript"]
         for lang in languages:
             try:
                 if self._custom_data_dir:

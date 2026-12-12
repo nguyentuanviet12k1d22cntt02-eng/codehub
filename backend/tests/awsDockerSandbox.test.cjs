@@ -48,18 +48,6 @@ function withAwsDockerMock(output, action) {
     });
 }
 
-test('SQL uses the Python/SQLite wrapper on AWS Docker', async () => {
-    await withAwsDockerMock('ok\n', async sent => {
-        const service = new SandboxService();
-        const result = await service.executeBatch('SELECT 1', 'SQL', ['input']);
-        assert.equal(result[0].status, 'SUCCESS');
-        assert.equal(sent.length, 1);
-        assert.equal(sent[0].language, 'PYTHON');
-        assert.deepEqual(sent[0].inputs, ['SELECT 1']);
-        assert.match(sent[0].sourceCode, /sqlite3\.connect\(':memory:'\)/);
-    });
-});
-
 test('AWS Docker is the default provider and never sends hidden expected output', async () => {
     const previous = {
         fetch: global.fetch,
@@ -175,7 +163,7 @@ test('all languages reject a legacy Judge0 setting', async () => {
     process.env.SANDBOX_PROVIDER = 'JUDGE0';
     try {
         const service = new SandboxService();
-        for (const language of ['PYTHON', 'JAVASCRIPT', 'C', 'CPP', 'SQL']) {
+        for (const language of ['PYTHON', 'JAVASCRIPT', 'C', 'CPP']) {
             await assert.rejects(() => service.execute('print(1)', language),
                 /SANDBOX_PROVIDER_MUST_BE_AWS_DOCKER/);
         }
@@ -185,10 +173,10 @@ test('all languages reject a legacy Judge0 setting', async () => {
     }
 });
 
-test('SQL Docker outage fails closed and never executes locally', async () => {
+test('Docker outage fails closed and never executes locally', async () => {
     await withAwsDockerMock('unused', async () => {
         global.fetch = async () => ({ok: false, status: 503});
-        await assert.rejects(() => new SandboxService().execute('select 1', 'SQL'), /AWS_DOCKER_HTTP_503/);
+        await assert.rejects(() => new SandboxService().execute('print(1)', 'PYTHON'), /AWS_DOCKER_HTTP_503/);
     });
 });
 

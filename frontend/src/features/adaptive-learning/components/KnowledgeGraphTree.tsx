@@ -24,7 +24,6 @@ import {
     ChevronLeft,
     PanelRightClose,
     PanelRightOpen,
-    Database,
     Cpu,
     Move
 } from 'lucide-react';
@@ -32,7 +31,7 @@ import { MascotWavingBannerIllustration } from '../../ai-tutor/components/AITuto
 
 import { useSkillGraph, EMPTY_SKILL_GRAPH } from '../useSkillGraph';
 
-export type SupportedLanguage = 'PYTHON' | 'JAVASCRIPT' | 'CPP' | 'SQL';
+export type SupportedLanguage = 'PYTHON' | 'JAVASCRIPT' | 'CPP';
 
 export interface MasteryEvidence {
     mastery: number;
@@ -142,20 +141,6 @@ export const LANGUAGE_CONFIGS: Record<SupportedLanguage, {
         activeBorderClass: 'border-sky-500 ring-2 ring-sky-500/20',
         activeBgClass: 'bg-sky-50 text-sky-700 border-sky-200',
         activeTabClass: 'bg-sky-600 text-white shadow-sky-500/25 border-sky-600'
-    },
-    SQL: {
-        id: 'SQL',
-        name: 'SQL Server',
-        badge: '7 Kỹ năng • 5 Chặng',
-        courseTitle: 'Cơ Sở Dữ Liệu SQL Server',
-        subtitle: 'Làm chủ Truy vấn DQL, Gom nhóm & Tối ưu Cơ sở Dữ liệu với SQL',
-        syntaxLang: 'sql',
-        defaultConcept: 'SQL-DQL-01',
-        brandColor: '#0D9488',
-        accentGradient: 'from-teal-600 to-emerald-700',
-        activeBorderClass: 'border-teal-500 ring-2 ring-teal-500/20',
-        activeBgClass: 'bg-teal-50 text-teal-700 border-teal-200',
-        activeTabClass: 'bg-teal-600 text-white shadow-teal-500/25 border-teal-600'
     }
 };
 
@@ -172,12 +157,6 @@ export const LanguageLogoIcon: React.FC<{ language: SupportedLanguage; className
             return (
                 <div className={`${className} bg-[#00599C] rounded-md flex items-center justify-center p-0.5 text-white font-black text-[9px] tracking-tight leading-none select-none shadow-2xs`}>
                     C++
-                </div>
-            );
-        case 'SQL':
-            return (
-                <div className={`${className} bg-[#0D9488] rounded-md flex items-center justify-center p-1 text-white shadow-2xs`}>
-                    <Database className="w-full h-full text-white" />
                 </div>
             );
         case 'PYTHON':
@@ -216,13 +195,6 @@ const STAGE_METADATA_BY_LANG: Record<SupportedLanguage, Record<number, { title: 
         3: { title: 'Struct & Mô hình bộ nhớ', subtitle: 'struct, memory layout, enum class, variant, process memory', tag: 'STAGE 4' },
         4: { title: 'Con trỏ, RAII & Đệ quy', subtitle: 'pointer *, pointer arithmetic, smart pointers, đệ quy, quay lui', tag: 'STAGE 5' },
         5: { title: 'Hệ thống & Tối ưu hiệu năng', subtitle: 'binary file I/O, build đa tệp, ngoại lệ, cache locality', tag: 'STAGE 6' },
-    },
-    SQL: {
-        0: { title: 'Lược đồ Quan hệ & Khóa', subtitle: 'Bảng, Primary Key, Foreign Key, RDBMS', tag: 'STAGE 1' },
-        1: { title: 'Truy vấn DQL Cơ bản', subtitle: 'SELECT, FROM, DISTINCT, Bí danh AS', tag: 'STAGE 2' },
-        2: { title: 'Mệnh đề Lọc & Logic', subtitle: 'WHERE, LIKE, AND/OR, BETWEEN, IN', tag: 'STAGE 3' },
-        3: { title: 'Sắp xếp & Gom nhóm', subtitle: 'ORDER BY, COUNT/SUM/AVG, GROUP BY, HAVING', tag: 'STAGE 4' },
-        4: { title: 'Liên kết Đa bảng (JOINs)', subtitle: 'INNER JOIN, LEFT/RIGHT JOIN, FULL JOIN', tag: 'STAGE 5' },
     }
 };
 
@@ -255,15 +227,6 @@ const MODULE_TO_STAGE_BY_LANG: Record<SupportedLanguage, Record<string, number>>
         'MOD-CPP-MEM': 4,
         'MOD-CPP-ALGO': 4,
         'MOD-CPP-SYS': 5
-    },
-    SQL: {
-        'MOD-SQL-RDBMS': 0,
-        'MOD-SQL-DQL': 1,
-        'MOD-SQL-FILTER': 2,
-        'MOD-SQL-LOGIC': 2,
-        'MOD-SQL-SORT': 3,
-        'MOD-SQL-AGG': 3,
-        'MOD-SQL-JOIN': 4
     }
 };
 
@@ -303,16 +266,6 @@ const TOPIC_PILLS_BY_LANG: Record<SupportedLanguage, { id: string; label: string
         { id: 'MOD-CPP-MEM', label: 'Bộ nhớ & Con trỏ' },
         { id: 'MOD-CPP-ALGO', label: 'Đệ quy & Quay lui' },
         { id: 'MOD-CPP-SYS', label: 'Hệ thống & Hiệu năng' },
-    ],
-    SQL: [
-        { id: 'ALL', label: 'Tất cả' },
-        { id: 'MOD-SQL-RDBMS', label: 'Mô hình RDBMS' },
-        { id: 'MOD-SQL-DQL', label: 'Truy vấn SELECT' },
-        { id: 'MOD-SQL-FILTER', label: 'Mệnh đề WHERE' },
-        { id: 'MOD-SQL-LOGIC', label: 'Toán tử AND/OR' },
-        { id: 'MOD-SQL-SORT', label: 'Sắp xếp ORDER BY' },
-        { id: 'MOD-SQL-AGG', label: 'Gom nhóm GROUP BY' },
-        { id: 'MOD-SQL-JOIN', label: 'Liên kết JOINs' },
     ]
 };
 
@@ -1001,91 +954,6 @@ const CONCEPT_CODE_SNIPPETS: Record<string, { lines: { text: string; comment?: s
             { text: '    std::cout << ((flags & (1u << 2)) != 0) << std::endl;', comment: '' },
             { text: '    return 0;', comment: '' },
             { text: '}', comment: '' }
-        ]
-    },
-
-    // ----------------- SQL SERVER -----------------
-    'SQL-RDBMS-01': {
-        time: '30 phút',
-        lines: [
-            { text: '-- Mô hình Quan hệ (RDBMS) & Khóa chính Khóa ngoại', comment: '' },
-            { text: 'CREATE TABLE Students (', comment: '' },
-            { text: '    StudentID INT PRIMARY KEY IDENTITY(1,1),', comment: '-- Primary Key' },
-            { text: '    FullName NVARCHAR(100) NOT NULL,', comment: '' },
-            { text: '    Email VARCHAR(100) UNIQUE,', comment: '' },
-            { text: '    CreatedAt DATETIME DEFAULT GETDATE()', comment: '' },
-            { text: ');', comment: '' }
-        ]
-    },
-    'SQL-DQL-01': {
-        time: '35 phút',
-        lines: [
-            { text: '-- Truy vấn DQL: SELECT, FROM, DISTINCT, Bí danh AS', comment: '' },
-            { text: 'SELECT DISTINCT', comment: '-- Loai bo trung lap' },
-            { text: '    StudentID AS MaHocVien,', comment: '-- Bi danh cot' },
-            { text: '    FullName AS HoTen,', comment: '' },
-            { text: '    Email', comment: '' },
-            { text: 'FROM Students;', comment: '' }
-        ]
-    },
-    'SQL-WHERE-01': {
-        time: '40 phút',
-        lines: [
-            { text: '-- Mệnh đề lọc điều kiện WHERE và so khớp LIKE', comment: '' },
-            { text: 'SELECT StudentID, FullName, Score', comment: '' },
-            { text: 'FROM Students', comment: '' },
-            { text: 'WHERE Score >= 8.0', comment: '-- Diem gioi' },
-            { text: "  AND FullName LIKE N'Nguyễn%'", comment: '-- Ho Nguyen' },
-            { text: '  AND Email IS NOT NULL;', comment: '' }
-        ]
-    },
-    'SQL-LOGIC-01': {
-        time: '40 phút',
-        lines: [
-            { text: '-- Toán tử Logic AND, OR, NOT & Mệnh đề IN, BETWEEN', comment: '' },
-            { text: 'SELECT StudentID, FullName, Score', comment: '' },
-            { text: 'FROM Students', comment: '' },
-            { text: 'WHERE Score BETWEEN 7.0 AND 10.0', comment: '-- Khoang diem' },
-            { text: '  AND DepartmentID IN (1, 2, 4);', comment: '-- Tap hop phong ban' }
-        ]
-    },
-    'SQL-SORT-01': {
-        time: '35 phút',
-        lines: [
-            { text: '-- Sắp xếp kết quả ORDER BY & Giới hạn TOP', comment: '' },
-            { text: 'SELECT TOP 5', comment: '-- Lay top 5 hoc vien' },
-            { text: '    StudentID,', comment: '' },
-            { text: '    FullName,', comment: '' },
-            { text: '    Score', comment: '' },
-            { text: 'FROM Students', comment: '' },
-            { text: 'ORDER BY Score DESC, FullName ASC;', comment: '-- Giam dan theo diem' }
-        ]
-    },
-    'SQL-AGG-01': {
-        time: '50 phút',
-        lines: [
-            { text: '-- Hàm tổng hợp COUNT/AVG & Gom nhóm GROUP BY / HAVING', comment: '' },
-            { text: 'SELECT', comment: '' },
-            { text: '    DepartmentID,', comment: '' },
-            { text: '    COUNT(*) AS TotalStudents,', comment: '-- Tong so luong' },
-            { text: '    ROUND(AVG(Score), 2) AS AverageScore', comment: '-- Diem trung binh' },
-            { text: 'FROM Students', comment: '' },
-            { text: 'GROUP BY DepartmentID', comment: '-- Gom nhom theo khoa' },
-            { text: 'HAVING COUNT(*) >= 5;', comment: '-- Dieu kien sau gom nhom' }
-        ]
-    },
-    'SQL-JOIN-01': {
-        time: '55 phút',
-        lines: [
-            { text: '-- Liên kết đa bảng INNER JOIN & LEFT JOIN', comment: '' },
-            { text: 'SELECT', comment: '' },
-            { text: '    S.StudentID,', comment: '' },
-            { text: '    S.FullName,', comment: '' },
-            { text: '    C.CourseName,', comment: '' },
-            { text: '    E.EnrollDate', comment: '' },
-            { text: 'FROM Students S', comment: '' },
-            { text: 'INNER JOIN Enrollments E ON S.StudentID = E.StudentID', comment: '' },
-            { text: 'INNER JOIN Courses C ON E.CourseID = C.CourseID;', comment: '' }
         ]
     }
 };
@@ -1845,7 +1713,7 @@ export const KnowledgeGraphTree: React.FC<KnowledgeGraphTreeProps> = ({
                             style={{ 
                                 transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoomLevel})`,
                                 transformOrigin: '0 0',
-                                minWidth: selectedTopicPill === 'ALL' ? (activeLanguage === 'SQL' ? '1750px' : '2050px') : '1050px',
+                                minWidth: selectedTopicPill === 'ALL' ? '2050px' : '1050px',
                                 minHeight: '940px',
                                 transition: isDragging ? 'none' : 'transform 0.12s ease-out'
                             }}

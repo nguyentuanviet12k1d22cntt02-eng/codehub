@@ -1,6 +1,6 @@
 /** Kiểu dữ liệu và hàm thuần của trang Hồ sơ học viên (admin). */
 
-export type SupportedLanguage = 'PYTHON' | 'JAVASCRIPT' | 'CPP' | 'SQL';
+export type SupportedLanguage = 'PYTHON' | 'JAVASCRIPT' | 'CPP';
 export type SubmissionStatus = 'PASSED' | 'FAILED' | 'PENDING';
 
 export interface MasteryEvidence {
@@ -84,7 +84,6 @@ export const languageLabels: Record<SupportedLanguage, string> = {
     PYTHON: 'Python',
     JAVASCRIPT: 'JavaScript',
     CPP: 'C++',
-    SQL: 'SQL',
 };
 
 export const MASTERED_FROM = 0.75;

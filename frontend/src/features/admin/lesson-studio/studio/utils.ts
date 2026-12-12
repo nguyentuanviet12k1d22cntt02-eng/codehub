@@ -4,14 +4,12 @@ import type { BlockType, LessonBlock } from './types';
 // Languages
 // ==========================================
 
-export const SUPPORTED_LANGUAGES = ['Python', 'SQL', 'JavaScript', 'TypeScript', 'C++', 'Java', 'HTML', 'CSS', 'JSON', 'Bash', 'Text'];
+export const SUPPORTED_LANGUAGES = ['Python', 'JavaScript', 'TypeScript', 'C++', 'Java', 'HTML', 'CSS', 'JSON', 'Bash', 'Text'];
 
 const LANGUAGE_ALIASES: Record<string, string> = {
     '': 'Python',
     python: 'Python',
     py: 'Python',
-    sql: 'SQL',
-    tsql: 'SQL',
     js: 'JavaScript',
     javascript: 'JavaScript',
     ts: 'TypeScript',
@@ -32,7 +30,6 @@ const LANGUAGE_ALIASES: Record<string, string> = {
 
 const LANGUAGE_FENCE_TAGS: Record<string, string> = {
     Python: 'python',
-    SQL: 'sql',
     JavaScript: 'javascript',
     TypeScript: 'typescript',
     'C++': 'cpp',
@@ -108,19 +105,6 @@ export const createDefaultBlock = (type: BlockType, id: string): LessonBlock => 
                     ['2', 'Bình', '21']
                 ],
                 tableNote: 'Kết quả trả về 2 dòng.',
-                content: ''
-            };
-        case 'sql_output':
-            return {
-                id,
-                type: 'sql_output',
-                title: 'Kết quả SQL',
-                tableHeaders: ['id', 'student_name', 'score'],
-                tableRows: [
-                    ['101', 'Nguyễn Văn A', '9.5'],
-                    ['102', 'Trần Thị B', '8.0']
-                ],
-                tableNote: 'Truy vấn trả về 2 dòng dữ liệu.',
                 content: ''
             };
         case 'iframe':
@@ -765,8 +749,7 @@ const serializeBlockBody = (b: LessonBlock): string => {
             return lines.map(l => (l.trim() ? `> ${l}` : '>')).join('\n');
         }
         case 'table':
-        case 'output':
-        case 'sql_output': {
+        case 'output': {
             if (b.tableHeaders && b.tableHeaders.length > 0) {
                 const headerLine = `| ${b.tableHeaders.map(tableCell).join(' | ')} |`;
                 const alignments = b.tableAlignments || b.tableHeaders.map(() => 'left');

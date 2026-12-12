@@ -1,6 +1,6 @@
 ---
 name: db-expert
-description: Specialist database persona for SQL migrations, schema design, and query optimization
+description: Specialist database persona for database migrations, schema design, and query optimization
 file_patterns: ["*.sql", "**/models/**", "**/db/**", "**/migrations/**"]
 ---
 

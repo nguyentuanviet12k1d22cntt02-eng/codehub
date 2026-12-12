@@ -47,10 +47,10 @@ export function confirmedLanguageForReply(content:string,pending:any):string|und
     if(!pending||typeof pending!=='object') return undefined;
     const answer=content.trim().toLocaleLowerCase('vi-VN').replace(/\s+/g,' ');
     if(pending.type==='ROUTING_CLARIFICATION')
-        return ({python:'python',javascript:'javascript','c++':'cpp',cpp:'cpp',sql:'sql'} as Record<string,string>)[answer];
+        return ({python:'python',javascript:'javascript','c++':'cpp',cpp:'cpp'} as Record<string,string>)[answer];
     if(pending.type==='LEARNING_MODE_SELECTION'&&['học lý thuyết','làm bài thực hành'].includes(answer)) {
         const language=String(pending.language||'').toLowerCase();
-        if(['python','javascript','cpp','sql'].includes(language)) return language;
+        if(['python','javascript','cpp'].includes(language)) return language;
     }
     return undefined;
 }
@@ -68,7 +68,7 @@ export function recoverLearningModeConfirmation(content:string,pending:any,messa
 }
 
 export function confirmedSessionLanguage(messages:any[]):string|undefined {
-    const valid=new Set(['python','javascript','cpp','sql']);
+    const valid=new Set(['python','javascript','cpp']);
     for(const message of [...messages].reverse()) {
         if(message.sender!=='AI_TUTOR') continue;
         const metadata=message.metadata||{};

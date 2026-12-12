@@ -362,7 +362,7 @@ test('API liệt kê kỹ năng bài tập khoá học (C2): lọc theo id, kỹ
             return [{ id: E1, lesson: { lessonId: 'LS-01.01', title: 'Bài LS-01.01' } }];
         },
     };
-    prisma.$queryRawUnsafe = async (sql, ...params) => {
+    prisma.$queryRawUnsafe = async (_query, ...params) => {
         tagParams = params;
         return [{ item_type: 'COURSE_EXERCISE', item_id: E2, skill_id: 'PY-DICT-02', role: 'PRIMARY' }];
     };

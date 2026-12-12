@@ -1,5 +1,5 @@
 // Orphaned runs and the database guard for one in-flight run per batch position.
-// The SQL was also dry-run on the real database inside a rolled-back transaction
+// The query was also dry-run on the real database inside a rolled-back transaction
 // (2026-11-21: 2 orphans from a backend restart, 1 duplicated position; sweep then index OK).
 const test=require('node:test');
 const assert=require('node:assert/strict');

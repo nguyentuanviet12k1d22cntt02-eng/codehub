@@ -16,7 +16,7 @@ interface PreviewExercise {
 interface ExercisePreviewProps {
     exercises: PreviewExercise[];
     initialId?: string;
-    /** Language of the lesson's code blocks (Python, SQL, C++...) */
+    /** Language of the lesson's code blocks (Python, C++...) */
     language: string;
     isDarkTheme: boolean;
     onBack: () => void;
@@ -97,7 +97,6 @@ export const ExercisePreview: React.FC<ExercisePreviewProps> = ({ exercises, ini
                     <PanelGroup direction="vertical">
                         <Panel defaultSize={65} minSize={30}>
                             <CodeEditorPanel
-                                isSql={lang === 'sql'}
                                 isCpp={lang === 'c++' || lang === 'cpp'}
                                 isJs={lang === 'javascript'}
                                 currentTheme={isDarkTheme ? 'dark' : 'light'}

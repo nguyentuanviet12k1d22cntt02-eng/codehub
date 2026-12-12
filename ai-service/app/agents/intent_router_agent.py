@@ -53,7 +53,6 @@ class IntentRouterAgent(RoutingContextMixin, RoutingCatalogMixin, RoutingValidat
         "python": {"while", "for", "sum", "lambda", "class", "sort", "sorted"},
         "javascript": {"while", "for", "class", "var", "function", "reduce", "filter", "map", "foreach"},
         "cpp": {"while", "for", "class", "vector", "pointer", "iterator"},
-        "sql": set(),
     }
 
     def __init__(self, client=None, kg_service=None):
@@ -338,8 +337,8 @@ class IntentRouterAgent(RoutingContextMixin, RoutingCatalogMixin, RoutingValidat
                 raise PipelineError("ROUTING_SCHEMA_INVALID", "Thiếu phương thức JavaScript được yêu cầu trong required_constructs.",
                                     {"missing_required_constructs": sorted(missing_methods),
                                      "allowed_constructs": sorted(allowed)})
-        if decision.ordered_output and decision.language != "sql":
-            raise PipelineError("ROUTING_SCHEMA_INVALID", "ordered_output chỉ áp dụng cho SQL.")
+        if decision.ordered_output:
+            raise PipelineError("ROUTING_SCHEMA_INVALID", "ordered_output không được hỗ trợ.")
         language_confirmed = len(language_mentions) == 1 or (not language_mentions and (
             bool(routing_context["language_hint"] and routing_context["language_source"] != "default")
             or bool(isinstance(pending, dict) and pending.get("language"))

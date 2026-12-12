@@ -1,7 +1,6 @@
 import type React from 'react';
 import { ArrowUpRight, BookOpen, Clock3, Star, Users } from 'lucide-react';
 import pythonImg from '../../../assets/python.jpg';
-import sqlImg from '../../../assets/SQL.jpg';
 import cppImg from '../../../assets/C++.jpg';
 import jsImg from '../../../assets/javascript.jpg';
 
@@ -25,11 +24,10 @@ interface CourseCardProps {
 
 export const CourseCard: React.FC<CourseCardProps> = ({ course, onClick }) => {
     const isCpp = /c\+\+/i.test(course.title);
-    const isSql = /sql/i.test(course.title);
     const isJs = /javascript|js\b/i.test(course.title);
-    const isPython = !isCpp && !isSql && !isJs;
+    const isPython = !isCpp && !isJs;
 
-    const fallbackImage = isPython ? pythonImg : isSql ? sqlImg : isCpp ? cppImg : jsImg;
+    const fallbackImage = isPython ? pythonImg : isCpp ? cppImg : jsImg;
     const imageSrc = course.thumbnailUrl || course.thumbnail || fallbackImage;
     const courseMeta = [
         course.students ? { icon: Users, label: course.students } : null,
@@ -47,7 +45,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, onClick }) => {
                 <img
                     src={imageSrc}
                     alt=""
-                    className={`h-full w-full transition-transform duration-500 group-hover:scale-[1.04] motion-reduce:transform-none ${isSql || isCpp ? 'object-contain p-3' : 'object-cover'}`}
+                    className={`h-full w-full transition-transform duration-500 group-hover:scale-[1.04] motion-reduce:transform-none ${isCpp ? 'object-contain p-3' : 'object-cover'}`}
                     loading="lazy"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/40 via-transparent to-transparent opacity-70" aria-hidden="true" />

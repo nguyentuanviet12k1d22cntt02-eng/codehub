@@ -76,4 +76,4 @@ Artefact cục bộ bị Git bỏ qua:
 5. output gzip byte-deterministic với cùng input;
 6. feature contract không chứa đáp án hoặc trường sau đáp án của event hiện tại.
 
-Pipeline toàn bộ cũng kiểm tra thứ tự tăng nghiêm ngặt trong lúc ghi và dừng nếu checksum nguồn không khớp. Những artefact này chỉ mở đường cho benchmark KT G2; chúng không phải bằng chứng rằng PAL-Net cải thiện việc học và không được dùng làm checkpoint vận hành cho Python/JavaScript/C++/SQL.
+Pipeline toàn bộ cũng kiểm tra thứ tự tăng nghiêm ngặt trong lúc ghi và dừng nếu checksum nguồn không khớp. Những artefact này chỉ mở đường cho benchmark KT G2; chúng không phải bằng chứng rằng PAL-Net cải thiện việc học và không được dùng làm checkpoint vận hành cho Python/JavaScript/C++.

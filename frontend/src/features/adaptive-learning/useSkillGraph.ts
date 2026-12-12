@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import { API_BASE_URL } from '../../config/api';
 
-export type GraphLanguage = 'PYTHON' | 'JAVASCRIPT' | 'CPP' | 'SQL';
+export type GraphLanguage = 'PYTHON' | 'JAVASCRIPT' | 'CPP';
 
 /** Skill graphs are read-only content served by the backend from the database. */
 export interface SkillGraphData {
