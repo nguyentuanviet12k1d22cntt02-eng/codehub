@@ -34,7 +34,9 @@ class GenerationFlowMixin:
                     and isinstance(pending, dict)
                     and pending.get("target_concept_id") == requested_concept)
                     or (context.get("batch_continuation") is True
-                        and context.get("last_concept_id") == requested_concept))
+                        and context.get("last_concept_id") == requested_concept)
+                    # Bài cho kho chẩn đoán không gắn với học viên nào: không có tiên quyết để hỏi.
+                    or context.get("pool_generation") is True)
                 if not readiness["ready"] and not force_override:
                     lines = [
                         f"Bạn đang muốn học **{readiness['target_concept_name']}** (`{requested_concept}`).",

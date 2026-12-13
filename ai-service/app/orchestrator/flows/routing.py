@@ -24,10 +24,13 @@ class RoutingFlowMixin:
             pending_concept = self.kg.get_concept(pending_mode.get("language"), pending_mode.get("target_concept_id")) if isinstance(pending_mode, dict) and pending_mode.get("type") == "PREREQUISITE_OVERRIDE" else None
             confirmed_prerequisite = bool(pending_concept and user_text.strip().casefold() == f"Vẫn tạo bài {pending_concept.get('name', '')} cho tôi".casefold())
             router = IntentRouterAgent(client, self.kg)
-            batch_route = (router.verified_batch_continuation(user_text, context, target_concept_id,
+            pool_route = (router.verified_pool_target(user_text, context, target_concept_id, language, trace_id)
+                          if context.get("pool_generation") is True else None)
+            batch_route = pool_route or (router.verified_batch_continuation(user_text, context, target_concept_id,
                 language, trace_id) if context.get("batch_continuation") is True else None)
             exact_exercise = batch_route or router.exact_catalog_exercise(user_text, {**context, "target_concept_id": target_concept_id}, trace_id)
-            routing_method = ("VERIFIED_BATCH_CONTINUATION" if batch_route is not None else
+            routing_method = ("VERIFIED_POOL_TARGET" if pool_route is not None else
+                              "VERIFIED_BATCH_CONTINUATION" if batch_route is not None else
                               "CONFIRMED_SELECTION" if confirmed_mode or confirmed_prerequisite else
                               "PUBLISHED_CATALOG_EXACT" if exact_exercise is not None else "LLM_WITH_PUBLISHED_CATALOG")
             routing = stage("IntentRouterAgent", routing_method, {"request": user_text, "language": language,
@@ -48,6 +51,7 @@ class RoutingFlowMixin:
                 and isinstance(pending_route.get("original_user_request"), str)):
             topic_choice_text = f"{pending_route['original_user_request']} trong {routing.language or ''}"
         if (turn.intent == "REQUEST_ADAPTIVE_EXERCISE" and not context.get("batch_continuation")
+                and context.get("pool_generation") is not True
                 and router.has_conflicting_topic_choices(topic_choice_text, routing.language)):
             return clarify("routing_conflict", routing)
         if turn.intent not in ("GENERAL_CHAT", "OUT_OF_SCOPE") and target_concept_id and (routing.topic != target_concept_id or routing.topic_match != "matched"):
@@ -103,6 +107,9 @@ class RoutingFlowMixin:
                          original_count if original_count is not None else pending_count)
             # "Khó hơn"/"dễ hơn"/"như vậy" là yêu cầu nối tiếp một bài: mặc định 1 bài, không hỏi lại số lượng.
             if raw_count is None and routing.difficulty_request in ("easier", "harder", "same"):
+                raw_count = 1
+            # Một yêu cầu nạp kho chẩn đoán luôn là đúng 1 bài.
+            if context.get("pool_generation") is True:
                 raw_count = 1
             if raw_count is None or raw_count < 1:
                 return result("AWAITING_CONFIRMATION", "Bạn muốn tạo bao nhiêu bài tập thực hành? Chọn từ 1 đến 5 bài.",

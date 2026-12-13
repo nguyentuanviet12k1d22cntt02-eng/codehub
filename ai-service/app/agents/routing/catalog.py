@@ -27,6 +27,28 @@ class RoutingCatalogMixin:
             selection_mode="explicit", user_text=user_text, trace_id=trace_id,
         )
 
+    POOL_DIFFICULTIES = ("EASY", "MEDIUM", "HARD")
+
+    def verified_pool_target(self, user_text, context, concept_id, language, trace_id):
+        """Route a backend diagnostic-pool request (signed, never from a browser) without a provider call.
+
+        The backend names the exact skill and difficulty; a concept that is missing or
+        not yet published is rejected instead of being re-interpreted by the LLM router.
+        """
+        if context.get("pool_generation") is not True:
+            return None
+        concept = self.kg.get_concept(language, concept_id) if concept_id else None
+        if (language not in self.ALLOWED_CONSTRUCTS or not concept
+                or concept.get("content_status", "PUBLISHED") != "PUBLISHED"
+                or context.get("pool_difficulty") not in self.POOL_DIFFICULTIES):
+            raise PipelineError("ROUTING_TARGET_INVALID", "Yêu cầu sinh bài cho kho thiếu kỹ năng đã phát hành hoặc độ khó hợp lệ.")
+        return RoutingDecision(
+            intent="REQUEST_ADAPTIVE_EXERCISE", language=language,
+            topic=concept_id, topic_match="matched", topic_evidence=[],
+            requested_topic=None, language_confirmed=True,
+            selection_mode="explicit", user_text=user_text, trace_id=trace_id,
+        )
+
     def has_conflicting_topic_choices(self, user_text, language):
         """Detect a small, explicit class of multi-topic requests before planning."""
         if language not in self.ALLOWED_CONSTRUCTS:

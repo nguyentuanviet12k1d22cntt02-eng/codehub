@@ -68,6 +68,9 @@ class AdaptiveExercisePlanner:
             levels = ["EASY", "MEDIUM", "HARD", "CHALLENGE"]
             previous = ctx.get("last_difficulty", difficulty)
             difficulty = levels[min(3, levels.index(previous) + 1)] if previous in levels else "HARD"
+        # Backend nạp kho chẩn đoán chỉ định đúng độ khó; không suy ra từ năng lực của ai cả.
+        if ctx.get("pool_generation") is True and ctx.get("pool_difficulty") in ("EASY", "MEDIUM", "HARD"):
+            difficulty, mode = ctx["pool_difficulty"], "diagnostic"
         required = list(routing.required_constructs)
         forbidden = list(routing.forbidden_constructs)
         # The graph groups several loop syntaxes into one C++/JS concept. A

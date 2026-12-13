@@ -20,6 +20,7 @@ import { aiKeyAdminRouter, aiKeyInternalRouter } from './modules/ai-keys/aiKey.r
 import { adaptiveInternalRouter } from './modules/adaptive/adaptiveInternal.routes';
 import { startAdaptiveRetryWorker } from './modules/adaptive/adaptiveRetryWorker';
 import { startExerciseBatchWorker } from './modules/adaptive/exerciseBatchWorker';
+import { startDiagnosticPoolWorker } from './modules/diagnostics/diagnosticPoolWorker';
 
 dotenv.config();
 
@@ -73,6 +74,7 @@ const startServer = (port: number) => {
         retryCount = 0;
         startAdaptiveRetryWorker();
         startExerciseBatchWorker();
+        startDiagnosticPoolWorker();
         console.log(`🚀 Express Backend Server đang chạy thành công tại http://localhost:${port}`);
     });
 

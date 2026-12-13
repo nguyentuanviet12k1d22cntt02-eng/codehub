@@ -40,6 +40,7 @@ import {
     listItemSkills, listTestCaseSkills, suggestItemSkills, updateItemSkills, updateTestCaseSkills,
 } from '../skills/itemSkillController';
 import { authenticateAdmin, requireAdminRole } from '../../shared/middleware/adminAuth';
+import { getDiagnosticPoolSummary, retireDiagnosticPoolItem } from '../diagnostics/diagnosticPool.controller';
 import { getAdminTutorAvailability, updateAdminTutorAvailability } from '../ai-tutor/tutorAvailability.controller';
 
 const router = Router();
@@ -88,6 +89,10 @@ router.post('/items/:itemType/:itemId/skills/suggest', suggestItemSkills);
 router.put('/items/:itemType/:itemId/skills', requireAdminRole, updateItemSkills);
 router.get('/testcase-skills', listTestCaseSkills);
 router.put('/testcases/:id/skills', requireAdminRole, updateTestCaseSkills);
+
+// ============ KHO BÀI CHẨN ĐOÁN DO AI SINH (spec lộ trình mục 6, A1–A2) ============
+router.get('/diagnostic-pool', getDiagnosticPoolSummary);
+router.post('/diagnostic-pool/:id/retire', requireAdminRole, retireDiagnosticPoolItem);
 
 // ============ CURRICULUM & LESSONS ============
 router.get('/curriculum-tree', getCurriculumTreeAdmin);

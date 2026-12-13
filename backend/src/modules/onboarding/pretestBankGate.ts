@@ -13,7 +13,7 @@ const QUOTAS: Record<number, Record<QuestionType, number>> = {
   14: { CONCEPT: 4, TRACING: 4, BUG_HUNTING: 3, PRACTICAL: 3 },
   15: { CONCEPT: 4, TRACING: 5, BUG_HUNTING: 3, PRACTICAL: 3 },
 };
-const GATEWAYS: Record<SupportedLanguage, readonly string[]> = {
+export const GATEWAYS: Record<SupportedLanguage, readonly string[]> = {
   PYTHON: ['PY-BASICS-01', 'PY-BASICS-03', 'PY-STRING-02', 'PY-FLOW-01', 'PY-FLOW-03', 'PY-LIST-01', 'PY-DICT-01', 'PY-FUNC-01', 'PY-EXC-01', 'PY-IO-01', 'PY-OOP-01', 'PY-OOP-04'],
   JAVASCRIPT: ['JS-VAR-01', 'JS-TYPE-01', 'JS-COND-01', 'JS-LOOP-01', 'JS-FUNC-01', 'JS-ARRAY-01', 'JS-OBJECT-01', 'JS-SCOPE-01', 'JS-ARRAY-HOF-01', 'JS-CLASS-01', 'JS-ERROR-01', 'JS-MODULE-01'],
   CPP: ['CPP-SYNTAX-01', 'CPP-TYPE-01', 'CPP-COND-01', 'CPP-LOOP-01', 'CPP-FUNC-01', 'CPP-ARRAY-01', 'CPP-VECTOR-01', 'CPP-STRUCT-01', 'CPP-PTR-01', 'CPP-RECUR-01', 'CPP-BUILD-01', 'CPP-SMARTPTR-01'],

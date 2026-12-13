@@ -1046,3 +1046,47 @@ model SkillGraph {
   @@unique([language, version])
   @@map("skill_graphs")
 }
+
+/// Kho bài chẩn đoán do AI sinh và đã kiểm định (spec lộ trình mục 6, A1). Truy cập bằng SQL thô
+/// (modules/diagnostics); ràng buộc CHECK nằm trong migration 20261213120000_diagnostic_item_pool.
+model DiagnosticPoolItem {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  language         String
+  skillId          String    @map("skill_id")
+  difficulty       String
+  exerciseId       String    @unique @map("exercise_id") @db.Uuid
+  title            String
+  artifact         Json
+  artifactHash     String    @unique @map("artifact_hash")
+  qcStatus         String    @map("qc_status")
+  gate             Json
+  generatorTraceId String    @map("generator_trace_id")
+  status           String    @default("ACTIVE")
+  retiredReason    String?   @map("retired_reason")
+  retiredAt        DateTime? @map("retired_at") @db.Timestamptz
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  attempts DiagnosticPoolAttempt[]
+
+  @@index([language, skillId, difficulty, status], map: "diagnostic_pool_items_cell")
+  @@map("diagnostic_pool_items")
+}
+
+/// Mỗi lần job nạp kho gọi pipeline AI cho một ô (ngôn ngữ, kỹ năng, độ khó).
+model DiagnosticPoolAttempt {
+  traceId    String    @id @map("trace_id")
+  language   String
+  skillId    String    @map("skill_id")
+  difficulty String
+  status     String
+  errorCode  String?   @map("error_code")
+  poolItemId String?   @map("pool_item_id") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  finishedAt DateTime? @map("finished_at") @db.Timestamptz
+
+  poolItem DiagnosticPoolItem? @relation(fields: [poolItemId], references: [id], onDelete: SetNull)
+
+  @@index([language, skillId, difficulty, createdAt(sort: Desc)], map: "diagnostic_pool_attempts_cell")
+  @@index([createdAt], map: "diagnostic_pool_attempts_time")
+  @@map("diagnostic_pool_attempts")
+}
