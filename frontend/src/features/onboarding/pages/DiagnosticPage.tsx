@@ -153,7 +153,7 @@ function ReadinessPanel({ readiness, onRetry }: { readiness: Readiness; onRetry:
   const readySkills = readiness.skills.filter(skill => skill.readyItems > 0).length;
   return (
     <section className="rounded-2xl border border-border-custom bg-bg-secondary p-6" aria-labelledby="readiness-title">
-      <h2 id="readiness-title" className="flex items-center gap-2 text-lg font-extrabold"><LoaderCircle className="h-5 w-5 animate-spin text-accent-custom" />AI đang chuẩn bị bài chẩn đoán</h2>
+      <h2 id="readiness-title" className="flex items-center gap-2 text-lg font-extrabold">{readiness.generationEnabled ? <LoaderCircle className="h-5 w-5 animate-spin text-accent-custom" /> : <CircleAlert className="h-5 w-5 text-amber-500" />}{readiness.generationEnabled ? 'AI đang chuẩn bị bài chẩn đoán' : 'Chưa có đủ bài chẩn đoán'}</h2>
       <p className="mt-2 text-sm leading-6 text-text-secondary">
         Cần bài đã kiểm định cho ít nhất {readiness.minimumSkills} kỹ năng; hiện có {readySkills}/{readiness.skills.length}.
         {readiness.generationEnabled ? ' Hệ thống đang sinh thêm bài và tự mở bài chẩn đoán khi đủ.' : ' Việc sinh bài tự động đang tắt; hãy báo quản trị viên.'}
@@ -162,7 +162,7 @@ function ReadinessPanel({ readiness, onRetry }: { readiness: Readiness; onRetry:
         {readiness.skills.map(skill => (
           <li key={skill.skillId} className="flex items-center justify-between rounded-xl border border-border-custom bg-bg-primary px-4 py-2 text-sm">
             <span>{skill.skillName}</span>
-            <span className={`text-xs font-bold ${skill.readyItems ? 'text-emerald-600 dark:text-emerald-300' : 'text-text-tertiary'}`}>{skill.readyItems ? `${skill.readyItems} bài` : 'đang sinh'}</span>
+            <span className={`text-xs font-bold ${skill.readyItems ? 'text-emerald-600 dark:text-emerald-300' : 'text-text-tertiary'}`}>{skill.readyItems ? `${skill.readyItems} bài` : readiness.generationEnabled ? 'đang sinh' : 'chưa có'}</span>
           </li>
         ))}
       </ul>
