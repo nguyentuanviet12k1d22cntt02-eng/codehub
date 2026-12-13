@@ -1,5 +1,5 @@
 import { prisma } from '../../infrastructure/database/prisma';
-import { PilotLesson } from './pythonBasicsLessonCatalog';
+import { LessonCatalog } from './lessonCatalog';
 
 export interface VerifiedLessonCompletion {
   completedAt: Date;
@@ -7,18 +7,19 @@ export interface VerifiedLessonCompletion {
 }
 
 /** Legacy lesson_progress becomes true after the first passed exercise.
- * Pilot roadmap completion therefore requires a passed submission for every
+ * Roadmap completion therefore requires a passed submission for every
  * coding exercise attached to a lesson. No client-supplied completion flag. */
-export async function verifiedPythonBasicsCompletions(
-  userId: string, lessons: readonly PilotLesson[],
+export async function verifiedCompletions(
+  userId: string, catalog: Pick<LessonCatalog, 'language' | 'lessons'>,
 ): Promise<Map<string, VerifiedLessonCompletion>> {
+  const lessons = catalog.lessons;
   const exercises = await prisma.codingExercise.findMany({
     where: { lessonId: { in: lessons.map(item => item.contentId) } },
     select: { id: true, lessonId: true },
   });
   const exerciseIds = exercises.map(item => item.id);
   const submissions = await prisma.submission.findMany({
-    where: { userId, language: 'PYTHON', status: 'PASSED', exerciseId: { in: exerciseIds } },
+    where: { userId, language: catalog.language, status: 'PASSED', exerciseId: { in: exerciseIds } },
     select: { exerciseId: true, submittedAt: true },
   });
   const latestPass = new Map<string, Date>();

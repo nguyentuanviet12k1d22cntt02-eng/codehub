@@ -2,9 +2,9 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../../infrastructure/database/prisma';
 import { RoadmapDto, SupportedLanguage } from '../../shared/types/roadmapContracts';
 import { getLanguageGraphConfig } from './onboardingConfig';
-import { loadPythonBasicsPilotCatalog, PilotCatalog } from './pythonBasicsLessonCatalog';
-import { planPythonBasicsRoadmap, PlannedLesson, SkillSignal } from './roadmapPlanner';
-import { verifiedPythonBasicsCompletions, VerifiedLessonCompletion } from './roadmapCompletionEvidence';
+import { LessonCatalog, loadLessonCatalog } from './lessonCatalog';
+import { planRoadmap, PlannedLesson, SkillSignal } from './roadmapPlanner';
+import { verifiedCompletions, VerifiedLessonCompletion } from './roadmapCompletionEvidence';
 import { withRoadmapTransactionRetry } from './roadmapTransactionRetry';
 import { getPalnetAdvice, PALNET_POLICY_VERSION } from './palnetRuntimeClient';
 
@@ -73,7 +73,7 @@ function roadmapItemData(
   completedLessonIds: ReadonlySet<string>,
   completionProof: ReadonlyMap<string, VerifiedLessonCompletion>,
   assessmentId: string,
-  catalog: PilotCatalog,
+  catalog: LessonCatalog,
 ) {
   const firstIncompleteIndex = plan.findIndex(item => !completedLessonIds.has(item.lesson.lessonId));
   return plan.map((item, index) => {
@@ -120,14 +120,14 @@ export class RoadmapRuntimeService {
     });
     if (!assessment) throw new Error('ASSESSMENT_NOT_FOUND: Không tìm thấy kết quả Pre-test.');
     if (assessment.userId !== userId) throw new Error('FORBIDDEN: Không thể tạo lộ trình từ kết quả của người khác.');
-    if (!['SUBMITTED', 'TIMED_OUT'].includes(assessment.attempt.status)
-      || assessment.attempt.survey.isDraft
-      || assessment.language !== 'PYTHON' || assessment.goalId !== 'GOAL_PY_BASICS') {
-      throw new Error('ROADMAP_PILOT_UNAVAILABLE: Pilot lộ trình hiện chỉ hỗ trợ Python Basics đã chấm.');
+    if (!['SUBMITTED', 'TIMED_OUT'].includes(assessment.attempt.status) || assessment.attempt.survey.isDraft) {
+      throw new Error('ASSESSMENT_NOT_GRADED: Kết quả Pre-test chưa được chấm.');
     }
-    const graph = getLanguageGraphConfig('PYTHON');
+    const graph = getLanguageGraphConfig(assessment.language);
     if (assessment.graphVersion !== graph.graphVersion) throw new Error('GRAPH_VERSION_MISMATCH: Cần kiểm tra lại hồ sơ.');
-    const catalog = await loadPythonBasicsPilotCatalog();
+    const goal = graph.goals.find(item => item.goalId === assessment.goalId);
+    if (!goal) throw new Error('INVALID_GOAL_ID: Mục tiêu của kết quả Pre-test không còn tồn tại.');
+    const catalog = await loadLessonCatalog(assessment.language, assessment.goalId);
     const existing = assessment.roadmaps[0];
     if (existing) {
       if (existing.catalogSha256 !== catalog.catalogSha256 || existing.graphVersion !== catalog.graphVersion) {
@@ -137,12 +137,12 @@ export class RoadmapRuntimeService {
       return serialize(existing);
     }
     const signals = signalsFromAssessment(assessment.rawAssessmentData, assessment.language, assessment.goalId, assessment.graphVersion);
-    const verifiedCompletion = await verifiedPythonBasicsCompletions(userId, catalog.lessons);
+    const verifiedCompletion = await verifiedCompletions(userId, catalog);
     const completedLessonIds = new Set(verifiedCompletion.keys());
     // Keep the complete curriculum visible. Verified lessons are marked completed
     // instead of being removed from the roadmap.
     const advisory = await getPalnetAdvice(userId, catalog);
-    const plan = planPythonBasicsRoadmap(catalog.lessons, new Set(), signals, advisory);
+    const plan = planRoadmap(catalog.lessons, new Set(), signals, advisory);
     const firstIncomplete = plan.find(item => !completedLessonIds.has(item.lesson.lessonId));
     if (firstIncomplete && !firstIncomplete.lesson.prerequisiteLessonIds.every(id => completedLessonIds.has(id))) {
       throw new Error('ROADMAP_CONTRACT_VIOLATION: Bài mở đầu chưa đủ điều kiện tiên quyết.');
@@ -150,12 +150,14 @@ export class RoadmapRuntimeService {
     try {
       const created = await prisma.roadmap.create({
         data: {
-          userId, language: 'PYTHON', goalId: catalog.goalId, assessmentId,
+          userId, language: catalog.language, goalId: catalog.goalId, assessmentId,
           graphVersion: catalog.graphVersion, profileVersion: assessment.profileVersion,
           policyVersion: catalog.policyVersion, mappingVersion: catalog.mappingVersion,
           catalogVersion: catalog.catalogVersion, catalogSha256: catalog.catalogSha256,
-          title: 'Lộ trình Python Basics từ kết quả Pre-test',
-          description: 'Lộ trình kết hợp bằng chứng học tập, gợi ý PAL-Net thử nghiệm khi đủ điều kiện và quy tắc dự phòng. Bài sau mở khi hoàn thành bài trước.',
+          title: `Lộ trình ${goal.title} từ kết quả Pre-test`,
+          description: catalog.language === 'PYTHON'
+            ? 'Lộ trình kết hợp bằng chứng học tập, gợi ý PAL-Net thử nghiệm khi đủ điều kiện và quy tắc dự phòng. Bài sau mở khi hoàn thành bài trước.'
+            : 'Lộ trình xếp bài theo kết quả Pre-test và thứ tự chương trình. Bài sau mở khi hoàn thành bài trước.',
           status: firstIncomplete ? 'ACTIVE' : 'COMPLETED', totalItems: plan.length,
           completedItems: completedLessonIds.size,
           items: { create: roadmapItemData(plan, completedLessonIds, verifiedCompletion, assessmentId, catalog) },
@@ -186,7 +188,7 @@ export class RoadmapRuntimeService {
     const roadmap = await prisma.roadmap.findUnique({ where: { id }, include: detail });
     if (!roadmap) throw new Error('ROADMAP_NOT_FOUND: Không tìm thấy lộ trình.');
     if (roadmap.userId !== userId) throw new Error('FORBIDDEN: Không có quyền xem lộ trình này.');
-    const catalog = await loadPythonBasicsPilotCatalog();
+    const catalog = await loadLessonCatalog(roadmap.language, roadmap.goalId);
     if (roadmap.catalogSha256 !== catalog.catalogSha256
       || roadmap.catalogVersion !== catalog.catalogVersion
       || roadmap.mappingVersion !== catalog.mappingVersion
@@ -200,14 +202,14 @@ export class RoadmapRuntimeService {
   public async sync(userId: string, id: string): Promise<RoadmapDto> {
     // Catalog is checked before any state change. A changed lesson stays closed.
     const current = await this.get(userId, id);
-    const catalog = await loadPythonBasicsPilotCatalog();
+    const catalog = await loadLessonCatalog(current.language, current.goalId);
     // Network inference finishes before taking the database transaction lock.
     const advisory = await getPalnetAdvice(userId, catalog);
     const assessed = await prisma.pretestAssessment.findUniqueOrThrow({ where: { id: current.assessmentId } });
     const assessmentSignals = signalsFromAssessment(
       assessed.rawAssessmentData, assessed.language, assessed.goalId, assessed.graphVersion,
     );
-    const verifiedCompletion = await verifiedPythonBasicsCompletions(userId, catalog.lessons);
+    const verifiedCompletion = await verifiedCompletions(userId, catalog);
     const updated = await withRoadmapTransactionRetry(() => prisma.$transaction(async tx => {
       // Serialize syncs for this roadmap across tabs and application instances.
       await tx.$queryRaw`SELECT 1::int AS acquired
@@ -220,7 +222,7 @@ export class RoadmapRuntimeService {
         const signals = signalsFromAssessment(
           assessment.rawAssessmentData, assessment.language, assessment.goalId, assessment.graphVersion,
         );
-        const plan = planPythonBasicsRoadmap(catalog.lessons, new Set(), signals, advisory);
+        const plan = planRoadmap(catalog.lessons, new Set(), signals, advisory);
         const completedLessonIds = new Set(verifiedCompletion.keys());
         const firstIncomplete = plan.find(item => !completedLessonIds.has(item.lesson.lessonId));
         roadmap = await tx.roadmap.update({
@@ -256,7 +258,7 @@ export class RoadmapRuntimeService {
       const newlyCompleted = items.some(item =>
         item.learningStatus !== 'COMPLETED' && item.lessonId && completedStableIds.has(item.lessonId));
       if (!hasPreservedOpenItem && newlyCompleted) {
-        const remaining = planPythonBasicsRoadmap(catalog.lessons, completedStableIds, assessmentSignals, advisory);
+        const remaining = planRoadmap(catalog.lessons, completedStableIds, assessmentSignals, advisory);
         const retained = items.filter(item => item.lessonId && completedStableIds.has(item.lessonId));
         const byLesson = new Map(items.map(item => [item.lessonId, item]));
         if (retained.length + remaining.length !== items.length

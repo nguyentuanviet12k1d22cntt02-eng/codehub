@@ -6,6 +6,8 @@ import type { RoadmapDto } from '../../../types/roadmapContracts';
 import GameRoadmapMap from '../components/GameRoadmapMap';
 import { RoadmapApiError, roadmapApi } from '../services/roadmapApi';
 
+const LANGUAGE_NAMES: Record<string, string> = { PYTHON: 'Python', JAVASCRIPT: 'JavaScript', CPP: 'C++' };
+
 export default function RoadmapPage() {
   const { roadmapId = '' } = useParams();
   const navigate = useNavigate();
@@ -65,6 +67,7 @@ export default function RoadmapPage() {
   }, [loadRoadmap]);
 
   const current = roadmap?.items.find(item => item.learningStatus === 'AVAILABLE' || item.learningStatus === 'IN_PROGRESS');
+  const languageName = roadmap ? LANGUAGE_NAMES[roadmap.language] ?? roadmap.language : 'lập trình';
   const progress = roadmap && roadmap.totalItems > 0 ? Math.round(100 * roadmap.completedItems / roadmap.totalItems) : 0;
 
   return (
@@ -76,9 +79,9 @@ export default function RoadmapPage() {
           <div>
             <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.16em] text-accent-custom">
               <Sparkles className="h-4 w-4" aria-hidden="true" />
-              Python Basics · Adventure
+              {languageName} · Adventure
             </div>
-            <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Hành trình Python của bạn</h1>
+            <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Hành trình {languageName} của bạn</h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-text-secondary">
               Chinh phục từng cửa ải theo kết quả Pre-test. Hoàn thành bài tập code để mở đường tới thử thách tiếp theo.
             </p>
@@ -153,7 +156,9 @@ export default function RoadmapPage() {
               <p className="mb-4 text-sm leading-6 text-text-secondary" role="status">
                 {current.recommendation.engine === 'PALNET_ADVISORY'
                   ? 'Gợi ý thử nghiệm PAL-Net dựa trên lịch sử code đã chấm. Đây là hỗ trợ chọn bài, chưa phải đánh giá năng lực.'
-                  : 'Lộ trình đang dùng kết quả Pre-test và thứ tự chương trình. PAL-Net sẽ hỗ trợ khi đủ bằng chứng code phù hợp.'}
+                  : roadmap.language === 'PYTHON'
+                    ? 'Lộ trình đang dùng kết quả Pre-test và thứ tự chương trình. PAL-Net sẽ hỗ trợ khi đủ bằng chứng code phù hợp.'
+                    : 'Lộ trình đang dùng kết quả Pre-test và thứ tự chương trình.'}
               </p>
             )}
             {/* Progress Level Card */}

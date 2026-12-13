@@ -3,7 +3,7 @@ process.env.ADAPTIVE_INTERNAL_SECRET=crypto.randomBytes(32).toString('hex');
 process.env.TS_NODE_PROJECT=path.resolve(__dirname,'../tsconfig.json');
 require('ts-node/register/transpile-only');
 const {pythonContentVersion,pythonCodeHash,PYTHON_GRADING_EVIDENCE,trustedPythonFeedback}=require('../src/modules/onboarding/pythonModelEvidence');
-const {planPythonBasicsRoadmap}=require('../src/modules/onboarding/roadmapPlanner');
+const {planRoadmap}=require('../src/modules/onboarding/roadmapPlanner');
 const exercise={id:'e1',lessonId:'l1',title:'Source item',problemDescription:'frozen source',starterCode:null,
  testCases:[{id:'tc1',input:'1',expectedOutput:'1',isHidden:true}]};
 const now=new Date(),ready=new Date(now.getTime()-1000),submitted=new Date(now.getTime()-2000);
@@ -41,13 +41,13 @@ const advice={probabilities:{'PY-BASICS-01':.1,'PY-BASICS-03':.2,'PY-STRING-01':
  modelVersion:'python70-r02-s20261102-advisory-v1',checkpointSha256:'db460b5c17a155e0bdd68d8c6a7c19eb23707c6d68957dad6ddcee03540af20a',
  historyCount:1,cutoff:now.toISOString(),inputSha256:'a'.repeat(64),fallback:null};
 test('real model scores may change branch order, never prerequisites',()=>{
- const p=planPythonBasicsRoadmap(lessons,new Set(),{},advice);
+ const p=planRoadmap(lessons,new Set(),{},advice);
  assert.deepEqual(p.map(x=>x.lesson.lessonId),['intro','string','math']);
  assert(p.every(x=>x.effectivePolicy==='PALNET_ADVISORY'));
 });
 test('incomplete or nonfinite model signal returns deterministic rules',()=>{
  const bad=structuredClone(advice);bad.probabilities['PY-STRING-01']=NaN;
- const p=planPythonBasicsRoadmap(lessons,new Set(),{},bad);
+ const p=planRoadmap(lessons,new Set(),{},bad);
  assert.deepEqual(p.map(x=>x.lesson.lessonId),['intro','math','string']);
  assert(p.every(x=>x.effectivePolicy==='CURRICULUM_ORDER'));
 });
@@ -62,7 +62,7 @@ Module._load=function(name,parent,isMain){
 const {getPalnetAdvice}=require('../src/modules/onboarding/palnetRuntimeClient');
 Module._load=originalLoad;
 const {internalHeaders}=require('../src/modules/adaptive/adaptiveEvidence');
-const catalog={graphVersion:'2.1',goalId:'GOAL_PY_BASICS',lessons:[{contentId:'l1',primarySkillId:'PY-BASICS-01'}]};
+const catalog={language:'PYTHON',graphVersion:'2.1',goalId:'GOAL_PY_BASICS',lessons:[{contentId:'l1',primarySkillId:'PY-BASICS-01'}]};
 const originalFetch=global.fetch;
 function response(body,change){
  const request=JSON.parse(body),value={status:'READY',request_id:request.request_id,user_id:request.user_id,
@@ -101,3 +101,27 @@ test('feature disable switch avoids HTTP and history reads',async()=>{
  }finally{delete process.env.PALNET_RUNTIME_ENABLED;global.fetch=originalFetch;}
 });
 
+test('non-Python catalogs use the rules without a network call',async()=>{
+ try{
+ global.fetch=()=>{throw new Error('should not call')};
+ const jsCatalog={language:'JAVASCRIPT',graphVersion:'3.2.0',goalId:'GOAL_JS_BASICS',lessons:[{contentId:'l1',primarySkillId:'JS-VAR-01'}]};
+ assert.equal((await getPalnetAdvice('owner',jsCatalog)).fallback,'NO_MODEL_FOR_LANGUAGE');
+ }finally{global.fetch=originalFetch;}
+});
+test('Python goals beyond Basics send their own goal and every goal skill',async()=>{
+ const {getLanguageGraphConfig}=require('../src/modules/onboarding/onboardingConfig');
+ const graph=getLanguageGraphConfig('PYTHON'),goal=graph.goals.find(g=>g.goalId==='GOAL_PY_DATA');
+ const skills=graph.skills.filter(s=>goal.moduleIds.includes(s.moduleId)).map(s=>s.id);
+ const dataCatalog={language:'PYTHON',graphVersion:'2.1',goalId:'GOAL_PY_DATA',
+  lessons:skills.map((skill,i)=>({contentId:i===0?'l1':'l'+(i+1),primarySkillId:skill}))};
+ let sent;
+ try{
+ global.fetch=async(_url,opts)=>{sent=JSON.parse(opts.body);
+  return response(opts.body,r=>{r.probabilities=Object.fromEntries(skills.map(s=>[s,.5]));});};
+ const a=await getPalnetAdvice('owner',dataCatalog);
+ assert.equal(a.fallback,null);
+ assert.equal(sent.goal_id,'GOAL_PY_DATA');
+ assert.equal(sent.target_skill_ids.length,17);
+ assert.deepEqual([...sent.target_skill_ids].sort(),[...skills].sort());
+ }finally{global.fetch=originalFetch;}
+});

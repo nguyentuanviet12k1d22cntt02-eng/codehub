@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { prisma } from '../../infrastructure/database/prisma';
 import { signedPalnetExchange } from './palnetTransport';
-import { PilotCatalog } from './pythonBasicsLessonCatalog';
+import { LessonCatalog } from './lessonCatalog';
 import { trustedPythonFeedback } from './pythonModelEvidence';
 
 export const PALNET_MODEL_VERSION = 'python70-r02-s20261102-advisory-v1';
@@ -20,10 +20,12 @@ export const noPalnetAdvice = (reason: string, cutoff = new Date().toISOString()
   historyCount:0,fallback:reason,
 });
 
-/** Any incomplete, stale or unavailable signal follows the existing rules. */
-export async function getPalnetAdvice(userId: string, catalog: PilotCatalog): Promise<PalnetAdvice> {
+/** Any incomplete, stale or unavailable signal follows the existing rules.
+ * Only Python has a roadmap model; other languages use the rules without a network call. */
+export async function getPalnetAdvice(userId: string, catalog: Pick<LessonCatalog, 'language' | 'goalId' | 'graphVersion' | 'lessons'>): Promise<PalnetAdvice> {
   let cutoff = new Date();
   const fallback = (reason: string) => noPalnetAdvice(reason,cutoff.toISOString());
+  if (catalog.language !== 'PYTHON') return fallback('NO_MODEL_FOR_LANGUAGE');
   if ((process.env.PALNET_RUNTIME_ENABLED ?? 'true').toLowerCase() !== 'true') return fallback('MODEL_DISABLED');
   try {
     const graphSha = getStoredSkillGraph('PYTHON')?.sha256;

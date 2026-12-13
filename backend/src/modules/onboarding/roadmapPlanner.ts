@@ -1,4 +1,4 @@
-import { PilotLesson } from './pythonBasicsLessonCatalog';
+import { CatalogLesson } from './lessonCatalog';
 import type { PalnetAdvice } from './palnetRuntimeClient';
 
 export interface SkillSignal {
@@ -8,7 +8,7 @@ export interface SkillSignal {
 }
 
 export interface PlannedLesson {
-  lesson: PilotLesson;
+  lesson: CatalogLesson;
   weakness: number | null;
   confidence: number | null;
   reason: string;
@@ -20,8 +20,8 @@ export interface PlannedLesson {
 /** Plans locked future lessons using the same weak-skill fallback as G4.
  * A planned prerequisite only determines order; it does not unlock a lesson.
  * Actual unlocking still requires the previous lesson to be completed. */
-export function planPythonBasicsRoadmap(
-  lessons: readonly PilotLesson[], completedLessonIds: ReadonlySet<string>,
+export function planRoadmap(
+  lessons: readonly CatalogLesson[], completedLessonIds: ReadonlySet<string>,
   signals: Readonly<Record<string, SkillSignal>>,
   advisory?: PalnetAdvice,
 ): PlannedLesson[] {
@@ -44,7 +44,7 @@ export function planPythonBasicsRoadmap(
   while (remaining.size > 0) {
     const ready = [...remaining.values()].filter(item => item.prerequisiteLessonIds.every(id => planned.has(id)));
     if (ready.length === 0) throw new Error('LESSON_CATALOG_INVALID: Điều kiện tiên quyết tạo vòng hoặc thiếu bài.');
-    const score = (item: PilotLesson): number => {
+    const score = (item: CatalogLesson): number => {
       if (!hasEvidence) return -1;
       const signal = signals[item.primarySkillId];
       if (!signal || signal.evidenceCount <= 0 || signal.masteryScore === null
@@ -54,7 +54,7 @@ export function planPythonBasicsRoadmap(
     };
     // A current-history proxy for a new code opportunity, not mastery or
     // expected learning gain. Prerequisites filter before model ranking.
-    const rank = (item: PilotLesson) => hasModel ? advisory!.probabilities[item.primarySkillId] : score(item);
+    const rank = (item: CatalogLesson) => hasModel ? advisory!.probabilities[item.primarySkillId] : score(item);
     ready.sort((a, b) => rank(b) - rank(a)
       || a.curriculumOrder - b.curriculumOrder || a.lessonId.localeCompare(b.lessonId));
     const chosen = ready[0];

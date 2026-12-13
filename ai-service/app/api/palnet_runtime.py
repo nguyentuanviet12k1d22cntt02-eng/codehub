@@ -32,7 +32,7 @@ class PredictionRequest(BaseModel):
     request_id: str = Field(min_length=1, max_length=100)
     user_id: str = Field(min_length=1, max_length=100)
     language: Literal["PYTHON"]
-    goal_id: Literal["GOAL_PY_BASICS"]
+    goal_id: Literal["GOAL_PY_BASICS", "GOAL_PY_DATA", "GOAL_PY_FOUNDATION", "GOAL_PY_FULL"]
     graph_version: Literal["2.1"]
     graph_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
     cutoff: datetime

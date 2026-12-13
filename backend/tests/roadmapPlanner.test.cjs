@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 require('ts-node/register/transpile-only');
-const { planPythonBasicsRoadmap } = require('../src/modules/onboarding/roadmapPlanner');
+const { planRoadmap } = require('../src/modules/onboarding/roadmapPlanner');
 
 const lesson = (lessonId, primarySkillId, prerequisiteLessonIds, curriculumOrder) => ({
   lessonId, primarySkillId, prerequisiteLessonIds, curriculumOrder,
@@ -14,7 +14,7 @@ const catalog = [
 ];
 
 test('weak skill changes branch order but never violates prerequisites', () => {
-  const plan = planPythonBasicsRoadmap(catalog, new Set(), {
+  const plan = planRoadmap(catalog, new Set(), {
     MATH: { masteryScore: 0.9, confidence: 0.9, evidenceCount: 2 },
     STRING: { masteryScore: 0.1, confidence: 0.9, evidenceCount: 2 },
   });
@@ -23,9 +23,9 @@ test('weak skill changes branch order but never violates prerequisites', () => {
 });
 
 test('missing evidence follows curriculum and cycles fail closed', () => {
-  assert.deepEqual(planPythonBasicsRoadmap(catalog, new Set(), {}).map(item => item.lesson.lessonId),
+  assert.deepEqual(planRoadmap(catalog, new Set(), {}).map(item => item.lesson.lessonId),
     ['INTRO', 'MATH', 'STRING', 'STRING_NEXT']);
-  assert.throws(() => planPythonBasicsRoadmap([
+  assert.throws(() => planRoadmap([
     lesson('A', 'A', ['B'], 1), lesson('B', 'B', ['A'], 2),
   ], new Set(), {}), /LESSON_CATALOG_INVALID/);
 });
