@@ -78,7 +78,7 @@ Một bài báo cáo bảo vệ tốt nghiệp thường diễn ra trong **15 đ
 * **Nội dung thẻ Phải (🎯 Đột Phá Từ Giải Pháp Mcode):**
   - **• Mô hình hóa tri thức (Knowledge Tracing):** Định lượng chính xác xác suất làm chủ từng kỹ năng theo thời gian thực để đưa ra bài tập trúng đích.
   - **• Thích ứng cá nhân hóa theo ZPD:** Đề xuất bài tập ở ngưỡng thử thách tối ưu (Zone of Proximal Development) — không quá dễ gây chán, không quá khó gây nản.
-  - **• Trợ lý AI sư phạm & Sandbox:** Hướng dẫn gợi mở tư duy (Scaffolding), kết hợp môi trường Docker Judge0 chấm code an toàn trong <1 giây.
+  - **• Trợ lý AI sư phạm & Sandbox:** Hướng dẫn gợi mở tư duy (Scaffolding), kết hợp máy chấm Docker trên AWS EC2 chấm code an toàn trong <1 giây.
 
 #### 🎙️ Lời thoại thuyết trình (Speaker Notes - ~1.5 phút):
 > *"Thưa Thầy Cô, theo các nghiên cứu giáo dục quốc tế, tỷ lệ sinh viên bỏ cuộc hoặc trượt môn lập trình căn bản dao động từ **40% đến 70%**. Nguyên nhân đến từ hiện tượng 'Syntax Shock', mô hình đào tạo cào bằng 'One-size-fits-all', và sự thiếu vắng người kèm cặp 1:1 ngoài giờ lên lớp.*  
@@ -98,7 +98,7 @@ Một bài báo cáo bảo vệ tốt nghiệp thường diễn ra trong **15 đ
   - **1. Client Layer (React 19 / TypeScript):** Monaco Editor tích hợp, hiển thị Cây lộ trình kỹ năng Roadmap DAG, khung chat tương tác với Trợ lý AI Mascot.
   - **2. Backend Core (Node.js / Prisma):** Quản lý xác thực JWT, điều tiết hàng đợi nộp bài Concurrency Queue, quản lý AI Key Pool, lưu trữ PostgreSQL Supabase.
   - **3. AI Microservice (Python FastAPI / PyTorch):** Trực tiếp chạy các mô hình KT (BKT, DKT, PAL-Net) và điều phối chu trình Multi-Agent sư phạm.
-  - **4. Sandbox Service (Judge0 Engine):** Chấm bài cô lập trong container Docker Zero-Trust (`--network none`, 128MB RAM, 3s CPU, cgroups).
+  - **4. Sandbox Service (EC2 Docker Grader):** Chấm bài cô lập trong container Docker Zero-Trust (`--network none`, 128MB RAM, 3s CPU, cgroups).
 
 #### 🎙️ Lời thoại thuyết trình (Speaker Notes - ~1.5 phút):
 > *"Hệ thống Mcode được thiết kế theo kiến trúc Microservices phân tách 4 tầng độc lập, đảm bảo độ sẵn sàng cao và khả năng mở rộng ngang:*  

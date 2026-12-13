@@ -14800,7 +14800,7 @@ export interface ExecuteResult {
     status: 'SUCCESS' | 'TIMEOUT' | 'ERROR';
     runtimeMs: number;
     failureType?: 'COMPILE_ERROR' | 'RUNTIME_ERROR' | 'OUTPUT_LIMIT_EXCEEDED' | 'INTERNAL_ERROR';
-    provider?: 'judge0' | 'aws-docker';
+    provider?: 'aws-docker';
 }
 
 export interface ExecutionOptions {
@@ -24058,9 +24058,9 @@ test('AI Multi-Agent reference solution is verified by AWS Docker', async () => 
     }
 });
 
-test('all languages reject a legacy Judge0 setting', async () => {
+test('all languages reject any provider other than AWS_DOCKER', async () => {
     const previousProvider = process.env.SANDBOX_PROVIDER;
-    process.env.SANDBOX_PROVIDER = 'JUDGE0';
+    process.env.SANDBOX_PROVIDER = 'LOCAL_DOCKER';
     try {
         const service = new SandboxService();
         for (const language of ['PYTHON', 'JAVASCRIPT', 'C', 'CPP']) {

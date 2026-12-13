@@ -1,7 +1,7 @@
 /**
  * Reproducible JavaScript module-practice banks.
  *
- * Each of the 14 curriculum modules receives exactly 30 standalone Judge0
+ * Each of the 14 curriculum modules receives exactly 30 standalone EC2-graded
  * exercises: 10 EASY, 10 MEDIUM and 10 HARD.  Every exercise ships with a
  * starter, reference solution, one visible case and two hidden cases.
  */

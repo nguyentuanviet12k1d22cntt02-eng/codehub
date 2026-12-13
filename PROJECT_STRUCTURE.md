@@ -11,7 +11,7 @@
    - [3.1. Tầng Trình Diễn: Frontend Web Client (React 19)](#31-tầng-trình-diễn-frontend-web-client-react-19)
    - [3.2. Tầng Nghiệp Vụ & Cổng Điều Phối: Backend Gateway (Node.js/Express)](#32-tầng-nghiệp-vụ--cổng-điều-phối-backend-gateway-nodejsexpress)
    - [3.3. Tầng Trí Tuệ Nhân Tạo & Thích Ứng: AI Microservice (FastAPI/PyTorch)](#33-tầng-trí-tuệ-nhân-tạo--thích-ứng-ai-microservice-fastapipytorch)
-   - [3.4. Tầng Hạ Tầng & Cách Ly: Code Execution Sandbox (Judge0 / Docker)](#34-tầng-hạ-tầng--cách-ly-code-execution-sandbox-judge0--docker)
+   - [3.4. Tầng Hạ Tầng & Cách Ly: Code Execution Sandbox (EC2 Docker Grader)](#34-tầng-hạ-tầng--cách-ly-code-execution-sandbox-ec2-docker-grader)
    - [3.5. Tầng Lưu Trữ & Dữ Liệu: Data Persistence Layer (PostgreSQL & Vector/DAG)](#35-tầng-lưu-trữ--dữ-liệu-data-persistence-layer-postgresql--vectordag)
 4. [Đặc Tả Các Luồng Hoạt Động Cốt Lõi (Core Data Flows)](#4-đặc-tả-các-luồng-hoạt-động-cốt-lõi)
    - [Luồng 1: Nộp Bài & Thực Thi Code An Toàn Trong Sandbox](#luồng-1-nộp-bài--thực-thi-code-an-toàn-trong-sandbox)
@@ -35,7 +35,7 @@
   * **Backend API Gateway:** Triển khai trên **Render Cloud** (Node.js Docker Web Service).
   * **AI Microservice:** Triển khai trên **Render Cloud** (Python FastAPI Web Service).
   * **Database Layer:** Cơ sở dữ liệu quan hệ **PostgreSQL Cloud** (Supabase / Render Postgres).
-  * **Execution Sandbox:** Hạ tầng thực thi mã nguồn cô lập (**Judge0 CE Sandbox** / **Docker Container**).
+  * **Execution Sandbox:** Hạ tầng thực thi mã nguồn cô lập (**EC2 Docker Grader**: container Docker tạm trên AWS EC2).
 
 ```text
                ┌─────────────────────────────────────────────────────┐
@@ -65,7 +65,7 @@
                       │ Code Sandbox Execution
                       ▼
 ┌────────────────────────────────────────────────────────────────────────────┐
-│         🛡️ CODE EXECUTION SANDBOX (Judge0 CE / Docker Isolation)           │
+│         🛡️ CODE EXECUTION SANDBOX (EC2 Docker Grader Isolation)            │
 │         Python 3.11 • C++ GCC 14 • Node.js 18                              │
 │         Cgroups Limit (128MB RAM, 1 CPU, Network None, PIDs Limit)         │
 └────────────────────────────────────────────────────────────────────────────┘
@@ -145,9 +145,8 @@ Hệ thống được chia thành 5 tầng độc lập với ranh giới trách
 
 ---
 
-### 3.4. Tầng Hạ Tầng & Cách Ly: Code Execution Sandbox (Judge0 / AWS Docker Grader)
-* **Hai provider thực thi từ xa:**
-  * `JUDGE0`: provider mặc định.
+### 3.4. Tầng Hạ Tầng & Cách Ly: Code Execution Sandbox (EC2 Docker Grader)
+* **Provider thực thi duy nhất:**
   * `AWS_DOCKER`: môi trường chấm do dự án tự xây dựng, triển khai trên EC2 Ubuntu tại `ap-southeast-1`; hỗ trợ Python, JavaScript, C và C++.
 * **Luồng AWS Docker:** Backend Render gửi `sourceCode + stdin` qua HTTPS có Bearer token; EC2 chọn image cố định, biên dịch một lần, chạy tuần tự các test trong container tạm và trả stdout/stderr/status/runtime. Expected output và hidden answer không rời backend.
 * **Nguyên tắc bảo mật:** Chế độ **Fail-Closed** và **Zero-Trust** với mã nguồn người dùng:
@@ -158,10 +157,10 @@ Hệ thống được chia thành 5 tầng độc lập với ranh giới trách
     * Giới hạn tiến trình (`--pids-limit 64`): Ngăn chặn triệt để tấn công Fork-bomb.
   * **Quyền hạn tối thiểu (Least Privilege):** Chạy dưới người dùng không đặc quyền (`nobody / 65534`), tước bỏ toàn bộ Linux Kernel Capabilities (`--cap-drop ALL`), hệ thống tệp chỉ đọc (`--read-only`) và chỉ cho phép ghi tạm tại phân vùng bộ nhớ đệm `/tmp`.
 * **Hỗ trợ đa môi trường:**
-  * Python 3.11 (`AWS_DOCKER` và Judge0 ID `92`)
-  * JavaScript Node 20 (`AWS_DOCKER`; Judge0 ID `93` cho provider cũ)
-  * C++17 GCC 14 (`AWS_DOCKER`; Judge0 ID `105` cho provider cũ)
-  * C17 GCC 14 (`AWS_DOCKER`; Judge0 ID `50` cho provider cũ)
+  * Python 3.11
+  * JavaScript Node 20
+  * C++17 GCC 14
+  * C17 GCC 14
 
 ---
 
@@ -189,9 +188,9 @@ Hệ thống được chia thành 5 tầng độc lập với ranh giới trách
    │ 3. Đưa yêu cầu vào In-Memory Concurrency Queue
    ▼
 [Backend: queueService.ts / SandboxService]
-   │ 4. Mã hóa Base64 code và test cases, gọi sang Sandbox Engine
+   │ 4. Gửi sourceCode + stdin qua HTTPS (Bearer token) sang EC2 Docker Grader
    ▼
-[Sandbox Engine: Judge0 CE / Docker Container]
+[Sandbox Engine: EC2 Docker Grader / Docker Container]
    │ 5. Khởi tạo môi trường cô lập (--network none, RAM 128MB, CPU 3s)
    │ 6. Biên dịch và thực thi mã nguồn với từng testcase
    │ 7. Bắt đầu ra stdout, stderr, mã thoát (exit code), thời gian chạy (runtimeMs)
@@ -305,7 +304,7 @@ graph TB
     end
 
     subgraph SandboxLayer["🛡️ TẦNG THỰC THI AN TOÀN (Isolated Sandbox Execution)"]
-        SB["🐳 Remote Sandbox Providers<br>• Judge0: provider mặc định<br>• AWS Docker Grader: Python 3.11, GCC 14, Node 20<br>• Network None, 1 CPU, timeout cứng<br>• Non-root UID 10001, Read-only Rootfs"]
+        SB["🐳 Remote Sandbox Providers<br>• AWS EC2 Docker Grader: Python 3.11, GCC 14, Node 20<br>• Network None, 1 CPU, timeout cứng<br>• Non-root UID 10001, Read-only Rootfs"]
     end
 
     subgraph DataLayer["🗄️ TẦNG DỮ LIỆU & LƯU TRỮ (Data Persistence)"]
@@ -387,9 +386,9 @@ flowchart TD
     AuthCheck -->|Hợp lệ| PushQueue[Đưa vào In-Memory Concurrency Queue]
     
     PushQueue --> QueueWait[Đợi Slot xử lý rảnh - maxConcurrency = 4]
-    QueueWait --> DispatchSandbox[SandboxProvider: Mã hóa Base64 Payload]
+    QueueWait --> DispatchSandbox[SandboxProvider: Gửi payload HTTPS tới EC2]
     
-    DispatchSandbox --> SandboxEnv[Judge0 CE / Docker Container Sandbox]
+    DispatchSandbox --> SandboxEnv[EC2 Docker Grader / Container Sandbox]
     
     subgraph SandboxSecurity["🛡️ Vỏ Bọc Cô Lập Sandbox"]
         direction TB

@@ -87,4 +87,11 @@ test('grading diagnostics classify trusted execution failures for training', () 
     executionResults: [{ status: 'SUCCESS', stdout: 'ok', stderr: '', runtimeMs: 5 }],
     testResults: [{ passed: true }],
   }).errorType, 'AST_VALIDATION_ERROR');
+
+  for (const stderr of ['AWS_DOCKER_HTTP_503', 'SANDBOX_UNAVAILABLE', 'SANDBOX_PROVIDER_MUST_BE_AWS_DOCKER']) {
+    assert.equal(buildGradingDiagnostics({
+      ...base,
+      executionResults: [{ status: 'ERROR', stdout: '', stderr, runtimeMs: 0 }],
+    }).errorType, 'INFRA_ERROR', stderr);
+  }
 });

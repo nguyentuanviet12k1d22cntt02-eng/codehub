@@ -202,7 +202,7 @@ add_card(s3, Inches(8.9), Inches(2.0), Inches(3.65), Inches(4.8),
          "An toàn Thực thi Mã nguồn", 
          [
              "Chạy mã nguồn tùy ý từ người dùng tiềm ẩn nguy cơ DoS, fork bomb, đào coin và rò rỉ dữ liệu máy chủ.",
-             "Yêu cầu bắt buộc phải có môi trường Sandbox cô lập (Judge0 Docker).",
+             "Yêu cầu bắt buộc phải có môi trường Sandbox cô lập (Docker trÃªn EC2).",
              "Giới hạn nghiêm ngặt CPU, RAM, thời gian chạy và cô lập mạng hoàn toàn."
          ], icon="🛡️", title_color=COLOR_ACCENT)
 
@@ -224,7 +224,7 @@ add_card(s4, Inches(7.3), Inches(2.0), Inches(5.2), Inches(4.8),
              "Tầng Client (React / Vite): Monaco Editor đa ngôn ngữ, giao diện bài học thích ứng, cây kỹ năng và khung chat AI.",
              "Tầng Backend Core (Node.js / Express / Prisma): Quản lý người dùng JWT, ghi danh khóa học, theo dõi tiến độ CSDL PostgreSQL Supabase.",
              "Tầng AI Microservice (Python / FastAPI): Bộ suy luận Knowledge Tracing (BKT, DKT, PAL-Net), RAG Intent Router và sinh bài thích ứng.",
-             "Tầng Judge0 Sandbox Service: Biên dịch và chạy mã nguồn an toàn cách ly cô lập trong container Docker."
+             "Tầng Sandbox Service (EC2 Docker Grader): Biên dịch và chạy mã nguồn an toàn cách ly cô lập trong container Docker."
          ], icon="🏗️")
 
 # ==============================================================================
@@ -354,7 +354,7 @@ add_card(s10, Inches(0.8), Inches(2.0), Inches(5.6), Inches(4.8),
              "Xây dựng hoàn chỉnh nền tảng học lập trình thích ứng Mcode với đầy đủ 4 tầng kiến trúc Microservices hiện đại.",
              "Thiết lập kho bài tập thật và đồ thị tri thức chuẩn hóa cho cả 3 ngôn ngữ lập trình phổ biến: Python, C++, JavaScript.",
              "Chứng minh tính khả thi kỹ thuật của mô hình Knowledge Tracing trên bộ dữ liệu mô phỏng nhận thức quy mô lớn (900 học viên, 71.273 lượt nộp).",
-             "Môi trường chấm bài Judge0 Sandbox an toàn, cách ly cô lập, ngăn chặn triệt để mã độc hại."
+             "Máy chấm EC2 Docker an toàn, cách ly cô lập, ngăn chặn triệt để mã độc hại."
          ], icon="🎉", title_color=COLOR_SUCCESS)
 
 add_card(s10, Inches(6.9), Inches(2.0), Inches(5.6), Inches(4.8), 

@@ -171,7 +171,7 @@ pip install torch --extra-index-url https://download.pytorch.org/whl/cpu
 - **Code Execution Editor Fails**:
   - For Python, JavaScript, C, and C++, verify `AWS_DOCKER_GRADER_URL`, `AWS_DOCKER_GRADER_TOKEN`, the EC2 `/health/ready` endpoint, and the runner images documented in `grader-service/README.md`. Restart the backend after changing environment variables.
   - To verify the exercise-validation path, run `PROBE_LANGUAGE=javascript node scripts/probeProductionAdaptive.cjs` from `backend/` (PowerShell: `$env:PROBE_LANGUAGE='javascript'; node scripts/probeProductionAdaptive.cjs`). The probe fails unless all four cases report `image=aws-docker`; set `PROBE_BACKEND_URL=http://127.0.0.1:3000` to check the local backend.
-  - The EC2 provider fails closed. The backend never falls back to Judge0, the Render process, or its local Docker daemon.
+  - The EC2 provider fails closed. The backend never falls back to the Render process or its local Docker daemon.
 
 ---
 

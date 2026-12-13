@@ -275,7 +275,7 @@ r_h2.font.name = "Segoe UI"
 items_s2_right = [
     ("• Thích ứng cá nhân hóa ZPD:", "Hệ thống AI tự động đề xuất bài tập vừa sức theo Vùng phát triển gần nhất của từng người học."),
     ("• Trợ lý AI sư phạm đồng hành:", "Gợi ý tư duy từng bước (Scaffolding), hướng dẫn cách giải quyết gốc rễ vấn đề thay vì giải hộ code."),
-    ("• Sandbox chấm code tức thời:", "Môi trường Judge0 Docker chấm bài an toàn, bảo vệ máy chủ tuyệt đối và phản hồi trong <1 giây.")
+    ("• Sandbox chấm code tức thời:", "Máy chấm Docker trên EC2 chấm bài an toàn, bảo vệ máy chủ tuyệt đối và phản hồi trong <1 giây.")
 ]
 add_bullets_box(s2, Inches(7.1), Inches(2.55), Inches(5.1), Inches(4.2), items_s2_right, font_size=Pt(20))
 
@@ -305,7 +305,7 @@ items_s3 = [
     ("1. Client Layer (React/Vite):", "Monaco Editor hỗ trợ Python/JS/C++, cây kỹ năng trực quan, khung chat AI tương tác."),
     ("2. Backend Core (Node.js/Prisma):", "Xác thực JWT an toàn, quản lý bài tập, theo dõi tiến độ học tập trên PostgreSQL Supabase."),
     ("3. AI Microservice (Python/FastAPI):", "Mô hình Deep Knowledge Tracing (DKT, PAL-Net) định lượng năng lực thực tế."),
-    ("4. Sandbox Service (Judge0 Engine):", "Biên dịch và chạy mã nguồn cô lập trong container Docker, giới hạn RAM/CPU chặt chẽ.")
+    ("4. Sandbox Service (EC2 Docker Grader):", "Biên dịch và chạy mã nguồn cô lập trong container Docker, giới hạn RAM/CPU chặt chẽ.")
 ]
 add_bullets_box(s3, Inches(7.3), Inches(2.35), Inches(5.0), Inches(4.4), items_s3, font_size=Pt(19.5))
 

@@ -112,7 +112,7 @@ s2_text_right = (
     "Giải pháp đột phá từ nền tảng Mcode:\n\n"
     "• Ứng dụng AI mô hình hóa năng lực người học theo Vùng phát triển gần nhất (ZPD).\n"
     "• Trợ lý AI đồng hành sư phạm gợi ý từng bước (Scaffolding), rèn luyện tư duy tự giải.\n"
-    "• Môi trường Sandbox cô lập (Judge0) chấm mã nguồn tự động tức thì cho Python, JS, C++."
+    "• Môi trường Sandbox cô lập (Docker trên EC2) chấm mã nguồn tự động tức thì cho Python, JS, C++."
 )
 set_text(get_shape(s2, "TextBox 10"), s2_text_left, font_name="Open Sans", font_size=Pt(20.5), font_bold=False, color_rgb=RGBColor(30, 41, 59))
 set_text(get_shape(s2, "TextBox 11"), s2_text_right, font_name="Open Sans", font_size=Pt(20.5), font_bold=False, color_rgb=RGBColor(30, 41, 59))
@@ -190,7 +190,7 @@ s5_desc = (
     "Quản lý xác thực JWT, theo dõi tiến độ học tập và lưu trữ lịch sử trên PostgreSQL Supabase.\n\n"
     "3. AI Microservice (Python / FastAPI):\n"
     "Bộ máy suy luận Knowledge Tracing (BKT, DKT, PAL-Net), định lượng năng lực thực tế.\n\n"
-    "4. Sandbox Service (Judge0 Engine):\n"
+    "4. Sandbox Service (EC2 Docker Grader):\n"
     "Biên dịch và chạy code an toàn trong Docker cô lập, giới hạn CPU/RAM, phòng chống tấn công."
 )
 tb10 = get_shape(s5, "TextBox 10")

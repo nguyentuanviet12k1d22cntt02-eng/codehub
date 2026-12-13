@@ -1,4 +1,4 @@
-// Run manually against JUDGE0_BASE_URL. Uses only harmless code.
+// Run manually against the EC2 Docker grader (AWS_DOCKER_GRADER_URL). Uses only harmless code.
 const {SandboxService} = require('../dist/infrastructure/sandbox/sandbox.service');
 const {runExercise} = require('../dist/modules/adaptive/adaptiveRunner');
 
