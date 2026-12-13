@@ -1067,6 +1067,7 @@ model DiagnosticPoolItem {
   createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
 
   attempts DiagnosticPoolAttempt[]
+  sessionItems DiagnosticSessionItem[]
 
   @@index([language, skillId, difficulty, status], map: "diagnostic_pool_items_cell")
   @@map("diagnostic_pool_items")
@@ -1089,4 +1090,69 @@ model DiagnosticPoolAttempt {
   @@index([language, skillId, difficulty, createdAt(sort: Desc)], map: "diagnostic_pool_attempts_cell")
   @@index([createdAt], map: "diagnostic_pool_attempts_time")
   @@map("diagnostic_pool_attempts")
+}
+
+/// Lượt chẩn đoán sau khảo sát (spec lộ trình mục 6, A3–A5). SQL thô trong modules/diagnostics;
+/// khoá ngoại tới users và learner_surveys nằm trong migration 20261213150000_diagnostic_sessions.
+model DiagnosticSession {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  surveyId     String    @map("survey_id") @db.Uuid
+  language     String
+  goalId       String    @map("goal_id")
+  graphVersion String    @map("graph_version")
+  status       String    @default("ACTIVE")
+  plan         Json
+  profile      Json?
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  completedAt  DateTime? @map("completed_at") @db.Timestamptz
+
+  items DiagnosticSessionItem[]
+
+  @@unique([userId, surveyId])
+  @@index([userId, createdAt(sort: Desc)], map: "diagnostic_sessions_user")
+  @@map("diagnostic_sessions")
+}
+
+model DiagnosticSessionItem {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId     String    @map("session_id") @db.Uuid
+  position      Int
+  moduleId      String    @map("module_id")
+  skillId       String    @map("skill_id")
+  difficulty    String?
+  poolItemId    String?   @map("pool_item_id") @db.Uuid
+  artifact      Json?
+  status        String    @default("PENDING")
+  passedCases   Int?      @map("passed_cases")
+  totalCases    Int?      @map("total_cases")
+  errorCategory String?   @map("error_category")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  gradedAt      DateTime? @map("graded_at") @db.Timestamptz
+
+  session     DiagnosticSession      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  poolItem    DiagnosticPoolItem?    @relation(fields: [poolItemId], references: [id], onDelete: SetNull)
+  submissions DiagnosticSubmission[]
+
+  @@unique([sessionId, position])
+  @@index([poolItemId], map: "diagnostic_session_items_pool")
+  @@map("diagnostic_session_items")
+}
+
+model DiagnosticSubmission {
+  id            String    @id @db.Uuid
+  sessionItemId String    @map("session_item_id") @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  code          String    @db.Text
+  codeHash      String    @map("code_hash")
+  status        String
+  result        Json?
+  errorCategory String?   @map("error_category")
+  guidance      Json?
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  gradedAt      DateTime? @map("graded_at") @db.Timestamptz
+
+  item DiagnosticSessionItem @relation(fields: [sessionItemId], references: [id], onDelete: Cascade)
+
+  @@map("diagnostic_submissions")
 }

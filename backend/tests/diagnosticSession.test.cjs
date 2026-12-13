@@ -1,0 +1,237 @@
+// Lượt chẩn đoán sau khảo sát (spec lộ trình mục 6, A3–A5).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const Module = require('node:module');
+require('ts-node/register/transpile-only');
+
+const originalLoad = Module._load;
+Module._load = function (name, parent, isMain) {
+  const resolved = Module._resolveFilename(name, parent);
+  if (String(resolved).replace(/\\/g, '/').endsWith('/infrastructure/database/prisma.ts')) return { prisma: {} };
+  return originalLoad.apply(this, arguments);
+};
+const rules = require('../src/modules/diagnostics/diagnosticSession');
+const service = require('../src/modules/diagnostics/diagnosticSessionService');
+const { SESSION_SCHEMA_STATEMENTS, DIAGNOSTIC_SESSIONS_MIGRATION } = require('../src/modules/diagnostics/diagnosticSessionSchema');
+const { getLanguageGraphConfig } = require('../src/modules/onboarding/onboardingConfig');
+Module._load = originalLoad;
+
+const PY = getLanguageGraphConfig('PYTHON');
+const JS = getLanguageGraphConfig('JAVASCRIPT');
+const allSkills = graph => new Set(graph.skills.map(skill => skill.id));
+
+test('độ khó khởi điểm theo tự đánh giá và kinh nghiệm; thích ứng lên/giữ/hạ theo kết quả', () => {
+  assert.equal(rules.startDifficulty(1, 'OVER_1_YEAR'), 'EASY');
+  assert.equal(rules.startDifficulty(2, 'NONE'), 'EASY');
+  assert.equal(rules.startDifficulty(2, '3_TO_12_MONTHS'), 'MEDIUM');
+  assert.equal(rules.startDifficulty(3, 'LESS_THAN_3_MONTHS'), 'MEDIUM');
+  assert.equal(rules.startDifficulty(3, 'OVER_1_YEAR'), 'HARD');
+  assert.equal(rules.startDifficulty(undefined, 'NONE'), 'EASY');
+  assert.equal(rules.nextDifficulty('EASY', true, 3, 3), 'MEDIUM');
+  assert.equal(rules.nextDifficulty('HARD', true, 3, 3), 'HARD');
+  assert.equal(rules.nextDifficulty('MEDIUM', false, 2, 4), 'MEDIUM');
+  assert.equal(rules.nextDifficulty('MEDIUM', false, 1, 4), 'EASY');
+  assert.equal(rules.nextDifficulty('EASY', false, 0, 4), 'EASY');
+});
+
+test('lập đề: mỗi module có bài, 6–8 bài, kỹ năng chưa đo được ưu tiên trước khi lặp lại', () => {
+  const survey = goalId => ({ language: 'PYTHON', goalId, selfAssessment: {}, externalExperience: 'NONE' });
+  const basics = rules.planDiagnostic(survey('GOAL_PY_BASICS'), PY, allSkills(PY));
+  assert.deepEqual(basics.slots.map(slot => slot.skillId),
+    ['PY-BASICS-01', 'PY-BASICS-03', 'PY-STRING-02', 'PY-FLOW-01', 'PY-FLOW-03', 'PY-FLOW-01']);
+  const full = rules.planDiagnostic(survey('GOAL_PY_FULL'), PY, allSkills(PY));
+  assert.equal(full.slots.length, 8);
+  assert.equal(new Set(full.slots.map(slot => slot.skillId)).size, 8);
+  assert.deepEqual(new Set(full.slots.map(slot => slot.moduleId)), new Set(PY.goals.find(g => g.goalId === 'GOAL_PY_FULL').moduleIds));
+  for (const goal of JS.goals) {
+    const plan = rules.planDiagnostic({ ...survey(goal.goalId), language: 'JAVASCRIPT' }, JS, allSkills(JS));
+    assert.ok(plan.slots.length >= 6 && plan.slots.length <= 8, goal.goalId);
+    assert.deepEqual(plan.slots.map(slot => slot.position), plan.slots.map((_, i) => i + 1));
+  }
+  // Chỉ dùng kỹ năng có bài trong kho; thiếu kho thì báo chưa sẵn sàng.
+  const partial = rules.planDiagnostic(survey('GOAL_PY_BASICS'), PY, new Set(['PY-BASICS-01', 'PY-FLOW-01', 'PY-FLOW-03']));
+  assert.ok(partial.slots.every(slot => ['PY-BASICS-01', 'PY-FLOW-01', 'PY-FLOW-03'].includes(slot.skillId)));
+  assert.throws(() => rules.planDiagnostic(survey('GOAL_PY_BASICS'), PY, new Set(['PY-BASICS-01'])), /DIAGNOSTIC_POOL_NOT_READY/);
+});
+
+test('chọn bài: đúng độ khó, thiếu thì bậc dưới rồi bậc trên; ưu tiên bài học viên chưa gặp', () => {
+  const item = (id, difficulty, servedToUser = 0) => ({ id, difficulty, servedToUser });
+  assert.equal(rules.pickPoolItem([item('e', 'EASY'), item('m', 'MEDIUM')], 'MEDIUM').id, 'm');
+  assert.equal(rules.pickPoolItem([item('e', 'EASY'), item('h', 'HARD')], 'MEDIUM').id, 'e');
+  assert.equal(rules.pickPoolItem([item('h', 'HARD')], 'EASY').id, 'h');
+  assert.equal(rules.pickPoolItem([item('a', 'EASY', 2), item('b', 'EASY', 0)], 'EASY').id, 'b');
+  assert.equal(rules.pickPoolItem([], 'EASY'), null);
+});
+
+test('loại lỗi suy ra từ kết quả chấm', () => {
+  const run = (status, extra = {}) => ({ passed: false, status: 'EXECUTED', test_results: [{ passed: false, status, is_hidden: false, stderr: '', ...extra }] });
+  assert.equal(rules.errorCategory('x', { passed: true, test_results: [] }), 'NONE');
+  assert.equal(rules.errorCategory('x', { passed: false, status: 'CONSTRAINT_VIOLATION', test_results: [] }), 'CONSTRAINT');
+  assert.equal(rules.errorCategory('print(', run('RUNTIME_ERROR', { stderr: '  File "<submission>", line 1\n    print(\n         ^\nSyntaxError: \'(\' was never closed' })), 'SYNTAX');
+  assert.equal(rules.errorCategory('x', run('TIMEOUT')), 'TIMEOUT');
+  assert.equal(rules.errorCategory('x', run('RUNTIME_ERROR', { stderr: 'ZeroDivisionError: division by zero' })), 'RUNTIME');
+  assert.equal(rules.errorCategory('x', run('SUCCESS')), 'WRONG_OUTPUT');
+});
+
+test('migration.sql chứa đúng các câu lệnh tạo bảng lượt chẩn đoán', () => {
+  const sql = fs.readFileSync(path.resolve(__dirname, '../prisma/migrations', DIAGNOSTIC_SESSIONS_MIGRATION, 'migration.sql'), 'utf8').replace(/\r\n/g, '\n');
+  for (const statement of SESSION_SCHEMA_STATEMENTS) assert.ok(sql.includes(statement + ';'), statement.slice(0, 60));
+});
+
+// ---------- Luồng đầy đủ trên Postgres thật (PGlite) ----------
+const SECRET = { input: 'HIDDEN_INPUT_SECRET', expected: 'HIDDEN_EXPECTED_SECRET', solution: 'SOLUTION_SECRET_CODE' };
+
+function artifact(skillId, difficulty) {
+  return { exercise_id: crypto.randomUUID(), title: `${skillId} ${difficulty}`, language: 'python', concept_id: skillId, difficulty,
+    problem_statement: `Đề ${skillId}`, starter_code: '# code', reference_solution: SECRET.solution, qc_status: 'VERIFIED',
+    test_cases: [{ input: '1\n', expected_output: '1', is_hidden: false }, { input: SECRET.input, expected_output: SECRET.expected, is_hidden: true }] };
+}
+
+/** Máy chấm giả: hành vi theo nội dung code. */
+async function fakeGrade(art, code) {
+  if (code === 'INFRA') return { passed: false, status: 'INFRA_ERROR', errors: ['SANDBOX_UNAVAILABLE'], test_results: [] };
+  const [publicTest, hiddenTest] = art.test_cases;
+  const caseResult = (test, index, passed, status = 'SUCCESS', stderr = '') => ({ case_index: index + 1, is_hidden: test.is_hidden,
+    input: test.input, expected: test.expected_output, actual: passed ? test.expected_output : 'sai', stderr, passed, executed: true, status });
+  const results = code === 'PASS' ? [caseResult(publicTest, 0, true), caseResult(hiddenTest, 1, true)]
+    : code === 'HALF' ? [caseResult(publicTest, 0, true), caseResult(hiddenTest, 1, false, 'SUCCESS', `lộ ${SECRET.expected}`)]
+    : code === 'CRASH' ? [caseResult(publicTest, 0, false, 'RUNTIME_ERROR', 'ZeroDivisionError'), caseResult(hiddenTest, 1, false, 'RUNTIME_ERROR', 'ZeroDivisionError')]
+    : [caseResult(publicTest, 0, false), caseResult(hiddenTest, 1, false)];
+  return { passed: results.every(r => r.passed), status: 'EXECUTED', test_results: results, errors: [] };
+}
+
+async function setupDb() {
+  const { PGlite } = await import('@electric-sql/pglite');
+  const pg = new PGlite();
+  await pg.exec('CREATE TABLE users (id uuid PRIMARY KEY)');
+  await pg.exec('CREATE TABLE learner_surveys (id uuid PRIMARY KEY, user_id uuid NOT NULL, language text NOT NULL, goal_id text NOT NULL, ' +
+    'self_assessment jsonb NOT NULL, external_experience text NOT NULL, is_draft boolean NOT NULL DEFAULT false)');
+  const adapter = client => ({
+    query: async (sql, ...args) => (await client.query(sql, args)).rows,
+    transaction: work => pg.transaction(tx => work(adapter(tx))),
+  });
+  return { pg, db: adapter(pg) };
+}
+
+test('luồng chẩn đoán đầy đủ: tạo lượt, chấm, thích ứng độ khó, hồ sơ điểm yếu không lộ đề ẩn', async t => {
+  let env;
+  try { env = await setupDb(); } catch { t.skip('Không có @electric-sql/pglite'); return; }
+  const { pg, db } = env;
+  const pending = [];
+  const deps = { db, grade: fakeGrade, random: () => 0, background: work => pending.push(work),
+    guidance: async () => ({ tone: 'thinking', source: 'AI', title: 'Nhận xét AI', reason: 'Lý do.', hint: 'Gợi ý.' }) };
+  try {
+    const user = crypto.randomUUID(), other = crypto.randomUUID(), survey = crypto.randomUUID();
+    await pg.query('INSERT INTO users(id) VALUES($1),($2)', [user, other]);
+    await pg.query("INSERT INTO learner_surveys VALUES($1,$2,'PYTHON','GOAL_PY_BASICS',$3,'3_TO_12_MONTHS',false)",
+      [survey, user, JSON.stringify({ 'MOD-BASICS': 1, 'MOD-FLOW': 3 })]);
+
+    // Kho trống → chưa mở chẩn đoán (bảng được service tự tạo).
+    await assert.rejects(service.createDiagnosticSession(user, survey, deps), e => e.code === 'DIAGNOSTIC_POOL_NOT_READY');
+
+    const insertPool = (skillId, difficulty) => {
+      const art = artifact(skillId, difficulty);
+      art.artifact_hash = crypto.createHash('sha256').update(art.exercise_id).digest('hex');
+      return pg.query("INSERT INTO diagnostic_pool_items(language,skill_id,difficulty,exercise_id,title,artifact,artifact_hash,qc_status,gate,generator_trace_id) " +
+        "VALUES('PYTHON',$1,$2,$3,$4,$5,$6,'VERIFIED',$7,'t')",
+        [skillId, difficulty, art.exercise_id, art.title, JSON.stringify(art), art.artifact_hash, JSON.stringify({ approved: true, artifact_hash: art.artifact_hash })]);
+    };
+    for (const skill of ['PY-BASICS-01', 'PY-BASICS-03', 'PY-STRING-02', 'PY-FLOW-01', 'PY-FLOW-03'])
+      for (const difficulty of ['EASY', 'MEDIUM', 'HARD']) await insertPool(skill, difficulty);
+
+    await assert.rejects(service.createDiagnosticSession(other, survey, deps), e => e.code === 'FORBIDDEN');
+    let view = await service.createDiagnosticSession(user, survey, deps);
+    assert.equal((await service.createDiagnosticSession(user, survey, deps)).id, view.id, 'cùng khảo sát trả cùng lượt');
+    assert.equal(view.totalItems, 6);
+    assert.deepEqual([view.currentItem.skillId, view.currentItem.difficulty], ['PY-BASICS-01', 'EASY']);
+    await assert.rejects(service.getDiagnosticSession(other, view.id, deps), e => e.code === 'DIAGNOSTIC_NOT_FOUND');
+
+    const responses = [];
+    const submit = async (code, submissionId = crypto.randomUUID(), itemId = view.currentItem.itemId) => {
+      const out = await service.submitDiagnosticItem(user, view.id, { submissionId, itemId, code }, deps);
+      responses.push(out); view = out.session; return out;
+    };
+    const first = await submit('PASS');
+    assert.equal(first.grading.isPassed, true);
+    // Gửi lại cùng mã bài nộp: trả lại kết quả cũ, không chấm lại.
+    const firstItemId = (await db.query('SELECT id FROM diagnostic_session_items WHERE position=1'))[0].id;
+    const replay = await service.submitDiagnosticItem(user, view.id, { submissionId: first.grading.submissionId, itemId: firstItemId, code: 'PASS' }, deps);
+    assert.deepEqual(replay.grading, first.grading);
+    await assert.rejects(service.submitDiagnosticItem(user, view.id, { submissionId: first.grading.submissionId, itemId: crypto.randomUUID(), code: 'PASS' }, deps),
+      e => e.code === 'SUBMISSION_ID_CONFLICT');
+    await assert.rejects(service.submitDiagnosticItem(user, view.id, { submissionId: crypto.randomUUID(), itemId: firstItemId, code: 'PASS' }, deps),
+      e => e.code === 'ITEM_ALREADY_GRADED');
+
+    assert.deepEqual([view.currentItem.skillId, view.currentItem.difficulty], ['PY-BASICS-03', 'MEDIUM'], 'đạt → lên một bậc');
+    await submit('FAIL');
+    assert.deepEqual([view.currentItem.skillId, view.currentItem.difficulty], ['PY-STRING-02', 'EASY'], 'trượt hẳn → hạ một bậc');
+    const half = await submit('HALF');
+    assert.equal(half.grading.errorCategory, 'WRONG_OUTPUT');
+    assert.deepEqual([view.currentItem.skillId, view.currentItem.difficulty], ['PY-FLOW-01', 'HARD'], 'module mới: theo khảo sát (tự viết code + ≥ 3 tháng)');
+
+    // Máy chấm lỗi: không tính bài, nộp lại được.
+    await assert.rejects(submit('INFRA'), e => e.code === 'GRADER_UNAVAILABLE');
+    assert.equal(view.currentItem.position, 4);
+    const crash = await submit('CRASH');
+    assert.equal(crash.grading.errorCategory, 'RUNTIME');
+    assert.deepEqual([view.currentItem.skillId, view.currentItem.difficulty], ['PY-FLOW-03', 'MEDIUM'], 'cùng module, trượt → hạ');
+    await submit('PASS');
+    // Ô 6 lặp PY-FLOW-01 (HARD sau khi đạt) nhưng bài HARD đã dùng ở ô 4 → lấy bậc dưới, bài khác.
+    const used = (await db.query("SELECT pool_item_id FROM diagnostic_session_items WHERE position=4"))[0].pool_item_id;
+    assert.deepEqual([view.currentItem.skillId, view.currentItem.difficulty], ['PY-FLOW-01', 'MEDIUM']);
+    assert.notEqual((await db.query("SELECT pool_item_id FROM diagnostic_session_items WHERE position=6"))[0].pool_item_id, used);
+    await submit('PASS');
+    assert.equal(view.status, 'COMPLETED');
+    assert.equal(view.currentItem, null);
+    await assert.rejects(submit('PASS', crypto.randomUUID(), crypto.randomUUID()), e => e.code === 'DIAGNOSTIC_COMPLETED');
+
+    await Promise.all(pending);
+    const profile = await service.getDiagnosticProfile(user, view.id, deps);
+    const status = Object.fromEntries(profile.skills.map(skill => [skill.skillId, skill.status]));
+    assert.deepEqual(status, { 'PY-BASICS-01': 'STRONG', 'PY-BASICS-03': 'WEAK', 'PY-STRING-02': 'PARTIAL', 'PY-FLOW-01': 'PARTIAL', 'PY-FLOW-03': 'STRONG' });
+    assert.equal(profile.weakSkillIds[0], 'PY-BASICS-03', 'yếu nhất đứng đầu');
+    assert.deepEqual(profile.skills.find(s => s.skillId === 'PY-FLOW-01').errorCategories, { RUNTIME: 1 });
+    assert.equal(profile.skills.find(s => s.skillId === 'PY-FLOW-01').demonstratedLevel, 'MEDIUM');
+    assert.deepEqual(profile.summary, { totalItems: 6, graded: 6, passed: 3, failed: 3, skipped: 0 });
+    assert.ok(profile.notMeasuredSkillIds.includes('PY-BASICS-02'));
+    assert.equal(profile.feedback.length, 3);
+    assert.ok(profile.feedback.every(item => item.source === 'AI'));
+    const stored = (await db.query('SELECT profile FROM diagnostic_sessions WHERE id=$1', view.id))[0].profile;
+    assert.deepEqual(stored.weakSkillIds, profile.weakSkillIds);
+
+    const everything = JSON.stringify({ responses, profile, view });
+    for (const secret of Object.values(SECRET)) assert.ok(!everything.includes(secret), `lộ ${secret}`);
+  } finally { await pg.close(); }
+});
+
+test('khảo sát nháp hoặc của người khác không tạo được lượt; bài không có trong kho thì bỏ qua (SKIPPED)', async t => {
+  let env;
+  try { env = await setupDb(); } catch { t.skip('Không có @electric-sql/pglite'); return; }
+  const { pg, db } = env;
+  const deps = { db, grade: fakeGrade, random: () => 0, background: () => {}, guidance: async () => ({}) };
+  try {
+    const user = crypto.randomUUID(), draft = crypto.randomUUID(), survey = crypto.randomUUID();
+    await pg.query('INSERT INTO users(id) VALUES($1)', [user]);
+    await pg.query("INSERT INTO learner_surveys VALUES($1,$2,'PYTHON','GOAL_PY_BASICS','{}','NONE',true),($3,$2,'PYTHON','GOAL_PY_BASICS','{}','NONE',false)", [draft, user, survey]);
+    await assert.rejects(service.createDiagnosticSession(user, draft, deps), e => e.code === 'SURVEY_IS_DRAFT');
+    await assert.rejects(service.createDiagnosticSession(user, crypto.randomUUID(), deps), e => e.code === 'SURVEY_NOT_FOUND');
+    for (const skill of ['PY-BASICS-01', 'PY-FLOW-01', 'PY-FLOW-03']) {
+      const art = artifact(skill, 'EASY');
+      art.artifact_hash = crypto.createHash('sha256').update(art.exercise_id).digest('hex');
+      await pg.query("INSERT INTO diagnostic_pool_items(language,skill_id,difficulty,exercise_id,title,artifact,artifact_hash,qc_status,gate,generator_trace_id) " +
+        "VALUES('PYTHON',$1,'EASY',$2,$3,$4,$5,'VERIFIED',$6,'t')",
+        [skill, art.exercise_id, art.title, JSON.stringify(art), art.artifact_hash, JSON.stringify({ approved: true, artifact_hash: art.artifact_hash })]);
+    }
+    let view = await service.createDiagnosticSession(user, survey, deps);
+    // Mỗi kỹ năng chỉ có 1 bài: ô lặp lại cùng kỹ năng không còn bài mới → SKIPPED, lượt vẫn kết thúc được.
+    while (view.currentItem) view = (await service.submitDiagnosticItem(user, view.id,
+      { submissionId: crypto.randomUUID(), itemId: view.currentItem.itemId, code: 'PASS' }, deps)).session;
+    assert.equal(view.status, 'COMPLETED');
+    assert.ok(view.progress.some(slot => slot.status === 'SKIPPED'));
+    const profile = await service.getDiagnosticProfile(user, view.id, deps);
+    assert.equal(profile.summary.graded + profile.summary.skipped, view.totalItems);
+  } finally { await pg.close(); }
+});

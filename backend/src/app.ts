@@ -21,6 +21,7 @@ import { adaptiveInternalRouter } from './modules/adaptive/adaptiveInternal.rout
 import { startAdaptiveRetryWorker } from './modules/adaptive/adaptiveRetryWorker';
 import { startExerciseBatchWorker } from './modules/adaptive/exerciseBatchWorker';
 import { startDiagnosticPoolWorker } from './modules/diagnostics/diagnosticPoolWorker';
+import diagnosticRoutes from './modules/diagnostics/diagnosticSession.controller';
 
 dotenv.config();
 
@@ -45,6 +46,7 @@ app.use('/api/onboarding', onboardingRoutes)
 app.use('/api/pretests', pretestRuntimeRoutes)
 app.use('/api/learner-profile', learnerProfileRoutes)
 app.use('/api/roadmaps', roadmapRuntimeRoutes)
+app.use('/api/diagnostics', diagnosticRoutes)
 app.use('/api/courses', courseRoutes)
 app.use('/api/exercises', exerciseRoutes)
 app.use('/api/recommendations', recommendationRoutes)
