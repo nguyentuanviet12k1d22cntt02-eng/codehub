@@ -9,6 +9,7 @@ def stage_output_limit(stage):
         "GeneralChatAgent": 900,
         "ClarificationAgent": 700,
         "PracticeFeedbackAgent": 650,
+        "RoadmapAdvisorAgent": 3000,
     }
     configured = os.getenv("ADAPTIVE_" + stage.upper() + "_MAX_TOKENS")
     try:
@@ -26,6 +27,7 @@ def stage_call_timeout(stage):
         "GeneralChatAgent": 20,
         "ClarificationAgent": 20,
         "PracticeFeedbackAgent": 14,
+        "RoadmapAdvisorAgent": 35,
         "IntentRouterAgent": 10,
     }
     configured = os.getenv("ADAPTIVE_" + stage.upper() + "_CALL_TIMEOUT_SECONDS") or os.getenv("ADAPTIVE_PROVIDER_CALL_TIMEOUT_SECONDS")
@@ -45,6 +47,7 @@ def stage_budget_seconds(stage):
         "IntentRouterAgent": 45,
         "ClarificationAgent": 30,
         "PracticeFeedbackAgent": 25,
+        "RoadmapAdvisorAgent": 70,
     }
     configured = os.getenv("ADAPTIVE_" + stage.upper() + "_STAGE_BUDGET_SECONDS")
     try:
@@ -96,6 +99,7 @@ def provider_attempt_limit(stage):
         "IntentRouterAgent": 2,
         "ClarificationAgent": 2,
         "PracticeFeedbackAgent": 2,
+        "RoadmapAdvisorAgent": 2,
     }
     configured = os.getenv("ADAPTIVE_" + stage.upper() + "_MAX_ATTEMPTS_PER_PROVIDER")
     try:

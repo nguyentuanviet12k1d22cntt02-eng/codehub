@@ -1,0 +1,515 @@
+{
+  "catalogVersion": "python-goal-py-full-lessons/1.0.0",
+  "mappingVersion": "lesson-skill-mapping/2.0.0-graph",
+  "policyVersion": "palnet-lesson-policy/1.0.0",
+  "language": "PYTHON",
+  "goalId": "GOAL_PY_FULL",
+  "graphVersion": "2.1",
+  "courseTitles": [
+    "Lập trình Python cơ bản cho người mới bắt đầu"
+  ],
+  "contentCheck": "SHA256",
+  "skillsWithoutLessons": [
+    "PY-LIST-03",
+    "PY-DICT-03",
+    "PY-FUNC-03",
+    "PY-FUNC-05",
+    "PY-FUNC-06",
+    "PY-EXC-02",
+    "PY-OOP-04",
+    "PY-OOP-05",
+    "PY-OOP-06"
+  ],
+  "review": {
+    "reviewer": "AI:CLAUDE-GENERATED-FROM-LESSON-MAPPINGS-2026-12-13",
+    "basis": "Sinh tự động từ lesson_mappings của đồ thị kỹ năng và bài học đã phát hành trong DB (mã bài, tiêu đề, SHA-256 nội dung). Tiên quyết suy từ đồ thị kỹ năng. Chưa có người duyệt sư phạm."
+  },
+  "lessons": [
+    {
+      "lessonId": "LS-01.01",
+      "title": "Máy tính và Ngôn ngữ lập trình",
+      "primarySkillId": "PY-BASICS-01",
+      "prerequisiteLessonIds": [],
+      "contentSha256": "6b366146b92818df6ca6f9f942bdebbe146b9a28ae9bb3a847c79a75ce5a1359"
+    },
+    {
+      "lessonId": "LS-01.02",
+      "title": "Môi trường lập trình Python",
+      "primarySkillId": "PY-BASICS-01",
+      "prerequisiteLessonIds": [
+        "LS-01.01"
+      ],
+      "contentSha256": "047093ced63b441aa5e14cd751447dbb783e811f6cb183edcf9fff5be5ff652b"
+    },
+    {
+      "lessonId": "LS-01.03",
+      "title": "Chương trình Python đầu tiên",
+      "primarySkillId": "PY-BASICS-01",
+      "prerequisiteLessonIds": [
+        "LS-01.02"
+      ],
+      "contentSha256": "52f376f0f472495935ff4959a8d9c5b0b996bee2863191f61a6f8cfe54f823b4"
+    },
+    {
+      "lessonId": "LS-01.04",
+      "title": "Khái niệm Biến và Cách đặt tên",
+      "primarySkillId": "PY-BASICS-01",
+      "prerequisiteLessonIds": [
+        "LS-01.03"
+      ],
+      "contentSha256": "0ba6a4b8addb8514f18b3e596db805cc06c90bb9ef939987ff713ee06b33b300"
+    },
+    {
+      "lessonId": "LS-01.05",
+      "title": "Các kiểu dữ liệu nguyên thủy",
+      "primarySkillId": "PY-BASICS-01",
+      "prerequisiteLessonIds": [
+        "LS-01.04"
+      ],
+      "contentSha256": "bea22bc1a5c4d811bab4118212a6e0b5c26a5b59df5a914745ff52b4c40e41b6"
+    },
+    {
+      "lessonId": "LS-01.06",
+      "title": "Toán tử số học",
+      "primarySkillId": "PY-BASICS-03",
+      "prerequisiteLessonIds": [
+        "LS-01.09"
+      ],
+      "contentSha256": "ded694951432e6158742f7095eb578d5a797553b5901edb85eeaa1801cfce539"
+    },
+    {
+      "lessonId": "LS-01.07",
+      "title": "Toán tử gán và Cập nhật biến",
+      "primarySkillId": "PY-BASICS-03",
+      "prerequisiteLessonIds": [
+        "LS-01.06",
+        "LS-01.09"
+      ],
+      "contentSha256": "6f9a40f079075f94bd8726113be203a3e303c0e8d3b7146a9ee75e91cdc30594"
+    },
+    {
+      "lessonId": "LS-01.08",
+      "title": "Hàm xuất dữ liệu (Print)",
+      "primarySkillId": "PY-BASICS-01",
+      "prerequisiteLessonIds": [
+        "LS-01.05"
+      ],
+      "contentSha256": "d50abb77d6631729b3ca945228d10ec7670dd1047c5bff4e76c2f460d0713d90"
+    },
+    {
+      "lessonId": "LS-01.09",
+      "title": "Hàm nhập dữ liệu (Input)",
+      "primarySkillId": "PY-BASICS-01",
+      "prerequisiteLessonIds": [
+        "LS-01.08"
+      ],
+      "contentSha256": "0535ee8aeb42f601a2e42ee69efa8d58e4ca0f8d63f8e5a8973e48c75be06d50"
+    },
+    {
+      "lessonId": "LS-01.10",
+      "title": "Ép kiểu dữ liệu (Type Casting)",
+      "primarySkillId": "PY-BASICS-02",
+      "prerequisiteLessonIds": [
+        "LS-01.09"
+      ],
+      "contentSha256": "9159b27fa0a12a9c8921882872172bc18d8f858dd66068b0e48ab549dc910634"
+    },
+    {
+      "lessonId": "LS-02.01",
+      "title": "Biểu thức Logic & Toán tử so sánh",
+      "primarySkillId": "PY-BASICS-03",
+      "prerequisiteLessonIds": [
+        "LS-01.07",
+        "LS-01.09"
+      ],
+      "contentSha256": "7ad173e282d849074f35d4919233e8efd7fa20a72ac99c0bea0a7301d524c238"
+    },
+    {
+      "lessonId": "LS-02.02",
+      "title": "Khái niệm rẽ nhánh và Lệnh if",
+      "primarySkillId": "PY-FLOW-01",
+      "prerequisiteLessonIds": [
+        "LS-02.04"
+      ],
+      "contentSha256": "7c85db43b147d80c3d247b181254250fb2c5be15390dac6676aacf6ba1ed68b6"
+    },
+    {
+      "lessonId": "LS-02.03",
+      "title": "Lệnh if-else và if-elif-else",
+      "primarySkillId": "PY-FLOW-01",
+      "prerequisiteLessonIds": [
+        "LS-02.02",
+        "LS-02.04"
+      ],
+      "contentSha256": "c57f20825f37723bda9a9df349488c158f2acda1bd729cf9975b77392dde847e"
+    },
+    {
+      "lessonId": "LS-02.04",
+      "title": "Toán tử Logic kết hợp",
+      "primarySkillId": "PY-BASICS-03",
+      "prerequisiteLessonIds": [
+        "LS-02.01",
+        "LS-01.09"
+      ],
+      "contentSha256": "a11b9ba9df250670e5b0080515381eef0791c8b618953c6df99fc94a646e2f56"
+    },
+    {
+      "lessonId": "LS-03.01",
+      "title": "Lesson 3.1: Tại sao cần vòng lặp?",
+      "primarySkillId": "PY-FLOW-03",
+      "prerequisiteLessonIds": [
+        "LS-03.06",
+        "LS-04.02"
+      ],
+      "contentSha256": "13ba9b1c34da5b058c9ad9c7a9c03851980a6ec8dfb63e153cbbee26b78a453a"
+    },
+    {
+      "lessonId": "LS-03.02",
+      "title": "Lesson 3.2: Tư duy vòng lặp",
+      "primarySkillId": "PY-FLOW-03",
+      "prerequisiteLessonIds": [
+        "LS-03.01",
+        "LS-03.06",
+        "LS-04.02"
+      ],
+      "contentSha256": "90f7882e5841045a5a33465fa17ab01c693ec2a85de7ac3b1c20abe53af98ad5"
+    },
+    {
+      "lessonId": "LS-03.03",
+      "title": "Lesson 3.3: Vòng lặp for và range()",
+      "primarySkillId": "PY-FLOW-03",
+      "prerequisiteLessonIds": [
+        "LS-03.02",
+        "LS-03.06",
+        "LS-04.02"
+      ],
+      "contentSha256": "a8ab69ca10f41603ca488b6ee9348265d0e9da204f73bbee988f952094a80392"
+    },
+    {
+      "lessonId": "LS-03.04",
+      "title": "Lesson 3.4: Vòng lặp while và điều kiện dừng",
+      "primarySkillId": "PY-FLOW-02",
+      "prerequisiteLessonIds": [
+        "LS-03.06"
+      ],
+      "contentSha256": "70d867407dde6031e1fafc341cae4299eeeafd996fa24745e59177bd8ab4f871"
+    },
+    {
+      "lessonId": "LS-03.05",
+      "title": "Lesson 3.5: Điều khiển vòng lặp với break và continue",
+      "primarySkillId": "PY-FLOW-04",
+      "prerequisiteLessonIds": [
+        "LS-03.04",
+        "LS-03.08"
+      ],
+      "contentSha256": "a81b5fb03119602224e092560e11847358c86f60435a4ef6ff535e36adaa58c7"
+    },
+    {
+      "lessonId": "LS-03.06",
+      "title": "Lesson 3.6: Kết hợp vòng lặp với if",
+      "primarySkillId": "PY-FLOW-01",
+      "prerequisiteLessonIds": [
+        "LS-02.03",
+        "LS-02.04"
+      ],
+      "contentSha256": "c19c7822e275da3b4809675108aed44a300574529b6453ad58b947a465796aaa"
+    },
+    {
+      "lessonId": "LS-03.07",
+      "title": "Lesson 3.7: Vòng lặp lồng nhau",
+      "primarySkillId": "PY-FLOW-03",
+      "prerequisiteLessonIds": [
+        "LS-03.03",
+        "LS-03.06",
+        "LS-04.02"
+      ],
+      "contentSha256": "2f0eff70d1566bfa2f537c43b67495732e30773c1738debece7dd66ef6b44725"
+    },
+    {
+      "lessonId": "LS-03.08",
+      "title": "Lesson 3.8: Luyện tập tổng hợp và mini project",
+      "primarySkillId": "PY-FLOW-03",
+      "prerequisiteLessonIds": [
+        "LS-03.07",
+        "LS-03.06",
+        "LS-04.02"
+      ],
+      "contentSha256": "f75a53fff08b7b5b93362b34a4842311e2b0d268fcea38ee8fd1423f4f3733b5"
+    },
+    {
+      "lessonId": "LS-04.01",
+      "title": "Chuỗi như một Mảng: Indexing",
+      "primarySkillId": "PY-STRING-01",
+      "prerequisiteLessonIds": [
+        "LS-01.09",
+        "LS-02.04"
+      ],
+      "contentSha256": "c842f042ea305794b5777336f49d0f496b94f088d58497bfbcd280a48765d1f3"
+    },
+    {
+      "lessonId": "LS-04.02",
+      "title": "Cắt chuỗi (Slicing)",
+      "primarySkillId": "PY-STRING-01",
+      "prerequisiteLessonIds": [
+        "LS-04.01",
+        "LS-01.09",
+        "LS-02.04"
+      ],
+      "contentSha256": "f50a737d3f231a8792ec2e822b6ac1cc87e9e251e077063f2af99232e7ccc8c4"
+    },
+    {
+      "lessonId": "LS-04.03",
+      "title": "Các phương thức chuỗi phổ biến",
+      "primarySkillId": "PY-STRING-02",
+      "prerequisiteLessonIds": [
+        "LS-04.02"
+      ],
+      "contentSha256": "3258a0d652e136086fd0a19a704fae0a016863f080bd21215b6aaa8b2a9e6cda"
+    },
+    {
+      "lessonId": "LS-04.04",
+      "title": "Định dạng chuỗi (F-string)",
+      "primarySkillId": "PY-STRING-02",
+      "prerequisiteLessonIds": [
+        "LS-04.03",
+        "LS-04.02"
+      ],
+      "contentSha256": "9f3a64bb1bf81a05619a11b8d0b374c4bac3288d6ec65b1a9319165705de70be"
+    },
+    {
+      "lessonId": "LS-05.01",
+      "title": "Khái niệm List & Khởi tạo",
+      "primarySkillId": "PY-LIST-01",
+      "prerequisiteLessonIds": [
+        "LS-03.08"
+      ],
+      "contentSha256": "38cae166ebb817ff8ba45bb9f51616d17c3b121a6d4a0e1123600bbc01002e36"
+    },
+    {
+      "lessonId": "LS-05.02",
+      "title": "Cập nhật & Sửa đổi List",
+      "primarySkillId": "PY-LIST-01",
+      "prerequisiteLessonIds": [
+        "LS-05.01",
+        "LS-03.08"
+      ],
+      "contentSha256": "89361174f80c40daf3ba1c98d87b48cce653607f10e0dc8332fe1606699996b0"
+    },
+    {
+      "lessonId": "LS-05.03",
+      "title": "Duyệt mảng bằng Vòng lặp",
+      "primarySkillId": "PY-LIST-01",
+      "prerequisiteLessonIds": [
+        "LS-05.02",
+        "LS-03.08"
+      ],
+      "contentSha256": "a7636335b36be96c2d93f5d93af03fc949637faa60fb9be6aced6552a0b9f32e"
+    },
+    {
+      "lessonId": "LS-05.04",
+      "title": "Sắp xếp và Tìm kiếm cơ bản",
+      "primarySkillId": "PY-LIST-02",
+      "prerequisiteLessonIds": [
+        "LS-05.03"
+      ],
+      "contentSha256": "52962d3d60112680eb484d73c4feb863b3e2eada03aa8117ba36aeea1d5e7746"
+    },
+    {
+      "lessonId": "LS-05.05",
+      "title": "Tuple: Danh sách bất biến",
+      "primarySkillId": "PY-TUPLE-01",
+      "prerequisiteLessonIds": [
+        "LS-05.03"
+      ],
+      "contentSha256": "364abf32134cecbc858aac384ccebfc9030c15a316bc2848d657bcdab0183de6"
+    },
+    {
+      "lessonId": "LS-06.01",
+      "title": "Set: Tập hợp toán học",
+      "primarySkillId": "PY-SET-01",
+      "prerequisiteLessonIds": [
+        "LS-05.03",
+        "LS-06.02"
+      ],
+      "contentSha256": "c968a46f992795d765e281008e15110b023b2d36b3517e45389c15c1c3b9eb72"
+    },
+    {
+      "lessonId": "LS-06.02",
+      "title": "Dictionary: Cấu trúc Key-Value",
+      "primarySkillId": "PY-DICT-01",
+      "prerequisiteLessonIds": [
+        "LS-05.03",
+        "LS-05.05"
+      ],
+      "contentSha256": "9d4177731636b09b89a54edb31592144504ce4de56a6803dd0ff72aa7ade39bd"
+    },
+    {
+      "lessonId": "LS-06.03",
+      "title": "Thao tác trên Dictionary",
+      "primarySkillId": "PY-DICT-02",
+      "prerequisiteLessonIds": [
+        "LS-06.02",
+        "LS-03.06"
+      ],
+      "contentSha256": "8e1011662a2378f7898ca40146868615cd0cfb4fe66138ad25c6ce2fd4b2e3d7"
+    },
+    {
+      "lessonId": "LS-07.01",
+      "title": "Tư duy đóng gói và Lệnh def",
+      "primarySkillId": "PY-FUNC-01",
+      "prerequisiteLessonIds": [
+        "LS-03.06",
+        "LS-03.08"
+      ],
+      "contentSha256": "b4ba60fe33d0ec3bb722a4528d8d02e985477335ee9715abbfcd6ce70c0b76f4"
+    },
+    {
+      "lessonId": "LS-07.02",
+      "title": "Tham số và Đối số",
+      "primarySkillId": "PY-FUNC-02",
+      "prerequisiteLessonIds": [
+        "LS-07.03"
+      ],
+      "contentSha256": "be18c9224770d349536ee69bbf46464f8bc527a82ffbdd0123a283677118a53d"
+    },
+    {
+      "lessonId": "LS-07.03",
+      "title": "Trả về kết quả (Return)",
+      "primarySkillId": "PY-FUNC-01",
+      "prerequisiteLessonIds": [
+        "LS-07.01",
+        "LS-03.06",
+        "LS-03.08"
+      ],
+      "contentSha256": "2aea4b45c038e3e15cd112d1c2869929d44f726c3ca1e4e5ac041cc3e71318ce"
+    },
+    {
+      "lessonId": "LS-07.04",
+      "title": "Phạm vi của Biến (Scope)",
+      "primarySkillId": "PY-FUNC-04",
+      "prerequisiteLessonIds": [
+        "LS-07.03"
+      ],
+      "contentSha256": "4da99d3175656d68f6f49e9c9c85946c00ae909dc2c97302e79498a2dcbe415a"
+    },
+    {
+      "lessonId": "LS-07.05",
+      "title": "Nhận diện Ngoại lệ (Exceptions)",
+      "primarySkillId": "PY-EXC-01",
+      "prerequisiteLessonIds": [
+        "LS-03.06",
+        "LS-07.03"
+      ],
+      "contentSha256": "bf9b63a0af3d0bc55e08128f518d59b712d05d08ba804c59860d9524068f87a8"
+    },
+    {
+      "lessonId": "LS-07.06",
+      "title": "Bắt lỗi với Try-Except",
+      "primarySkillId": "PY-EXC-01",
+      "prerequisiteLessonIds": [
+        "LS-07.05",
+        "LS-03.06",
+        "LS-07.03"
+      ],
+      "contentSha256": "ab2ff5fb959a7f9ad2323755627bcf0e66030620a60bfdb5047cca4ac478bb4f"
+    },
+    {
+      "lessonId": "LS-07.07",
+      "title": "Luồng Finally và Ném lỗi chủ động",
+      "primarySkillId": "PY-EXC-03",
+      "prerequisiteLessonIds": [
+        "LS-07.06"
+      ],
+      "contentSha256": "0d1376f59d5d6b3f949b54488469e27a795276ec73cadaa6c5949794fc2ee260"
+    },
+    {
+      "lessonId": "LS-07.08",
+      "title": "Khái niệm Module và Lệnh Import",
+      "primarySkillId": "PY-MODULE-01",
+      "prerequisiteLessonIds": [
+        "LS-07.03"
+      ],
+      "contentSha256": "92fdd61515e36f033edb60a5fb87a3e940a83f1cfa6426db15497dc3980e3efa"
+    },
+    {
+      "lessonId": "LS-07.09",
+      "title": "Khám phá Standard Library",
+      "primarySkillId": "PY-MODULE-02",
+      "prerequisiteLessonIds": [
+        "LS-07.08"
+      ],
+      "contentSha256": "89680ed518b17c7bec5ba658cc7a34784aded34bbf63d029bba99afa4ff642eb"
+    },
+    {
+      "lessonId": "LS-08.01",
+      "title": "Cấu trúc bộ nhớ và Hàm open()",
+      "primarySkillId": "PY-IO-01",
+      "prerequisiteLessonIds": [
+        "LS-07.06",
+        "LS-04.04"
+      ],
+      "contentSha256": "0aa66ded40edd02117b3ded4a73664f90e48e25771c92d972cae9477aa58853c"
+    },
+    {
+      "lessonId": "LS-08.02",
+      "title": "Đọc và Ghi File Text",
+      "primarySkillId": "PY-IO-01",
+      "prerequisiteLessonIds": [
+        "LS-08.01",
+        "LS-07.06",
+        "LS-04.04"
+      ],
+      "contentSha256": "ba93edc916e41c28b2b279de4b15178de6faae194061ce03797fd41c1ebe1527"
+    },
+    {
+      "lessonId": "LS-08.03",
+      "title": "Context Manager với từ khóa 'with'",
+      "primarySkillId": "PY-IO-01",
+      "prerequisiteLessonIds": [
+        "LS-08.02",
+        "LS-07.06",
+        "LS-04.04"
+      ],
+      "contentSha256": "ece09dd9de601389ac888b4b2309aa2a804b7b946084014c180cefcf67972fd2"
+    },
+    {
+      "lessonId": "LS-08.04",
+      "title": "Tư duy Hướng đối tượng (Class vs Object)",
+      "primarySkillId": "PY-OOP-01",
+      "prerequisiteLessonIds": [
+        "LS-07.03",
+        "LS-06.02"
+      ],
+      "contentSha256": "7a467bb38d1f5051a5647e3c82a191599a2d48f24aebdb2165a89aa285aa39b2"
+    },
+    {
+      "lessonId": "LS-08.05",
+      "title": "Thuộc tính và Phương thức",
+      "primarySkillId": "PY-OOP-02",
+      "prerequisiteLessonIds": [
+        "LS-08.06"
+      ],
+      "contentSha256": "f9ec11954ea40fd10e13a828e67ebfa32187b2ea206a227925c6d8b69895eb23"
+    },
+    {
+      "lessonId": "LS-08.06",
+      "title": "Phương thức Khởi tạo (__init__)",
+      "primarySkillId": "PY-OOP-01",
+      "prerequisiteLessonIds": [
+        "LS-08.04",
+        "LS-07.03",
+        "LS-06.02"
+      ],
+      "contentSha256": "06fc6069a03390764163ac7f8bf375402a5deeb4635f7a62338264e7c538dc6d"
+    },
+    {
+      "lessonId": "LS-08.07",
+      "title": "Khái quát về Kế thừa (Inheritance)",
+      "primarySkillId": "PY-OOP-03",
+      "prerequisiteLessonIds": [
+        "LS-08.06"
+      ],
+      "contentSha256": "e4abca03190296d44730879331465c75335828dbb19cc441bde1152a76ca153d"
+    }
+  ]
+}

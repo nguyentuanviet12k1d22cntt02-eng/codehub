@@ -14,9 +14,13 @@ class AdaptiveExercisePlanner:
         states = ctx.get("states", {})
         if not states and self.learner_service:
             states = {cid: {"mastery": score, "attempts": 1} for cid, score in self.learner_service.get_user_mastery_map(user_id).items()}
+        # Kho luyện tập cho kỹ năng chưa có bài học: backend cho phép sinh từ mô tả kỹ năng trong đồ thị.
+        allow_unpublished = (ctx.get("pool_generation") is True and ctx.get("pool_without_lesson") is True
+                             and bool(explicit_concept_id))
         concepts = [
             concept for concept in self.kg.list_all_concepts(routing.language)
             if concept.get("content_status", "PUBLISHED") == "PUBLISHED"
+            or (allow_unpublished and concept["id"] == explicit_concept_id)
         ]
         if not concepts:
             raise ValueError("Không có đồ thị tri thức cho ngôn ngữ yêu cầu")

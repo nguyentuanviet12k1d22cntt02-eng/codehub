@@ -1,0 +1,527 @@
+{
+  "catalogVersion": "javascript-goal-js-practical-lessons/1.0.0",
+  "mappingVersion": "lesson-skill-mapping/2.0.0-graph",
+  "policyVersion": "palnet-lesson-policy/1.0.0",
+  "language": "JAVASCRIPT",
+  "goalId": "GOAL_JS_PRACTICAL",
+  "graphVersion": "3.2.0",
+  "courseTitles": [
+    "Lập trình JavaScript Nền tảng & Cấu trúc Dữ liệu (JavaScript Foundations)",
+    "Lập trình JavaScript Nâng cao & Lập trình Hướng đối tượng (JavaScript Advanced & OOP)"
+  ],
+  "contentCheck": "SHA256",
+  "skillsWithoutLessons": [],
+  "review": {
+    "reviewer": "AI:CLAUDE-GENERATED-FROM-LESSON-MAPPINGS-2026-12-13",
+    "basis": "Sinh tự động từ lesson_mappings của đồ thị kỹ năng và bài học đã phát hành trong DB (mã bài, tiêu đề, SHA-256 nội dung). Tiên quyết suy từ đồ thị kỹ năng. Chưa có người duyệt sư phạm."
+  },
+  "lessons": [
+    {
+      "lessonId": "JS1-01.01",
+      "title": "Bài 1.1: Lịch sử JavaScript, ECMAScript & Môi trường thực thi",
+      "primarySkillId": "JS-VAR-01",
+      "prerequisiteLessonIds": [],
+      "contentSha256": "a5d9b80281e2a0d9d89d58bdf3405286122a7c3126b9386ca57a565457981311"
+    },
+    {
+      "lessonId": "JS1-01.02",
+      "title": "Bài 1.2: Cú pháp câu lệnh, dấu chấm phẩy & Chú thích (Comments)",
+      "primarySkillId": "JS-VAR-01",
+      "prerequisiteLessonIds": [
+        "JS1-01.01"
+      ],
+      "contentSha256": "c06a4d7cad2c6126c9276cb4026ee42184e3f441dd759b233e0a46a75d023417"
+    },
+    {
+      "lessonId": "JS1-01.03",
+      "title": "Bài 1.3: Khai báo biến với let, const, var & Quy tắc đặt tên",
+      "primarySkillId": "JS-VAR-01",
+      "prerequisiteLessonIds": [
+        "JS1-01.02"
+      ],
+      "contentSha256": "de03028515afacfb8b8a5e0667c3329e7b149b807c8f2c2809b322424e283dd2"
+    },
+    {
+      "lessonId": "JS1-01.04",
+      "title": "Bài 1.4: Xuất dữ liệu với console.log() & Ghép chuỗi cơ bản",
+      "primarySkillId": "JS-VAR-01",
+      "prerequisiteLessonIds": [
+        "JS1-01.03"
+      ],
+      "contentSha256": "4d82ee3a5874eb42b718dbf851aa021a6932acdf1cfbaea8e88ab1d6a59395b6"
+    },
+    {
+      "lessonId": "JS1-01.MP",
+      "title": "Bài tập thực hành tổng hợp: Làm quen với JavaScript & Khai báo biến",
+      "primarySkillId": "JS-VAR-01",
+      "prerequisiteLessonIds": [
+        "JS1-01.04"
+      ],
+      "contentSha256": "46306647fdb791b0f48d2fbca46ddf7b21c7b8b423a5873ddcc339a2bdff0319"
+    },
+    {
+      "lessonId": "JS1-02.01",
+      "title": "Bài 2.1: Hệ thống kiểu dữ liệu nguyên thủy (Primitive Types) & Toán tử typeof",
+      "primarySkillId": "JS-TYPE-01",
+      "prerequisiteLessonIds": [
+        "JS1-01.MP"
+      ],
+      "contentSha256": "2a139063c3f2fc88070e0596225af2a0eabfb0409d4e23826c83c25e662b5e3c"
+    },
+    {
+      "lessonId": "JS1-02.02",
+      "title": "Bài 2.2: Toán tử số học, toán tử gán & Thứ tự ưu tiên toán tử",
+      "primarySkillId": "JS-TYPE-01",
+      "prerequisiteLessonIds": [
+        "JS1-02.01",
+        "JS1-01.MP"
+      ],
+      "contentSha256": "41955a2946a0d239b9386d32e224a1e2585f3e07c69d95d878fc0340723a3a71"
+    },
+    {
+      "lessonId": "JS1-02.03",
+      "title": "Bài 2.3: So sánh lỏng lẻo (==, !=) vs So sánh nghiêm ngặt (===, !==)",
+      "primarySkillId": "JS-TYPE-01",
+      "prerequisiteLessonIds": [
+        "JS1-02.02",
+        "JS1-01.MP"
+      ],
+      "contentSha256": "405760d5116769bd2d78f563d7dd24312b1cdbe25fd96200203e657b6dd251f1"
+    },
+    {
+      "lessonId": "JS1-02.04",
+      "title": "Bài 2.4: Toán tử logic (&&, ||, !) & Đánh giá ngắn mạch (Short-circuit)",
+      "primarySkillId": "JS-COND-01",
+      "prerequisiteLessonIds": [
+        "JS1-02.MP"
+      ],
+      "contentSha256": "edc2f018768450bf0ba0e750ae01439116bc8c43855745dae8491418fc7cf7d6"
+    },
+    {
+      "lessonId": "JS1-02.MP",
+      "title": "Bài tập thực hành tổng hợp: Kiểu dữ liệu & Toán tử",
+      "primarySkillId": "JS-TYPE-01",
+      "prerequisiteLessonIds": [
+        "JS1-02.03",
+        "JS1-01.MP"
+      ],
+      "contentSha256": "63c0677c155291d3d76d67783be33d33017056b262d8b47923acc46b2733ae3b"
+    },
+    {
+      "lessonId": "JS1-03.01",
+      "title": "Bài 3.1: Cơ chế nhập dữ liệu chuẩn stdin trong JavaScript thuần",
+      "primarySkillId": "JS-RUNTIME-01",
+      "prerequisiteLessonIds": [
+        "JS1-02.MP"
+      ],
+      "contentSha256": "45f603dd02d3c5c68e013ed2d836cb8dc8df58833d951806e79b7b801e86d545"
+    },
+    {
+      "lessonId": "JS1-03.02",
+      "title": "Bài 3.2: Chuyển đổi kiểu tường minh (String, Number, parseInt, parseFloat)",
+      "primarySkillId": "JS-COERCE-01",
+      "prerequisiteLessonIds": [
+        "JS1-02.MP"
+      ],
+      "contentSha256": "3473ab3e6d9fa6ef34216dc5bfeccff7aee1ffee8fea1ea8767f2abd22d4e5af"
+    },
+    {
+      "lessonId": "JS1-03.03",
+      "title": "Bài 3.3: Ép kiểu ngầm định (Type Coercion), giá trị NaN & Number.isNaN()",
+      "primarySkillId": "JS-COERCE-01",
+      "prerequisiteLessonIds": [
+        "JS1-03.02",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "dcaabb60ea07582b24ebf7d4cccbf24559c9a4e12780ade259312972a04cb8fe"
+    },
+    {
+      "lessonId": "JS1-03.04",
+      "title": "Bài 3.4: Khái niệm Truthy, Falsy & Kỹ thuật chuyển đổi Boolean kép (!!)",
+      "primarySkillId": "JS-COND-01",
+      "prerequisiteLessonIds": [
+        "JS1-02.04",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "1da9dbb11dd01a1b501a2a3fdd5fc5f290bd7c40b43b627c093a01a08039c07d"
+    },
+    {
+      "lessonId": "JS1-03.MP",
+      "title": "Bài tập thực hành tổng hợp: Nhập xuất & Ép kiểu",
+      "primarySkillId": "JS-COERCE-01",
+      "prerequisiteLessonIds": [
+        "JS1-03.03",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "3b062956e8e314380e0d9ff0a4840f9ecd1bb39c23c5119b7d12d28cc837e298"
+    },
+    {
+      "lessonId": "JS1-04.01",
+      "title": "Bài 4.1: Cấu trúc rẽ nhánh cơ bản với if, else và else if",
+      "primarySkillId": "JS-COND-01",
+      "prerequisiteLessonIds": [
+        "JS1-03.04",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "d1205300b0cd3d1cf94c86de4d3b2eae28dfd4fcd542823a2ba6f2e6c93d97b1"
+    },
+    {
+      "lessonId": "JS1-04.02",
+      "title": "Bài 4.2: Biểu thức điều kiện ba ngôi (Ternary Operator)",
+      "primarySkillId": "JS-COND-01",
+      "prerequisiteLessonIds": [
+        "JS1-04.01",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "1251e19cd7809eb0b8d49e7d599a79af68b81e2c082a6269dde2de76305745d4"
+    },
+    {
+      "lessonId": "JS1-04.03",
+      "title": "Bài 4.3: Lựa chọn đa nhánh với switch, case, break và default",
+      "primarySkillId": "JS-COND-01",
+      "prerequisiteLessonIds": [
+        "JS1-04.02",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "f236e54e3b51365a112714fffe7a8f96d3b37c841de1d44893e972151fd3e498"
+    },
+    {
+      "lessonId": "JS1-04.04",
+      "title": "Bài 4.4: Điều kiện lồng nhau & Xây dựng thuật toán kiểm tra dữ liệu phức hợp",
+      "primarySkillId": "JS-COND-01",
+      "prerequisiteLessonIds": [
+        "JS1-04.03",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "eb29acdb4ed92348c2efeccca496d53d527a5cd6df9e344e5a74d7f9cd7dddc4"
+    },
+    {
+      "lessonId": "JS1-04.MP",
+      "title": "Bài tập thực hành tổng hợp: Rẽ nhánh & Logic",
+      "primarySkillId": "JS-COND-01",
+      "prerequisiteLessonIds": [
+        "JS1-04.04",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "41e60c1c4afca58ecea8fab96ce5acaac70ead6ca4b0ceabf9835a6b2869714e"
+    },
+    {
+      "lessonId": "JS1-05.01",
+      "title": "Bài 5.1: Vòng lặp for cơ bản và kỹ thuật duyệt dãy số",
+      "primarySkillId": "JS-LOOP-01",
+      "prerequisiteLessonIds": [
+        "JS1-04.MP"
+      ],
+      "contentSha256": "17c070d28168f7dd63faa1eb404ebb28c10d7fba23615a141b9af0c5a75afc78"
+    },
+    {
+      "lessonId": "JS1-05.02",
+      "title": "Bài 5.2: Vòng lặp điều kiện while và do...while",
+      "primarySkillId": "JS-LOOP-01",
+      "prerequisiteLessonIds": [
+        "JS1-05.01",
+        "JS1-04.MP"
+      ],
+      "contentSha256": "c6a504db02226f02e6668c4940607a6b0a98017d2c28e76180c90f6851ab57ff"
+    },
+    {
+      "lessonId": "JS1-05.03",
+      "title": "Bài 5.3: Điều khiển luồng lặp với break, continue và tránh lặp vô tận",
+      "primarySkillId": "JS-LOOP-01",
+      "prerequisiteLessonIds": [
+        "JS1-05.02",
+        "JS1-04.MP"
+      ],
+      "contentSha256": "f0d7d79bb07b903fffa1e74f070525187fb890bff22d78da290485bfa06b618d"
+    },
+    {
+      "lessonId": "JS1-05.04",
+      "title": "Bài 5.4: Vòng lặp lồng nhau (Nested Loops) & Cú pháp for...of cơ bản",
+      "primarySkillId": "JS-LOOP-01",
+      "prerequisiteLessonIds": [
+        "JS1-05.03",
+        "JS1-04.MP"
+      ],
+      "contentSha256": "b060ff79f0e1bc6cb80b4103342b9922e2502ee43bf6088f8d9888ec98435303"
+    },
+    {
+      "lessonId": "JS1-05.MP",
+      "title": "Bài tập thực hành tổng hợp: Vòng lặp",
+      "primarySkillId": "JS-LOOP-01",
+      "prerequisiteLessonIds": [
+        "JS1-05.04",
+        "JS1-04.MP"
+      ],
+      "contentSha256": "a13c6703da23eb294e108f2f9810d6e3492cc8dcb3bdc9110f861da5b1725472"
+    },
+    {
+      "lessonId": "JS1-06.01",
+      "title": "Bài 6.1: Khai báo hàm (Function Declaration) vs Biểu thức hàm (Function Expression)",
+      "primarySkillId": "JS-FUNC-01",
+      "prerequisiteLessonIds": [
+        "JS1-02.MP"
+      ],
+      "contentSha256": "cb138cf92a484598fb2f649629f9a979b8ab5d4ae2675b8006d3745c0a37f792"
+    },
+    {
+      "lessonId": "JS1-06.02",
+      "title": "Bài 6.2: Tham số, đối số & Tham số mặc định (Default Parameters)",
+      "primarySkillId": "JS-FUNC-01",
+      "prerequisiteLessonIds": [
+        "JS1-06.01",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "afbf3d42172f2accaf862559fde134c4dd12dc5db1c3292ab9023bbe78eb8027"
+    },
+    {
+      "lessonId": "JS1-06.03",
+      "title": "Bài 6.3: Lệnh return, giá trị trả về và hàm không trả về (undefined)",
+      "primarySkillId": "JS-FUNC-01",
+      "prerequisiteLessonIds": [
+        "JS1-06.02",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "e631117f2e50296590323625ba476a93bae3ce48e8f7039e97992ce13defdfe3"
+    },
+    {
+      "lessonId": "JS1-06.04",
+      "title": "Bài 6.4: Cú pháp Arrow Function & Phạm vi hàm (Function Scope)",
+      "primarySkillId": "JS-ARROW-01",
+      "prerequisiteLessonIds": [
+        "JS1-06.MP"
+      ],
+      "contentSha256": "65b430cfd09484793c8b4f372fedbf8499f9494c7cfd6ab11ba224f27cbac4c1"
+    },
+    {
+      "lessonId": "JS1-06.MP",
+      "title": "Bài tập thực hành tổng hợp: Hàm & Arrow Function",
+      "primarySkillId": "JS-FUNC-01",
+      "prerequisiteLessonIds": [
+        "JS1-06.03",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "b525552745157cea34caf9ffe5b54e43044b824f82660f44126c52e72db29d0a"
+    },
+    {
+      "lessonId": "JS1-07.01",
+      "title": "Bài 7.1: Khởi tạo mảng, chỉ mục index và thuộc tính length",
+      "primarySkillId": "JS-ARRAY-01",
+      "prerequisiteLessonIds": [
+        "JS1-02.MP"
+      ],
+      "contentSha256": "4bcfae2f3f2815fa54a68b5926084c1b6511ff2c3c86573c3b750f23e67603cd"
+    },
+    {
+      "lessonId": "JS1-07.02",
+      "title": "Bài 7.2: Thao tác biến đổi mảng (push, pop, shift, unshift, slice, splice)",
+      "primarySkillId": "JS-ARRAY-01",
+      "prerequisiteLessonIds": [
+        "JS1-07.01",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "7cc1cfb9fc297392c3f0b9f2b94ff2728bff2066f82704bc5559666b7cf9049b"
+    },
+    {
+      "lessonId": "JS1-07.03",
+      "title": "Bài 7.3: Tìm kiếm và kiểm tra trong mảng (indexOf, includes, find, some, every)",
+      "primarySkillId": "JS-ARRAY-01",
+      "prerequisiteLessonIds": [
+        "JS1-07.02",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "687ce41c90f03ae1cd6ac271381aa6d7607db5a43a92e85b48bf91fb55b9de7f"
+    },
+    {
+      "lessonId": "JS1-07.04",
+      "title": "Bài 7.4: Biến đổi và tổng hợp mảng (map, filter, reduce, sort)",
+      "primarySkillId": "JS-ARRAY-HOF-01",
+      "prerequisiteLessonIds": [
+        "JS1-07.MP",
+        "JS1-06.MP"
+      ],
+      "contentSha256": "9cff3733501ab514d88b48b966c1c6dd4d2a85cb1cbe6c467fccdaa6a92a6d3a"
+    },
+    {
+      "lessonId": "JS1-07.MP",
+      "title": "Bài tập thực hành tổng hợp: Mảng & Higher-order Methods",
+      "primarySkillId": "JS-ARRAY-01",
+      "prerequisiteLessonIds": [
+        "JS1-07.03",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "3fa2aaeb24d5ae5a3af644dca54a285b9b06e63ed377b5472a24a5c0d0e81ed2"
+    },
+    {
+      "lessonId": "JS1-08.01",
+      "title": "Bài 8.1: Khai báo chuỗi, ký tự thoát & Template Literals (ES6)",
+      "primarySkillId": "JS-STRING-01",
+      "prerequisiteLessonIds": [
+        "JS1-02.MP"
+      ],
+      "contentSha256": "7b58efa20e47726dec5938ee5e8f1546d63d6d91b93e4ba230a48ccdf3562e2c"
+    },
+    {
+      "lessonId": "JS1-08.02",
+      "title": "Bài 8.2: Độ dài chuỗi, toUpperCase(), toLowerCase() & trim()",
+      "primarySkillId": "JS-STRING-01",
+      "prerequisiteLessonIds": [
+        "JS1-08.01",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "4cea659cc518b590a86f8b0d689fb3c5359d05e74683fdf9be6d0cede999f618"
+    },
+    {
+      "lessonId": "JS1-08.03",
+      "title": "Bài 8.3: Tìm kiếm & Trích xuất chuỗi (includes, startsWith, endsWith, slice)",
+      "primarySkillId": "JS-STRING-01",
+      "prerequisiteLessonIds": [
+        "JS1-08.02",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "f91fad176800c9b1c8a8611325df2b34549d04131d169f833ed223ac6d00371d"
+    },
+    {
+      "lessonId": "JS1-08.04",
+      "title": "Bài 8.4: Tách ghép & Thay thế chuỗi (split, join, replace, replaceAll)",
+      "primarySkillId": "JS-STRING-01",
+      "prerequisiteLessonIds": [
+        "JS1-08.03",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "5b5875e87bada505305e17d468e684abccf006c920e15afe9fbd48a917f6db01"
+    },
+    {
+      "lessonId": "JS1-08.MP",
+      "title": "Bài tập thực hành tổng hợp: Chuỗi & Template Literals",
+      "primarySkillId": "JS-STRING-01",
+      "prerequisiteLessonIds": [
+        "JS1-08.04",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "58734a977a044637efceec0e04cdedddd2f626144986521a45d176540ddc1929"
+    },
+    {
+      "lessonId": "JS2-09.01",
+      "title": "Bài 9.1: Khởi tạo Object (Object Literal), Dot notation vs Bracket notation",
+      "primarySkillId": "JS-OBJECT-01",
+      "prerequisiteLessonIds": [
+        "JS1-02.MP"
+      ],
+      "contentSha256": "c1a50ee8eb6f7ecc9f4d39cd1d3058b38ba4a2cd2501f327bd058b2b57d4725e"
+    },
+    {
+      "lessonId": "JS2-09.02",
+      "title": "Bài 9.2: Thêm, sửa, xóa thuộc tính với delete & Toán tử in",
+      "primarySkillId": "JS-OBJECT-01",
+      "prerequisiteLessonIds": [
+        "JS2-09.01",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "aa8f032b9dc50918b3f80f0dfcd6c4e2c8442f050fb4421131903ee5604091fc"
+    },
+    {
+      "lessonId": "JS2-09.03",
+      "title": "Bài 9.3: Duyệt Object với for...in, Object.keys, values & entries",
+      "primarySkillId": "JS-OBJECT-01",
+      "prerequisiteLessonIds": [
+        "JS2-09.02",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "c3ca5bb0d906c79781907e14f80293d18907dfbf440da0b638491859cf1573da"
+    },
+    {
+      "lessonId": "JS2-09.04",
+      "title": "Bài 9.4: Nested Object & Sao chép tham chiếu vs Deep Clone",
+      "primarySkillId": "JS-OBJECT-01",
+      "prerequisiteLessonIds": [
+        "JS2-09.03",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "b28987a9f27a8f3378a8eb4bb72f249325a442dca28ed3449c84f0d560d9b38d"
+    },
+    {
+      "lessonId": "JS2-09.05",
+      "title": "Bài 9.5: Optional Chaining (?.) & Nullish Coalescing (??)",
+      "primarySkillId": "JS-OBJECT-01",
+      "prerequisiteLessonIds": [
+        "JS2-09.04",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "7bfac70e4f4eecc1b5390dfed1b05313af6b1dc7e6ebbc80dbb277590c46bd4d"
+    },
+    {
+      "lessonId": "JS2-09.MP",
+      "title": "Bài tập thực hành tổng hợp: Object & Dữ liệu có cấu trúc",
+      "primarySkillId": "JS-OBJECT-01",
+      "prerequisiteLessonIds": [
+        "JS2-09.05",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "39697433280e37848d38bf2d69cf85302f4589baec54cdf055216909d1a3b52a"
+    },
+    {
+      "lessonId": "JS2-10.01",
+      "title": "Bài 10.1: Phân rã mảng & đối tượng nâng cao (Destructuring Assignment)",
+      "primarySkillId": "JS-DESTRUCT-01",
+      "prerequisiteLessonIds": [
+        "JS2-10.04",
+        "JS1-07.MP"
+      ],
+      "contentSha256": "342eed248814fae6cf6fd1492631b2b25484b2af7067acaf4b82c7d30bbba2d4"
+    },
+    {
+      "lessonId": "JS2-10.02",
+      "title": "Bài 10.2: Toán tử lan truyền (Spread Operator ...) cho Array và Object",
+      "primarySkillId": "JS-SPREADREST-01",
+      "prerequisiteLessonIds": [
+        "JS2-10.04",
+        "JS1-07.MP",
+        "JS1-06.MP"
+      ],
+      "contentSha256": "10499332ed9d6d080328eb24d339875d05ba2dc46e2f621e7800ef2d44a3cade"
+    },
+    {
+      "lessonId": "JS2-10.03",
+      "title": "Bài 10.3: Gom tham số với Rest Parameters (...args) trong hàm",
+      "primarySkillId": "JS-SPREADREST-01",
+      "prerequisiteLessonIds": [
+        "JS2-10.02",
+        "JS2-10.04",
+        "JS1-07.MP",
+        "JS1-06.MP"
+      ],
+      "contentSha256": "7dc3bbb8118776d624dcafc35110a2cd7975103f6c82f0d56864a37c3b9fedbe"
+    },
+    {
+      "lessonId": "JS2-10.04",
+      "title": "Bài 10.4: Shorthand Properties & Computed Property Names trong ES6",
+      "primarySkillId": "JS-OBJECT-01",
+      "prerequisiteLessonIds": [
+        "JS2-09.MP",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "08cb7447c410d840329c80a59af4aaec82679d59a5e7c88d045df0c055d8e0ea"
+    },
+    {
+      "lessonId": "JS2-10.05",
+      "title": "Bài 10.5: Cấu trúc dữ liệu Set và Map trong JavaScript ES6",
+      "primarySkillId": "JS-SETMAP-01",
+      "prerequisiteLessonIds": [
+        "JS1-07.MP"
+      ],
+      "contentSha256": "0381a6501945609603d9c2f1387fa12d157cdbc1d849456113579803634778e5"
+    },
+    {
+      "lessonId": "JS2-10.MP",
+      "title": "Bài tập thực hành tổng hợp: ES6+: Destructuring, Spread, Set & Map",
+      "primarySkillId": "JS-SPREADREST-01",
+      "prerequisiteLessonIds": [
+        "JS2-10.03",
+        "JS2-10.04",
+        "JS1-07.MP",
+        "JS1-06.MP"
+      ],
+      "contentSha256": "f8e3a320714b67cc479751f760f43c9284f291eda54e01e0a18aaadd9140476a"
+    }
+  ]
+}

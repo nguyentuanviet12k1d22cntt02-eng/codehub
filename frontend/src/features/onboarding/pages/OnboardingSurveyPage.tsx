@@ -121,6 +121,9 @@ function OptionCard<T extends string>({ option, selected, onSelect }: { option: 
   );
 }
 
+
+/** Mục tiêu mở khi có bài chẩn đoán AI (catalog bài học) hoặc bộ đề Pre-test đã duyệt. */
+const isGoalOpen = (goal: { pretestAvailable: boolean; diagnosticAvailable?: boolean }) => goal.pretestAvailable || !!goal.diagnosticAvailable;
 export default function OnboardingSurveyPage() {
   const navigate = useNavigate();
   const errorRef = useRef<HTMLDivElement>(null);
@@ -179,9 +182,9 @@ export default function OnboardingSurveyPage() {
         }
         if (cancelled) return;
 
-        const defaultGoal = nextGoals.find((goal) => goal.pretestAvailable)?.goalId ?? '';
+        const defaultGoal = nextGoals.find(isGoalOpen)?.goalId ?? '';
         const previousGoalAvailable = latestSurvey
-          ? nextGoals.some((goal) => goal.goalId === latestSurvey.goalId && goal.pretestAvailable)
+          ? nextGoals.some((goal) => goal.goalId === latestSurvey.goalId && isGoalOpen(goal))
           : false;
         const restoreSurvey = (survey: LearnerSurveyDto, restoredGoalId: string) => {
           setGoalId(restoredGoalId);
@@ -199,7 +202,7 @@ export default function OnboardingSurveyPage() {
           restoreSurvey(latestSurvey, latestSurvey.goalId);
           setDraftMessage('Đã khôi phục bản nháp gần nhất cho ngôn ngữ này.');
         } else {
-          setGoalId((previous) => nextGoals.some((goal) => goal.goalId === previous && goal.pretestAvailable) ? previous : defaultGoal);
+          setGoalId((previous) => nextGoals.some((goal) => goal.goalId === previous && isGoalOpen(goal)) ? previous : defaultGoal);
           setSelfAssessment((previous) => makeAssessment(nextModules, previous));
         }
       } catch (error) {
@@ -232,7 +235,7 @@ export default function OnboardingSurveyPage() {
       showError('Chưa tải được mục tiêu học. Hãy thử lại trước khi tiếp tục.');
       return;
     }
-    if (currentStep === 2 && (!selectedGoal || !selectedGoal.pretestAvailable)) {
+    if (currentStep === 2 && (!selectedGoal || !isGoalOpen(selectedGoal))) {
       showError('Hãy chọn một mục tiêu đang mở Pre-test trước khi tiếp tục.');
       return;
     }
@@ -241,7 +244,7 @@ export default function OnboardingSurveyPage() {
   }
 
   async function saveDraft() {
-    if (!selectedGoal?.pretestAvailable) {
+    if (!(selectedGoal && isGoalOpen(selectedGoal))) {
       showError('Cần chọn một mục tiêu đang mở Pre-test trước khi lưu nháp.');
       return;
     }
@@ -260,7 +263,7 @@ export default function OnboardingSurveyPage() {
   async function submitSurvey(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (currentStep !== STEPS.length) return;
-    if (!selectedGoal?.pretestAvailable) {
+    if (!(selectedGoal && isGoalOpen(selectedGoal))) {
       showError('Mục tiêu này chưa mở Pre-test. Vui lòng chọn mục tiêu đang mở.');
       setCurrentStep(2);
       return;
@@ -287,7 +290,7 @@ export default function OnboardingSurveyPage() {
               <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"><FileCheck2 className="h-7 w-7" /></span>
               <p className="mt-5 text-sm font-bold uppercase tracking-[0.16em] text-accent-custom">Khảo sát đã lưu</p>
               <h1 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">Hồ sơ đầu vào đã sẵn sàng</h1>
-              <p className="mt-3 text-sm leading-6 text-text-secondary">Thông tin khảo sát sẽ chọn phạm vi đề Pre-test. Kết quả năng lực chỉ được tạo sau khi bài kiểm tra được chấm.</p>
+              <p className="mt-3 text-sm leading-6 text-text-secondary">{selectedGoal?.diagnosticAvailable ? 'AI sẽ chọn 6–8 bài code theo khảo sát, độ khó thay đổi theo kết quả. Kết quả năng lực chỉ được tạo sau khi bài được chấm bằng test.' : 'Thông tin khảo sát sẽ chọn phạm vi đề Pre-test. Kết quả năng lực chỉ được tạo sau khi bài kiểm tra được chấm.'}</p>
             </div>
             <div className={`mt-8 rounded-xl border p-5 ${verification.className}`}>
               <div className="flex items-start gap-3"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" /><div><h2 className="font-bold">{verification.title}</h2><p className="mt-1 text-sm leading-6 opacity-85">{verification.description}</p></div></div>
@@ -296,12 +299,15 @@ export default function OnboardingSurveyPage() {
             <div className="mt-6 grid gap-3 rounded-xl border border-border-custom bg-bg-primary p-4 text-sm sm:grid-cols-3">
               <div><span className="block text-xs text-text-tertiary">Ngôn ngữ</span><span className="mt-1 block font-bold">{getLanguageLabel(result.language)}</span></div>
               <div><span className="block text-xs text-text-tertiary">Mục tiêu</span><span className="mt-1 block font-bold">{selectedGoal?.title ?? result.goalId}</span></div>
-              <div><span className="block text-xs text-text-tertiary">Bước kế tiếp</span><span className="mt-1 block font-bold">Pre-test {selectedGoal?.estimatedPretestQuestions ?? 12} câu · 30 phút</span></div>
+              <div><span className="block text-xs text-text-tertiary">Bước kế tiếp</span><span className="mt-1 block font-bold">{selectedGoal?.diagnosticAvailable ? 'Bài chẩn đoán AI · 6–8 bài code' : `Pre-test ${selectedGoal?.estimatedPretestQuestions ?? 12} câu · 30 phút`}</span></div>
             </div>
             <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
               <button type="button" onClick={() => navigate('/personalized-path')} className="min-h-11 rounded-xl border border-border-custom px-5 text-sm font-bold text-text-secondary transition-colors hover:bg-bg-tertiary">Về trang lộ trình</button>
               <button type="button" onClick={() => { setResult(null); setCurrentStep(1); }} className="min-h-11 rounded-xl border border-border-custom px-5 text-sm font-bold text-text-secondary transition-colors hover:bg-bg-tertiary">Tạo khảo sát khác</button>
-              <button type="button" onClick={() => navigate(`/pretest/${result.surveyId}`)} className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent-custom px-5 text-sm font-bold text-white transition-colors hover:opacity-90">Bắt đầu Pre-test<ArrowRight className="h-4 w-4" /></button>
+              {selectedGoal?.pretestAvailable && <button type="button" onClick={() => navigate(`/pretest/${result.surveyId}`)} className="min-h-11 rounded-xl border border-border-custom px-5 text-sm font-bold text-text-secondary transition-colors hover:bg-bg-tertiary">Làm Pre-test 12 câu</button>}
+              {selectedGoal?.diagnosticAvailable
+                ? <button type="button" onClick={() => navigate(`/diagnostic/start/${result.surveyId}?language=${result.language}&goalId=${result.goalId}`)} className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent-custom px-5 text-sm font-bold text-white transition-colors hover:opacity-90">Làm bài chẩn đoán AI<ArrowRight className="h-4 w-4" /></button>
+                : <button type="button" onClick={() => navigate(`/pretest/${result.surveyId}`)} className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent-custom px-5 text-sm font-bold text-white transition-colors hover:opacity-90">Bắt đầu Pre-test<ArrowRight className="h-4 w-4" /></button>}
             </div>
           </section>
         </main>
@@ -339,7 +345,7 @@ export default function OnboardingSurveyPage() {
             <section className="rounded-2xl border border-border-custom bg-bg-secondary p-5 shadow-sm sm:p-8">
               {currentStep === 1 && <section aria-labelledby="language-heading"><StepHeading icon={Code2} title="Bạn muốn học ngôn ngữ nào?" description="Mỗi ngôn ngữ có đồ thị kỹ năng, quy tắc chọn đề và môi trường thực hành riêng." /><div role="radiogroup" aria-label="Ngôn ngữ" className="grid gap-3 sm:grid-cols-2">{LANGUAGE_CARDS.map((item) => { const Icon = item.icon; const selected = item.id === language; return <button key={item.id} type="button" role="radio" aria-checked={selected} onClick={() => setLanguage(item.id)} className={`relative min-h-44 rounded-xl border p-5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-custom focus-visible:ring-offset-2 focus-visible:ring-offset-bg-secondary ${selected ? 'border-accent-custom bg-accent-bg shadow-sm' : 'border-border-custom bg-bg-primary hover:border-accent-custom/50 hover:bg-bg-secondary'}`}><span className={`flex h-10 w-10 items-center justify-center rounded-xl ${item.accentClass}`}><Icon className="h-5 w-5" /></span><span className="mt-5 block text-base font-extrabold">{item.name}</span><span className="mt-1 block text-xs leading-5 text-text-secondary">{item.description}</span><span className={`absolute right-4 top-4 flex h-5 w-5 items-center justify-center rounded-full border ${selected ? 'border-accent-custom bg-accent-custom text-white' : 'border-border-custom'}`}>{selected && <Check className="h-3.5 w-3.5" />}</span></button>; })}</div><div className="mt-5 flex items-start gap-2 rounded-xl border border-border-custom bg-bg-primary p-3 text-xs leading-5 text-text-secondary"><Info className="mt-0.5 h-4 w-4 shrink-0 text-text-tertiary" />Ngôn ngữ C chưa có đồ thị kỹ năng và khóa học trong phạm vi roadmap hiện tại.</div></section>}
 
-              {currentStep === 2 && <section aria-labelledby="goal-heading"><StepHeading icon={Layers3} title={`Mục tiêu với ${getLanguageLabel(language)}`} description={domain.description || 'Chọn phạm vi kiến thức bạn muốn xây dựng lộ trình.'} />{isLoadingGoals ? <div className="flex min-h-48 items-center justify-center text-sm text-text-secondary">Đang tải mục tiêu học tập…</div> : <div role="radiogroup" aria-label="Mục tiêu học tập" className="space-y-3">{goals.map((goal) => { const available = goal.pretestAvailable; return <button key={goal.goalId} type="button" role="radio" aria-checked={goal.goalId === goalId} disabled={!available} onClick={() => setGoalId(goal.goalId)} className={`w-full rounded-xl border p-5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-custom focus-visible:ring-offset-2 focus-visible:ring-offset-bg-secondary ${!available ? 'cursor-not-allowed border-border-custom bg-bg-tertiary opacity-65' : goal.goalId === goalId ? 'border-accent-custom bg-accent-bg shadow-sm' : 'border-border-custom bg-bg-primary hover:border-accent-custom/50'}`}><div className="flex flex-wrap items-start justify-between gap-3"><span className="text-base font-extrabold">{goal.title}</span><span className={`rounded-full border px-2.5 py-1 text-xs font-bold ${available ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300' : 'border-border-custom bg-bg-secondary text-text-tertiary'}`}>{available ? 'Đang mở' : 'Sắp mở'}</span></div><span className="mt-2 block text-sm leading-6 text-text-secondary">{goal.description}</span><span className="mt-3 block text-xs text-text-tertiary">{goal.skillCount} kỹ năng · {goal.estimatedPretestQuestions} câu · {goal.availabilityMessage}</span></button>; })}</div>}</section>}
+              {currentStep === 2 && <section aria-labelledby="goal-heading"><StepHeading icon={Layers3} title={`Mục tiêu với ${getLanguageLabel(language)}`} description={domain.description || 'Chọn phạm vi kiến thức bạn muốn xây dựng lộ trình.'} />{isLoadingGoals ? <div className="flex min-h-48 items-center justify-center text-sm text-text-secondary">Đang tải mục tiêu học tập…</div> : <div role="radiogroup" aria-label="Mục tiêu học tập" className="space-y-3">{goals.map((goal) => { const available = isGoalOpen(goal); return <button key={goal.goalId} type="button" role="radio" aria-checked={goal.goalId === goalId} disabled={!available} onClick={() => setGoalId(goal.goalId)} className={`w-full rounded-xl border p-5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-custom focus-visible:ring-offset-2 focus-visible:ring-offset-bg-secondary ${!available ? 'cursor-not-allowed border-border-custom bg-bg-tertiary opacity-65' : goal.goalId === goalId ? 'border-accent-custom bg-accent-bg shadow-sm' : 'border-border-custom bg-bg-primary hover:border-accent-custom/50'}`}><div className="flex flex-wrap items-start justify-between gap-3"><span className="text-base font-extrabold">{goal.title}</span><span className={`rounded-full border px-2.5 py-1 text-xs font-bold ${available ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300' : 'border-border-custom bg-bg-secondary text-text-tertiary'}`}>{available ? 'Đang mở' : 'Sắp mở'}</span></div><span className="mt-2 block text-sm leading-6 text-text-secondary">{goal.description}</span><span className="mt-3 block text-xs text-text-tertiary">{goal.skillCount} kỹ năng · {goal.diagnosticAvailable ? '6–8 bài code' : `${goal.estimatedPretestQuestions} câu`} · {goal.availabilityMessage}</span></button>; })}</div>}</section>}
 
               {currentStep === 3 && <section aria-labelledby="experience-heading"><StepHeading icon={BookOpen} title="Kinh nghiệm hiện tại" description="Thông tin này chỉ điều chỉnh độ khó và phạm vi đề; Pre-test mới là căn cứ đánh giá năng lực." /><div className="mb-6 flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-xs leading-5 text-blue-950 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-100"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />MCODE đối chiếu tiến độ trong đúng khóa học của ngôn ngữ đã chọn. Chứng chỉ hoặc hoàn thành toàn bộ bài học mới xác nhận hoàn thành; tiến độ từ 80% xác nhận hoạt động học tập.</div><fieldset><legend className="mb-3 text-sm font-bold">Bạn đã học {getLanguageLabel(language)} trên MCODE?</legend><div role="radiogroup" className="grid gap-3 sm:grid-cols-2">{MCODE_HISTORY_OPTIONS.map((option) => <OptionCard key={option.id} option={option} selected={mcodeHistory === option.id} onSelect={setMcodeHistory} />)}</div></fieldset><fieldset className="mt-7"><legend className="mb-3 text-sm font-bold">Kinh nghiệm ngoài MCODE</legend><div role="radiogroup" className="grid gap-3 sm:grid-cols-2">{EXPERIENCE_OPTIONS.map((option) => <OptionCard key={option.id} option={option} selected={externalExperience === option.id} onSelect={setExternalExperience} />)}</div></fieldset></section>}
 
@@ -347,7 +353,7 @@ export default function OnboardingSurveyPage() {
 
               {currentStep === 5 && <section aria-labelledby="study-plan-heading"><StepHeading icon={Clock3} title="Kế hoạch học của bạn" description="Thông tin này sẽ được dùng để điều chỉnh nhịp và trọng tâm của roadmap sau khi có kết quả Pre-test." /><fieldset><legend className="mb-3 text-sm font-bold">Bạn có thể học bao nhiêu thời gian mỗi tuần?</legend><div role="radiogroup" className="grid gap-3 sm:grid-cols-3">{HOURS_OPTIONS.map((option) => <OptionCard key={option.id} option={option} selected={hoursPerWeek === option.id} onSelect={setHoursPerWeek} />)}</div></fieldset><fieldset className="mt-7"><legend className="mb-3 text-sm font-bold">Bạn muốn ưu tiên cách học nào?</legend><div role="radiogroup" className="grid gap-3 sm:grid-cols-3">{PACE_OPTIONS.map((option) => <OptionCard key={option.id} option={option} selected={preferredPace === option.id} onSelect={setPreferredPace} />)}</div></fieldset><div className="mt-7 rounded-xl border border-border-custom bg-bg-primary p-4"><p className="text-sm font-bold">Sẵn sàng ghi nhận khảo sát?</p><p className="mt-1 text-xs leading-5 text-text-secondary">Sau khi lưu khảo sát, bạn có thể bắt đầu ngay Pre-test {selectedGoal?.estimatedPretestQuestions ?? 12} câu trong 30 phút. Ba câu lập trình được chấm trong container Docker cách ly trên máy chấm EC2.</p></div></section>}
 
-              <footer className="mt-8 flex flex-col-reverse gap-3 border-t border-border-custom pt-5 sm:flex-row sm:items-center sm:justify-between"><div>{currentStep > 1 && <button type="button" onClick={() => { setErrorMessage(null); setCurrentStep((step) => step - 1); }} className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold text-text-secondary transition-colors hover:bg-bg-tertiary"><ArrowLeft className="h-4 w-4" />Quay lại</button>}</div><div className="flex flex-col-reverse gap-3 sm:flex-row"><button type="button" onClick={() => void saveDraft()} disabled={isSavingDraft || isSubmitting || !selectedGoal?.pretestAvailable} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-custom px-4 text-sm font-bold text-text-secondary transition-colors hover:bg-bg-tertiary disabled:cursor-not-allowed disabled:opacity-50"><Save className="h-4 w-4" />{isSavingDraft ? 'Đang lưu…' : 'Lưu nháp'}</button>{currentStep < STEPS.length ? <button type="button" onClick={goToNextStep} disabled={((isLoadingGoals || setupLoadFailed) && currentStep === 1) || (currentStep === 2 && !selectedGoal?.pretestAvailable)} className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent-custom px-5 text-sm font-bold text-white transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">Tiếp tục<ArrowRight className="h-4 w-4" /></button> : <button type="submit" disabled={isSubmitting || !selectedGoal?.pretestAvailable} className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent-custom px-5 text-sm font-bold text-white transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">{isSubmitting ? 'Đang ghi nhận…' : 'Hoàn tất khảo sát'}<CheckCircle2 className="h-4 w-4" /></button>}</div></footer>
+              <footer className="mt-8 flex flex-col-reverse gap-3 border-t border-border-custom pt-5 sm:flex-row sm:items-center sm:justify-between"><div>{currentStep > 1 && <button type="button" onClick={() => { setErrorMessage(null); setCurrentStep((step) => step - 1); }} className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold text-text-secondary transition-colors hover:bg-bg-tertiary"><ArrowLeft className="h-4 w-4" />Quay lại</button>}</div><div className="flex flex-col-reverse gap-3 sm:flex-row"><button type="button" onClick={() => void saveDraft()} disabled={isSavingDraft || isSubmitting || !(selectedGoal && isGoalOpen(selectedGoal))} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-custom px-4 text-sm font-bold text-text-secondary transition-colors hover:bg-bg-tertiary disabled:cursor-not-allowed disabled:opacity-50"><Save className="h-4 w-4" />{isSavingDraft ? 'Đang lưu…' : 'Lưu nháp'}</button>{currentStep < STEPS.length ? <button type="button" onClick={goToNextStep} disabled={((isLoadingGoals || setupLoadFailed) && currentStep === 1) || (currentStep === 2 && !(selectedGoal && isGoalOpen(selectedGoal)))} className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent-custom px-5 text-sm font-bold text-white transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">Tiếp tục<ArrowRight className="h-4 w-4" /></button> : <button type="submit" disabled={isSubmitting || !(selectedGoal && isGoalOpen(selectedGoal))} className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent-custom px-5 text-sm font-bold text-white transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">{isSubmitting ? 'Đang ghi nhận…' : 'Hoàn tất khảo sát'}<CheckCircle2 className="h-4 w-4" /></button>}</div></footer>
             </section>
           </form>
 

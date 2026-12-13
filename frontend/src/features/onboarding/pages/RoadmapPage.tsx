@@ -4,7 +4,7 @@ import { ArrowRight, BookOpen, LoaderCircle, MapPinned, RefreshCcw, ShieldCheck,
 import AppNavbar from '../../../components/AppNavbar';
 import type { RoadmapDto } from '../../../types/roadmapContracts';
 import GameRoadmapMap from '../components/GameRoadmapMap';
-import { RoadmapApiError, roadmapApi } from '../services/roadmapApi';
+import { RoadmapApiError, roadmapApi, roadmapItemUrl } from '../services/roadmapApi';
 
 const LANGUAGE_NAMES: Record<string, string> = { PYTHON: 'Python', JAVASCRIPT: 'JavaScript', CPP: 'C++' };
 
@@ -154,7 +154,11 @@ export default function RoadmapPage() {
           <>
             {current?.recommendation && (
               <p className="mb-4 text-sm leading-6 text-text-secondary" role="status">
-                {current.recommendation.engine === 'PALNET_ADVISORY'
+                {roadmap.diagnosticSessionId
+                  ? current.recommendation.engine === 'AI_ADVISOR'
+                    ? 'AI xếp thứ tự lộ trình từ kết quả bài chẩn đoán đã chấm; máy chủ đã kiểm tra điều kiện tiên quyết. Mỗi cửa ải có lý do riêng.'
+                    : 'Lộ trình xếp theo điểm yếu từ bài chẩn đoán và thứ tự chương trình (đề xuất của AI không dùng được lần này).'
+                  : current.recommendation.engine === 'PALNET_ADVISORY'
                   ? 'Gợi ý thử nghiệm PAL-Net dựa trên lịch sử code đã chấm. Đây là hỗ trợ chọn bài, chưa phải đánh giá năng lực.'
                   : roadmap.language === 'PYTHON'
                     ? 'Lộ trình đang dùng kết quả Pre-test và thứ tự chương trình. PAL-Net sẽ hỗ trợ khi đủ bằng chứng code phù hợp.'
@@ -206,12 +210,12 @@ export default function RoadmapPage() {
                     {current.title}
                   </h2>
                   <p className="mt-1 text-xs text-text-secondary">
-                    {current.lessonId} · {current.estimatedMinutes} phút · {current.skillId}
+                    {current.itemKind === 'AI_PRACTICE' ? 'Luyện tập AI' : current.lessonId} · {current.estimatedMinutes} phút · {current.skillId}
                   </p>
                   <p className="mt-2 text-sm leading-6 text-text-secondary">{current.reason}</p>
                 </div>
                 <a
-                  href={`/lesson/${current.contentId || current.lessonId}${roadmap.id ? `?roadmapId=${roadmap.id}` : ''}`}
+                  href={roadmapItemUrl(current, roadmap.id)}
                   className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent-custom px-5 text-sm font-bold text-white hover:opacity-90 shadow-md transition-opacity cursor-pointer"
                 >
                   Vào cửa ải
@@ -235,7 +239,15 @@ export default function RoadmapPage() {
 
             {/* Bottom Actions */}
             <div className="mt-8 flex justify-end">
-              {roadmap.assessmentId ? (
+              {roadmap.diagnosticSessionId ? (
+                <button
+                  type="button"
+                  onClick={() => navigate(`/diagnostic/${roadmap.diagnosticSessionId}`)}
+                  className="min-h-11 rounded-xl border border-border-custom bg-bg-secondary px-5 text-sm font-bold hover:bg-bg-tertiary transition-colors cursor-pointer"
+                >
+                  Xem lại kết quả chẩn đoán
+                </button>
+              ) : roadmap.assessmentId ? (
                 <button
                   type="button"
                   onClick={() => navigate(`/pretest/result/${roadmap.assessmentId}`)}

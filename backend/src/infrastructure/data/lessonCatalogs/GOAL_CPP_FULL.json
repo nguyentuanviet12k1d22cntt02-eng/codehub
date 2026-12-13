@@ -1,0 +1,479 @@
+{
+  "catalogVersion": "cpp-goal-cpp-full-lessons/1.0.0",
+  "mappingVersion": "lesson-skill-mapping/2.0.0-graph",
+  "policyVersion": "palnet-lesson-policy/1.0.0",
+  "language": "CPP",
+  "goalId": "GOAL_CPP_FULL",
+  "graphVersion": "4.1.0",
+  "courseTitles": [
+    "Lập trình C++ Cơ bản & Tư duy Thuật toán (C++ Foundations)",
+    "Lập trình C++ Nâng cao & Thư viện Chuẩn (C++17 Advanced)"
+  ],
+  "contentCheck": "SHA256",
+  "skillsWithoutLessons": [],
+  "review": {
+    "reviewer": "AI:CLAUDE-GENERATED-FROM-LESSON-MAPPINGS-2026-12-13",
+    "basis": "Sinh tự động từ lesson_mappings của đồ thị kỹ năng và bài học đã phát hành trong DB (mã bài, tiêu đề, SHA-256 nội dung). Tiên quyết suy từ đồ thị kỹ năng. Chưa có người duyệt sư phạm."
+  },
+  "lessons": [
+    {
+      "lessonId": "CPP-01.01",
+      "title": "Tổng quan ngôn ngữ C++ và Quy trình Biên dịch",
+      "primarySkillId": "CPP-SYNTAX-01",
+      "prerequisiteLessonIds": [],
+      "contentSha256": "4a6e8d616fbda42b95fd8fab7a3f129dff8213185c7a84e5f1a77b5ccdd85844"
+    },
+    {
+      "lessonId": "CPP-01.02",
+      "title": "Cấu trúc chương trình C++ chuẩn C++17 và Thao tác I/O cơ bản",
+      "primarySkillId": "CPP-SYNTAX-01",
+      "prerequisiteLessonIds": [
+        "CPP-01.01"
+      ],
+      "contentSha256": "3b9a483e4c003f52297fee5bbf17db5f06cd7e07edf8fb0e069dc30dc5f724ed"
+    },
+    {
+      "lessonId": "CPP-01.03",
+      "title": "Hệ thống Biến, Hằng số (const) và Các Kiểu dữ liệu Nguyên thủy",
+      "primarySkillId": "CPP-TYPE-01",
+      "prerequisiteLessonIds": [
+        "CPP-01.02"
+      ],
+      "contentSha256": "0dc3402568c5b8b760e5afb5d4215ebe53ba1432a935e562e717126f90b4e4c7"
+    },
+    {
+      "lessonId": "CPP-01.04",
+      "title": "Hệ thống Toán tử Số học, Gán và Toán tử Tăng/Giảm",
+      "primarySkillId": "CPP-TYPE-01",
+      "prerequisiteLessonIds": [
+        "CPP-01.03",
+        "CPP-01.02"
+      ],
+      "contentSha256": "c8cc1f5750f026597968a553a28ff4d040ccfe9fbb11cde5b34d002a21e0a5a6"
+    },
+    {
+      "lessonId": "CPP-01.05",
+      "title": "Bản chất Ép kiểu (Type Casting) và Vấn đề Tràn số (Overflow)",
+      "primarySkillId": "CPP-TYPE-01",
+      "prerequisiteLessonIds": [
+        "CPP-01.04",
+        "CPP-01.02"
+      ],
+      "contentSha256": "03a9a9e93cb7ee2e817c46bc3bd31a6b7b6cfe1a1470fd725d6eba3197734268"
+    },
+    {
+      "lessonId": "CPP-02.01",
+      "title": "Cấu trúc Rẽ nhánh if, else if, else và Khối lệnh {}",
+      "primarySkillId": "CPP-COND-01",
+      "prerequisiteLessonIds": [
+        "CPP-01.05"
+      ],
+      "contentSha256": "1b7d80593c19a60a92f6560645769e15163b2e0c0866a8496eafdf43284de5c4"
+    },
+    {
+      "lessonId": "CPP-02.02",
+      "title": "Toán tử So sánh, Toán tử Logic và Cơ chế Đoản mạch (Short-Circuit)",
+      "primarySkillId": "CPP-COND-01",
+      "prerequisiteLessonIds": [
+        "CPP-02.01",
+        "CPP-01.05"
+      ],
+      "contentSha256": "9df3eb8bbc88d923a0a69e4804389fb42a902a440205601607f906447714e5d7"
+    },
+    {
+      "lessonId": "CPP-02.03",
+      "title": "Cấu trúc Lựa chọn switch-case và Từ khóa break",
+      "primarySkillId": "CPP-COND-01",
+      "prerequisiteLessonIds": [
+        "CPP-02.02",
+        "CPP-01.05"
+      ],
+      "contentSha256": "2131825406d6f0a2908370e5e9fcda8ddf25ec44c9b246426a2c652c7c825ba2"
+    },
+    {
+      "lessonId": "CPP-02.04",
+      "title": "Biểu thức Điều kiện 3 ngôi (Ternary Operator) và Kỹ thuật Early Return",
+      "primarySkillId": "CPP-COND-01",
+      "prerequisiteLessonIds": [
+        "CPP-02.03",
+        "CPP-01.05"
+      ],
+      "contentSha256": "6ccde6dbe69ec726fa8e7c7304332d17d573babc5a9df22200f9747b6fa1fd4d"
+    },
+    {
+      "lessonId": "CPP-03.01",
+      "title": "Vòng lặp for Cơ bản và Vòng đời Biến đếm",
+      "primarySkillId": "CPP-LOOP-01",
+      "prerequisiteLessonIds": [
+        "CPP-02.04"
+      ],
+      "contentSha256": "f44b2cad9647d4aea789a17bdbcc229cb885e764414b4fb6c069659bb1eabe57"
+    },
+    {
+      "lessonId": "CPP-03.02",
+      "title": "Vòng lặp while và Kiểm soát Vòng lặp Vô tận",
+      "primarySkillId": "CPP-LOOP-01",
+      "prerequisiteLessonIds": [
+        "CPP-03.01",
+        "CPP-02.04"
+      ],
+      "contentSha256": "e62dd3b02316bbff058b0e6294f0a51f529b9b4aea04c2001d35d3e2ad535968"
+    },
+    {
+      "lessonId": "CPP-03.03",
+      "title": "Vòng lặp do-while và Ứng dụng Kiểm tra Tính Hợp lệ Dữ liệu",
+      "primarySkillId": "CPP-LOOP-01",
+      "prerequisiteLessonIds": [
+        "CPP-03.02",
+        "CPP-02.04"
+      ],
+      "contentSha256": "9ca12ef1b778c0f787d62178767308fba3a68f3ceb3b1d77cffbc5bbab3eb033"
+    },
+    {
+      "lessonId": "CPP-03.04",
+      "title": "Kiểm soát Dòng lặp với break và continue",
+      "primarySkillId": "CPP-LOOP-01",
+      "prerequisiteLessonIds": [
+        "CPP-03.03",
+        "CPP-02.04"
+      ],
+      "contentSha256": "391dc7b290b3c331715b145f8010aa787121ca77658d019ef03943866ce07375"
+    },
+    {
+      "lessonId": "CPP-03.05",
+      "title": "Vòng lặp Lồng nhau (Nested Loops) và Tư duy Không gian 2D",
+      "primarySkillId": "CPP-LOOP-01",
+      "prerequisiteLessonIds": [
+        "CPP-03.04",
+        "CPP-02.04"
+      ],
+      "contentSha256": "42c49add293a8f16e1f7453f70f189d0df869d6f75557dd49b2cc2becfa65609"
+    },
+    {
+      "lessonId": "CPP-04.01",
+      "title": "Cấu trúc Hàm (Function), Tham số và Giá trị trả về",
+      "primarySkillId": "CPP-FUNC-01",
+      "prerequisiteLessonIds": [
+        "CPP-01.05"
+      ],
+      "contentSha256": "7fa5404169c7089a5573cd6bbbc010797b29fd070981a0d98e5ebddb9623b1f9"
+    },
+    {
+      "lessonId": "CPP-04.02",
+      "title": "Truyền Tham trị (Pass-by-Value) và Truyền Tham chiếu (Pass-by-Reference)",
+      "primarySkillId": "CPP-FUNC-01",
+      "prerequisiteLessonIds": [
+        "CPP-04.01",
+        "CPP-01.05"
+      ],
+      "contentSha256": "0adae5e6d771e2ab7df2f4f46d04f513388a44202293f08e6679cc9a031c4ea4"
+    },
+    {
+      "lessonId": "CPP-04.03",
+      "title": "Tham chiếu Hằng (const Reference) - Tiêu chuẩn tối ưu hóa C++",
+      "primarySkillId": "CPP-FUNC-01",
+      "prerequisiteLessonIds": [
+        "CPP-04.02",
+        "CPP-01.05"
+      ],
+      "contentSha256": "3867483808888e4235240a14cfd72dda0dc330643c3a96f23c31230428d5300b"
+    },
+    {
+      "lessonId": "CPP-04.04",
+      "title": "Phạm vi Biến (Scope), Thời gian sống và Kỹ thuật Nạp chồng Hàm (Overloading)",
+      "primarySkillId": "CPP-MEM-01",
+      "prerequisiteLessonIds": [
+        "CPP-04.03"
+      ],
+      "contentSha256": "810e459194b7ccadc948de13ba0ba470471753a5b338eb818df6b9cd4b1336e5"
+    },
+    {
+      "lessonId": "CPP-04.05",
+      "title": "Cơ chế Đệ quy (Recursion) Cơ bản và Điều kiện Dừng",
+      "primarySkillId": "CPP-RECUR-01",
+      "prerequisiteLessonIds": [
+        "CPP-04.03"
+      ],
+      "contentSha256": "3f879d75add81ba40749530aee69defa82938f694de15bb25139447812fa1cb3"
+    },
+    {
+      "lessonId": "CPP-05.01",
+      "title": "Mảng 1 Chiều (Fixed-size Array): Bản chất Ô nhớ và Khai báo",
+      "primarySkillId": "CPP-ARRAY-01",
+      "prerequisiteLessonIds": [
+        "CPP-03.05"
+      ],
+      "contentSha256": "c0fa0508e2d3af4ab6445cadaf5d0f4ef1ab7d1ff7a85ffdc46e618f1065b720"
+    },
+    {
+      "lessonId": "CPP-05.02",
+      "title": "Các Thuật toán Duyệt và Tìm kiếm Cơ bản trên Mảng (Linear Search, Min/Max)",
+      "primarySkillId": "CPP-ARRAY-01",
+      "prerequisiteLessonIds": [
+        "CPP-05.01",
+        "CPP-03.05"
+      ],
+      "contentSha256": "ebf425de1f3575df75abfb92977ed7cf58ebeae506d85103f39a7bdc20b6a7cd"
+    },
+    {
+      "lessonId": "CPP-05.03",
+      "title": "Kỹ thuật Mảng Đếm (Frequency Array / Hash Table Cơ bản)",
+      "primarySkillId": "CPP-ARRAY-01",
+      "prerequisiteLessonIds": [
+        "CPP-05.02",
+        "CPP-03.05"
+      ],
+      "contentSha256": "2575c411c243fe942333cd0668deb9e4fb25acf85952fa59687c018b7fe695c4"
+    },
+    {
+      "lessonId": "CPP-05.04",
+      "title": "Kỹ thuật Chèn, Xóa và Dịch chuyển Phần tử trên Mảng",
+      "primarySkillId": "CPP-ARRAY-01",
+      "prerequisiteLessonIds": [
+        "CPP-05.03",
+        "CPP-03.05"
+      ],
+      "contentSha256": "f05ed23726ad4d7febbc41494b71a0606e33e84dcf1d536eebb9275b8ea7f98b"
+    },
+    {
+      "lessonId": "CPP-06.01",
+      "title": "Bản chất Chuỗi ký tự: Phân biệt C-string và std::string Hiện đại",
+      "primarySkillId": "CPP-STRING-01",
+      "prerequisiteLessonIds": [
+        "CPP-01.02"
+      ],
+      "contentSha256": "00af9cf2e22ba455f34919e6631ab4007f8fe634e9c3cfc3b02316c471d66e46"
+    },
+    {
+      "lessonId": "CPP-06.02",
+      "title": "Các Thao tác và Phương thức Chuẩn trên std::string",
+      "primarySkillId": "CPP-STRING-01",
+      "prerequisiteLessonIds": [
+        "CPP-06.01",
+        "CPP-01.02"
+      ],
+      "contentSha256": "a932f5bd9d13c86500b06d459bd2b3fb6571ce123324a54357c55c80d15c230e"
+    },
+    {
+      "lessonId": "CPP-06.03",
+      "title": "Kỹ thuật Duyệt và Biến đổi Chuỗi Ký tự",
+      "primarySkillId": "CPP-STRING-01",
+      "prerequisiteLessonIds": [
+        "CPP-06.02",
+        "CPP-01.02"
+      ],
+      "contentSha256": "8f96a1bc5641fac498cdc82ae6b9b4ed346a847945feedbfc30d1ce173ccb26e"
+    },
+    {
+      "lessonId": "CPP-07.01",
+      "title": "Bản chất Ma trận trong Bộ nhớ (Row-major) và Thao tác Nhập/Xuất lưới 2D",
+      "primarySkillId": "CPP-MATRIX-01",
+      "prerequisiteLessonIds": [
+        "CPP-05.04"
+      ],
+      "contentSha256": "e43ac28c0d6acb8976de6b24c6022da7236e66fa52f6ec2b1c248ce41c5ee450"
+    },
+    {
+      "lessonId": "CPP-07.02",
+      "title": "Ma trận Vuông: Quy luật Đường chéo Chính, Phụ và Ma trận Chuyển vị",
+      "primarySkillId": "CPP-MATRIX-01",
+      "prerequisiteLessonIds": [
+        "CPP-07.01",
+        "CPP-05.04"
+      ],
+      "contentSha256": "0c8f8f1636477cf5e8eefec020aeb20bba48d3ae57df88e0a78e3f99550d1f90"
+    },
+    {
+      "lessonId": "CPP-07.03",
+      "title": "Kỹ thuật Duyệt Lân cận trên Lưới 2D (4 hướng / 8 hướng)",
+      "primarySkillId": "CPP-MATRIX-01",
+      "prerequisiteLessonIds": [
+        "CPP-07.02",
+        "CPP-05.04"
+      ],
+      "contentSha256": "02512860ef04b50fe5e5dbdf6b784a73d04613b2979ae96ffe04b37c08142271"
+    },
+    {
+      "lessonId": "CPP2-01.01",
+      "title": "Kiểu liệt kê enum class (Scoped Enums) và Kỹ thuật Bit-fields",
+      "primarySkillId": "CPP-ENUMVAR-01",
+      "prerequisiteLessonIds": [
+        "CPP-01.05"
+      ],
+      "contentSha256": "c42174cd4f5ae5d3af80b9f28ff2bf4f9cc62f087616dc783c521608165eb0ed"
+    },
+    {
+      "lessonId": "CPP2-01.02",
+      "title": "Kiểu cấu trúc struct Nâng cao và Bộ nhớ Đệm Alignment / Padding",
+      "primarySkillId": "CPP-STRUCT-01",
+      "prerequisiteLessonIds": [
+        "CPP-01.05"
+      ],
+      "contentSha256": "f296cef08a664259ee876be349cf5256a8eadf6b85521d4aeaf674479acf0264"
+    },
+    {
+      "lessonId": "CPP2-01.03",
+      "title": "Bản chất Kiểu Hợp union và std::variant An toàn trong C++17",
+      "primarySkillId": "CPP-ENUMVAR-01",
+      "prerequisiteLessonIds": [
+        "CPP2-01.01",
+        "CPP-01.05"
+      ],
+      "contentSha256": "ba200ffa742c70417115f07d4cb7fb5b3b92793c001c386de01506b926d5abc7"
+    },
+    {
+      "lessonId": "CPP2-02.01",
+      "title": "std::vector: Cơ chế Cấp phát Động Capacity vs Size và Kỹ thuật reserve()",
+      "primarySkillId": "CPP-VECTOR-01",
+      "prerequisiteLessonIds": [
+        "CPP-05.04"
+      ],
+      "contentSha256": "231729b2193473bc4270f5da40ac8c0fe819a9ab9556a67402b22f5a3b42ba6f"
+    },
+    {
+      "lessonId": "CPP2-02.02",
+      "title": "Ma trận Động 2D Linh hoạt với std::vector lồng nhau",
+      "primarySkillId": "CPP-VECTOR-01",
+      "prerequisiteLessonIds": [
+        "CPP2-02.01",
+        "CPP-05.04"
+      ],
+      "contentSha256": "846681b7f9759f19adfbb960a517982e179e581511bece47610d9e588da520d0"
+    },
+    {
+      "lessonId": "CPP2-02.03",
+      "title": "std::pair, std::tuple và Cú pháp Structured Binding trong C++17",
+      "primarySkillId": "CPP-STRUCT-01",
+      "prerequisiteLessonIds": [
+        "CPP2-01.02",
+        "CPP-01.05"
+      ],
+      "contentSha256": "c9e34510aeed0268d45078354249b2abaad5764bcc16113a737cbe8f8a368c8f"
+    },
+    {
+      "lessonId": "CPP2-02.04",
+      "title": "Cấu trúc Danh sách Liên kết Tự cài đặt và std::forward_list",
+      "primarySkillId": "CPP-PTR-01",
+      "prerequisiteLessonIds": [
+        "CPP2-02.03",
+        "CPP-04.04"
+      ],
+      "contentSha256": "b783cd75412cd58ab851e1c43f84922686541e2af1aa1b7b8142e2fd04fa8faa"
+    },
+    {
+      "lessonId": "CPP2-03.01",
+      "title": "Phân tích Cú pháp và Tách từ với std::stringstream",
+      "primarySkillId": "CPP-FILE-01",
+      "prerequisiteLessonIds": [
+        "CPP-06.03"
+      ],
+      "contentSha256": "732f691bf6638cdb1fb1ac6c76b195faa6b1a23bf337098f95c3795207e6c52a"
+    },
+    {
+      "lessonId": "CPP2-03.02",
+      "title": "Chuỗi Không Sao chép std::string_view và Tối ưu hóa Bộ nhớ Tạm",
+      "primarySkillId": "CPP-FILE-01",
+      "prerequisiteLessonIds": [
+        "CPP2-03.01",
+        "CPP-06.03"
+      ],
+      "contentSha256": "35145095bf74d30bcb83c45e2a914a75a37c661018944023126aa05de3832cda"
+    },
+    {
+      "lessonId": "CPP2-03.03",
+      "title": "Xử lý Biểu thức Chính quy (std::regex) trong C++11/17",
+      "primarySkillId": "CPP-FILE-01",
+      "prerequisiteLessonIds": [
+        "CPP2-03.02",
+        "CPP-06.03"
+      ],
+      "contentSha256": "112ca370e467aa82515cd11b9261abb8ad6fd46bbfadc6ba003a37ad73bab6a9"
+    },
+    {
+      "lessonId": "CPP2-04.01",
+      "title": "Kỹ thuật Chia để Trị (Divide and Conquer) và Cây Đệ quy",
+      "primarySkillId": "CPP-RECUR-01",
+      "prerequisiteLessonIds": [
+        "CPP-04.05",
+        "CPP-04.03"
+      ],
+      "contentSha256": "86befb0341a5defc65386b3bab4525f5297a4f213d80354ac96d7ca5d23a62df"
+    },
+    {
+      "lessonId": "CPP2-04.02",
+      "title": "Mô hình Quay lui (Backtracking Framework) và Bài toán Sinh Hoán vị",
+      "primarySkillId": "CPP-BACKTRACK-01",
+      "prerequisiteLessonIds": [
+        "CPP2-04.01",
+        "CPP2-02.02"
+      ],
+      "contentSha256": "cafc54818ce6beacba3db78eab26fdc9b72681335feab040694f37cae24a2c3f"
+    },
+    {
+      "lessonId": "CPP2-04.03",
+      "title": "Cắt tỉa Nhánh cận (Branch and Bound) và Bài toán N-Queens",
+      "primarySkillId": "CPP-BACKTRACK-01",
+      "prerequisiteLessonIds": [
+        "CPP2-04.02",
+        "CPP2-04.01",
+        "CPP2-02.02"
+      ],
+      "contentSha256": "e5cd8effb9468cead90c54edd27b74fa99783b0a836bc17732f125f73e63d298"
+    },
+    {
+      "lessonId": "CPP2-05.01",
+      "title": "Khung Thuật toán Chuẩn STL (<algorithm>): std::sort, std::binary_search",
+      "primarySkillId": "CPP-BUILD-01",
+      "prerequisiteLessonIds": [
+        "CPP2-02.02"
+      ],
+      "contentSha256": "99b7dc35b93751564b0cebca3b515a51c934d905f52c183aefe97553cbd55e31"
+    },
+    {
+      "lessonId": "CPP2-05.02",
+      "title": "Cấu trúc Cây Đỏ-Đen: std::set, std::map và Độ phức tạp O(log N)",
+      "primarySkillId": "CPP-CACHE-01",
+      "prerequisiteLessonIds": [
+        "CPP-01.05"
+      ],
+      "contentSha256": "3b49b5e944725d8b03dc2af64fa584d6d694072187dd2b9b885b637f57e6ae85"
+    },
+    {
+      "lessonId": "CPP2-05.03",
+      "title": "Bảng Băm Hiện đại: std::unordered_set và std::unordered_map O(1)",
+      "primarySkillId": "CPP-CACHE-01",
+      "prerequisiteLessonIds": [
+        "CPP2-05.02",
+        "CPP-01.05"
+      ],
+      "contentSha256": "c6a541003af9adb519c3c1bf814d899388bdbceb5ef28339b7ac26226de45d38"
+    },
+    {
+      "lessonId": "CPP2-06.01",
+      "title": "Phép Toán Bit (Bitwise Operations) và Ứng dụng Quản lý Cờ Hiệu (Bitmask)",
+      "primarySkillId": "CPP-BITWISE-01",
+      "prerequisiteLessonIds": [
+        "CPP-01.05"
+      ],
+      "contentSha256": "886b48a376ffef7b1f26ee03897a7511aca11aab2250491d31447d212283794b"
+    },
+    {
+      "lessonId": "CPP2-06.02",
+      "title": "Cơ chế Bắt và Ném Ngoại lệ An toàn (try, catch, throw, std::exception)",
+      "primarySkillId": "CPP-EXC-01",
+      "prerequisiteLessonIds": [
+        "CPP-04.03"
+      ],
+      "contentSha256": "2eb931e24bdbbdc3a398ca69278cf59f6654622d6aa5bc969e60e9f128a2f2fb"
+    },
+    {
+      "lessonId": "CPP2-06.03",
+      "title": "Con trỏ Thông minh Hiện đại: std::unique_ptr, std::shared_ptr và RAII",
+      "primarySkillId": "CPP-SMARTPTR-01",
+      "prerequisiteLessonIds": [
+        "CPP2-02.04"
+      ],
+      "contentSha256": "ac2809db95f0781d61905ea22ca483663df9efa8ab692da7e53db26f6b8c0de6"
+    }
+  ]
+}

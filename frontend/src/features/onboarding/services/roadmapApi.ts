@@ -1,5 +1,5 @@
 import { API_BASE_URL } from '../../../config/api';
-import type { RoadmapDto } from '../../../types/roadmapContracts';
+import type { RoadmapDto, RoadmapItemDto } from '../../../types/roadmapContracts';
 
 export class RoadmapApiError extends Error {
   public readonly status: number;
@@ -32,6 +32,12 @@ async function request(url: string, method: 'GET' | 'POST', body?: object): Prom
     );
   }
   return response.json();
+}
+
+/** Bài học mở trang bài học; mục luyện tập AI (kỹ năng chưa có bài học) mở trang luyện tập. */
+export function roadmapItemUrl(item: RoadmapItemDto, roadmapId: string): string {
+  if (item.itemKind === 'AI_PRACTICE') return `/roadmap/practice/${item.id}?roadmapId=${roadmapId}`;
+  return `/lesson/${item.contentId || item.lessonId}${roadmapId ? `?roadmapId=${roadmapId}` : ''}`;
 }
 
 export const roadmapApi = {

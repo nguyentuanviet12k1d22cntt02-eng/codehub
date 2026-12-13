@@ -7,11 +7,13 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from app.pipeline.runtime import verify_signature
 from app.pipeline.practice_feedback import PracticeFeedbackRequest, generate_practice_feedback
+from app.pipeline.roadmap_recommendation import RoadmapRecommendationRequest, generate_roadmap_recommendation
 from app.orchestrator.adaptive_learning_orchestrator import AdaptiveLearningOrchestrator
 
 router = APIRouter()
 slots = threading.BoundedSemaphore(4)
 feedback_slots = threading.BoundedSemaphore(4)
+roadmap_slots = threading.BoundedSemaphore(2)
 MAX_ADAPTIVE_REQUEST_BYTES = 150000
 
 
@@ -66,6 +68,26 @@ async def practice_feedback(request: Request):
         raise HTTPException(503, "Practice feedback provider unavailable")
     finally:
         feedback_slots.release()
+
+
+@router.post("/pal-net/roadmap-recommendation")
+async def roadmap_recommendation(request: Request):
+    """AI xếp thứ tự lộ trình từ hồ sơ chẩn đoán (backend kiểm tra lại và có planner dự phòng)."""
+    raw = await request.body()
+    if len(raw) > 120000:
+        raise HTTPException(413, "Roadmap recommendation payload is too large")
+    if not verify_signature(raw, request.headers.get("X-Adaptive-Time"), request.headers.get("X-Adaptive-Signature")):
+        raise HTTPException(401, "Invalid internal request signature")
+    payload = RoadmapRecommendationRequest.model_validate_json(raw)
+    if not roadmap_slots.acquire(blocking=False):
+        raise HTTPException(429, "Roadmap recommendation capacity reached")
+    try:
+        from starlette.concurrency import run_in_threadpool
+        return {"success": True, "recommendation": await run_in_threadpool(generate_roadmap_recommendation, payload)}
+    except Exception:
+        raise HTTPException(503, "Roadmap recommendation provider unavailable")
+    finally:
+        roadmap_slots.release()
 
 
 @router.post("/pal-net/adaptive-tutor-agent")

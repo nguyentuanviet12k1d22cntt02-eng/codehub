@@ -1,5 +1,6 @@
 import { Check, Clock3, Flag, LockKeyhole, Map, Play, Sparkles, Star, Trophy } from 'lucide-react';
 import type { RoadmapDto, RoadmapItemDto } from '../../../types/roadmapContracts';
+import { roadmapItemUrl } from '../services/roadmapApi';
 
 const TOP_SPACE = 104;
 const STEP_GAP = 152;
@@ -83,9 +84,9 @@ export default function GameRoadmapMap({ roadmap }: { roadmap: RoadmapDto }) {
                 </span>
               );
 
-              const targetId = item.contentId || item.lessonId;
+              const targetId = item.itemKind === 'AI_PRACTICE' ? item.id : item.contentId || item.lessonId;
               const isUnlocked = (done || current) && !!targetId;
-              const lessonUrl = targetId ? `/lesson/${targetId}${roadmap.id ? `?roadmapId=${roadmap.id}` : ''}` : '#';
+              const lessonUrl = targetId ? roadmapItemUrl(item, roadmap.id) : '#';
 
               return (
                 <li key={item.id} className="absolute z-10 -translate-x-1/2 -translate-y-1/2" style={{ left: `${point.x}%`, top: point.y }}>

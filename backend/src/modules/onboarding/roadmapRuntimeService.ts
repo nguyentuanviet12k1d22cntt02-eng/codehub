@@ -7,6 +7,8 @@ import { planRoadmap, PlannedLesson, SkillSignal } from './roadmapPlanner';
 import { verifiedCompletions, VerifiedLessonCompletion } from './roadmapCompletionEvidence';
 import { withRoadmapTransactionRetry } from './roadmapTransactionRetry';
 import { getPalnetAdvice, PALNET_POLICY_VERSION } from './palnetRuntimeClient';
+import { DIAGNOSTIC_SCORING_VERSION } from '../diagnostics/diagnosticRoadmap';
+import { practiceCompletions } from '../diagnostics/diagnosticRoadmapService';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const detail = { items: { orderBy: { orderIndex: 'asc' as const } } };
@@ -44,6 +46,8 @@ function serialize(roadmap: any): RoadmapDto {
     catalogVersion: roadmap.catalogVersion, title: roadmap.title,
     description: roadmap.description, status: roadmap.status,
     totalItems: roadmap.totalItems, completedItems: roadmap.completedItems,
+    diagnosticSessionId: roadmap.items.map((item: any) => record(item.selectionEvidence) && typeof item.selectionEvidence.diagnosticSessionId === 'string'
+      ? item.selectionEvidence.diagnosticSessionId : null).find(Boolean) ?? null,
     items: roadmap.items.map((item: any) => ({
       id: item.id, orderIndex: item.orderIndex, lessonId: item.lessonId,
       contentId: item.contentId, skillId: item.skillId, title: item.title,
@@ -54,9 +58,11 @@ function serialize(roadmap: any): RoadmapDto {
       quizScore: item.quizScore, practicalPassed: item.practicalPassed,
       startedAt: item.startedAt?.toISOString() ?? null,
       completedAt: item.completedAt?.toISOString() ?? null,
+      itemKind: record(item.selectionEvidence) && item.selectionEvidence.kind === 'AI_PRACTICE' ? 'AI_PRACTICE' : 'LESSON',
       recommendation: {
         engine: record(item.selectionEvidence) && item.selectionEvidence.effectivePolicy === 'PALNET_ADVISORY'
-          ? 'PALNET_ADVISORY' : 'RULE_BASED',
+          ? 'PALNET_ADVISORY'
+          : record(item.selectionEvidence) && item.selectionEvidence.effectivePolicy === 'AI_ADVISOR' ? 'AI_ADVISOR' : 'RULE_BASED',
         modelVersion: record(item.selectionEvidence) && typeof item.selectionEvidence.modelVersion === 'string'
           ? item.selectionEvidence.modelVersion : null,
         predictedCorrectness: record(item.selectionEvidence) && typeof item.selectionEvidence.predictedCorrectness === 'number'
@@ -129,6 +135,10 @@ export class RoadmapRuntimeService {
     if (!goal) throw new Error('INVALID_GOAL_ID: Mục tiêu của kết quả Pre-test không còn tồn tại.');
     const catalog = await loadLessonCatalog(assessment.language, assessment.goalId);
     const existing = assessment.roadmaps[0];
+    if (!existing && assessment.scoringVersion === DIAGNOSTIC_SCORING_VERSION) {
+      // Kết quả chẩn đoán luôn tạo lộ trình cùng lúc (POST /api/diagnostics/:id/roadmap); không lập lại bằng luật Pre-test.
+      throw new Error('DIAGNOSTIC_ROADMAP_REQUIRED: Lộ trình từ bài chẩn đoán được tạo ở trang kết quả chẩn đoán.');
+    }
     if (existing) {
       if (existing.catalogSha256 !== catalog.catalogSha256 || existing.graphVersion !== catalog.graphVersion) {
         throw new Error('ROADMAP_VERSION_MISMATCH: Lộ trình cũ cần được rà soát lại.');
@@ -210,6 +220,8 @@ export class RoadmapRuntimeService {
       assessed.rawAssessmentData, assessed.language, assessed.goalId, assessed.graphVersion,
     );
     const verifiedCompletion = await verifiedCompletions(userId, catalog);
+    // Mục luyện tập AI (A7) không có lessonId: hoàn thành khi học viên đạt một bài AI đã kiểm định của kỹ năng.
+    const practiceProof = await practiceCompletions(userId, current.items.filter(item => !item.lessonId).map(item => item.id));
     const updated = await withRoadmapTransactionRetry(() => prisma.$transaction(async tx => {
       // Serialize syncs for this roadmap across tabs and application instances.
       await tx.$queryRaw`SELECT 1::int AS acquired
@@ -238,6 +250,10 @@ export class RoadmapRuntimeService {
       let items = roadmap.items;
       const completedStableIds = new Set<string>(verifiedCompletion.keys());
       for (const item of items) if (item.learningStatus === 'COMPLETED' && item.lessonId) completedStableIds.add(item.lessonId);
+      const isDone = (item: typeof items[number]) => item.lessonId
+        ? completedStableIds.has(item.lessonId) : item.learningStatus === 'COMPLETED' || practiceProof.has(item.id);
+      // Lộ trình từ chẩn đoán giữ thứ tự đã kiểm tra lúc tạo (AI hoặc luật); không lập lại bằng tín hiệu Pre-test.
+      const fixedOrder = items.some(item => record(item.selectionEvidence) && item.selectionEvidence.source === 'DIAGNOSTIC');
       await tx.roadmapItem.updateMany({
         where: { roadmapId: id, learningStatus: { in: ['AVAILABLE', 'IN_PROGRESS'] } },
         data: { learningStatus: 'LOCKED' },
@@ -251,13 +267,19 @@ export class RoadmapRuntimeService {
               lessonDbId: item.contentId, passedExerciseCount: proof.passedExerciseCount } as Prisma.InputJsonValue,
           } });
         }
+        const practice = !item.lessonId ? practiceProof.get(item.id) : undefined;
+        if (practice && item.learningStatus !== 'COMPLETED') {
+          await tx.roadmapItem.update({ where: { id: item.id }, data: {
+            learningStatus: 'COMPLETED', completedAt: practice.completedAt, practicalPassed: true, contentStatus: 'READY',
+            completionEvidence: { source: 'AI_PRACTICE_PASSED', attemptId: practice.attemptId,
+              poolItemId: practice.poolItemId } as Prisma.InputJsonValue,
+          } });
+        }
       }
       const hasPreservedOpenItem = items.some(item =>
-        ['AVAILABLE', 'IN_PROGRESS'].includes(item.learningStatus)
-        && item.lessonId && !completedStableIds.has(item.lessonId));
-      const newlyCompleted = items.some(item =>
-        item.learningStatus !== 'COMPLETED' && item.lessonId && completedStableIds.has(item.lessonId));
-      if (!hasPreservedOpenItem && newlyCompleted) {
+        ['AVAILABLE', 'IN_PROGRESS'].includes(item.learningStatus) && !isDone(item));
+      const newlyCompleted = items.some(item => item.learningStatus !== 'COMPLETED' && isDone(item));
+      if (!fixedOrder && !hasPreservedOpenItem && newlyCompleted) {
         const remaining = planRoadmap(catalog.lessons, completedStableIds, assessmentSignals, advisory);
         const retained = items.filter(item => item.lessonId && completedStableIds.has(item.lessonId));
         const byLesson = new Map(items.map(item => [item.lessonId, item]));
@@ -281,7 +303,7 @@ export class RoadmapRuntimeService {
         roadmap = await tx.roadmap.findUniqueOrThrow({ where: { id }, include: detail });
         items = roadmap.items;
       }
-      const first = items.find(item => !item.lessonId || !completedStableIds.has(item.lessonId));
+      const first = items.find(item => !isDone(item));
       if (first) {
         const meta = record(first.selectionEvidence) ? first.selectionEvidence : {};
         const prerequisites = Array.isArray(meta.prerequisiteLessonIds) ? meta.prerequisiteLessonIds : [];
@@ -292,7 +314,7 @@ export class RoadmapRuntimeService {
           learningStatus: hasPreservedOpenItem && first.learningStatus === 'IN_PROGRESS' ? 'IN_PROGRESS' : 'AVAILABLE',
         } });
       }
-      const completedItems = items.filter(item => item.lessonId && completedStableIds.has(item.lessonId)).length;
+      const completedItems = items.filter(isDone).length;
       await tx.roadmap.update({ where: { id }, data: {
         completedItems, status: completedItems === items.length ? 'COMPLETED' : 'ACTIVE',
       } });

@@ -37,12 +37,21 @@ export interface LessonCatalogEntry {
 }
 
 export const LESSON_POLICY_VERSION = 'palnet-lesson-policy/1.0.0';
+export const GENERATED_MAPPING_VERSION = 'lesson-skill-mapping/2.0.0-graph';
 
 export const LESSON_CATALOGS: readonly LessonCatalogEntry[] = [
   {
     language: 'PYTHON', goalId: 'GOAL_PY_BASICS', file: 'pythonBasicsLessonCatalog.pilot.json',
     mappingVersion: 'lesson-skill-mapping/1.0.0-py-basics-pilot',
   },
+  // A8: sinh từ lesson_mappings của đồ thị và DB (scripts/generateGoalLessonCatalogs.cjs), khoá bằng SHA-256 nội dung.
+  ...([
+    ['PYTHON', 'GOAL_PY_DATA'], ['PYTHON', 'GOAL_PY_FOUNDATION'], ['PYTHON', 'GOAL_PY_FULL'],
+    ['JAVASCRIPT', 'GOAL_JS_BASICS'], ['JAVASCRIPT', 'GOAL_JS_PRACTICAL'], ['JAVASCRIPT', 'GOAL_JS_FULL'],
+    ['CPP', 'GOAL_CPP_BASICS'], ['CPP', 'GOAL_CPP_DATA'], ['CPP', 'GOAL_CPP_FULL'],
+  ] as const).map(([language, goalId]) => ({
+    language, goalId, file: `lessonCatalogs/${goalId}.json`, mappingVersion: GENERATED_MAPPING_VERSION,
+  })),
 ];
 
 export function findLessonCatalogEntry(language: string, goalId: string,
@@ -52,9 +61,18 @@ export function findLessonCatalogEntry(language: string, goalId: string,
 
 interface CatalogManifest {
   catalogVersion: string; mappingVersion: string; policyVersion: string;
-  language: string; goalId: string; graphVersion: string; courseTitle: string;
+  language: string; goalId: string; graphVersion: string;
+  /** Catalog thử nghiệm: một khoá. Catalog sinh (A8): mục tiêu có thể trải qua nhiều khoá (cơ bản + nâng cao). */
+  courseTitle?: string; courseTitles?: string[];
+  /** Kỹ năng của mục tiêu không có bài học (lộ trình dùng mục luyện tập AI). Phải liệt kê rõ. */
+  skillsWithoutLessons?: string[];
+  /** FRONT_MATTER (mặc định, catalog thử nghiệm): nội dung mở đầu bằng lessonId/title và ≥ 1000 ký tự.
+   * SHA256: chỉ khoá bằng mã băm nội dung (nội dung JS và Python từ chương 5 không có front matter). */
+  contentCheck?: 'FRONT_MATTER' | 'SHA256';
   lessons: Array<Omit<CatalogLesson, 'contentId' | 'estimatedMinutes' | 'curriculumOrder'>>;
 }
+
+const courseTitlesOf = (manifest: CatalogManifest) => manifest.courseTitles ?? (manifest.courseTitle ? [manifest.courseTitle] : []);
 
 function sha(value: string): string { return crypto.createHash('sha256').update(value).digest('hex'); }
 
@@ -76,7 +94,7 @@ export function validateCatalogManifest(entry: LessonCatalogEntry, manifest: Cat
     || manifest.graphVersion !== graph.graphVersion || !goal
     || manifest.policyVersion !== LESSON_POLICY_VERSION
     || manifest.mappingVersion !== entry.mappingVersion
-    || typeof manifest.courseTitle !== 'string' || manifest.courseTitle.trim().length === 0
+    || courseTitlesOf(manifest).length === 0 || courseTitlesOf(manifest).some(title => typeof title !== 'string' || !title.trim())
     || !Array.isArray(manifest.lessons) || manifest.lessons.length === 0) {
     throw new Error('LESSON_CATALOG_INVALID: Phiên bản hoặc phạm vi catalog không hợp lệ.');
   }
@@ -88,7 +106,9 @@ export function validateCatalogManifest(entry: LessonCatalogEntry, manifest: Cat
       || item.prerequisiteLessonIds.some(id => !ids.has(id) || id === item.lessonId))) {
     throw new Error('LESSON_CATALOG_INVALID: Mapping kỹ năng hoặc điều kiện tiên quyết không hợp lệ.');
   }
-  if (new Set(manifest.lessons.map(item => item.primarySkillId)).size !== goalSkills.size) {
+  const without = new Set(manifest.skillsWithoutLessons ?? []);
+  const taught = new Set(manifest.lessons.map(item => item.primarySkillId));
+  if ([...without].some(id => !goalSkills.has(id) || taught.has(id)) || taught.size + without.size !== goalSkills.size) {
     throw new Error(`LESSON_CATALOG_INVALID: Chưa phủ đủ kỹ năng của mục tiêu ${entry.goalId}.`);
   }
   const mapping = new Map(manifest.lessons.map(item => [item.lessonId, item]));
@@ -109,8 +129,11 @@ export function validateCatalogManifest(entry: LessonCatalogEntry, manifest: Cat
     ancestors.set(lessonId, result);
     return result;
   }
+  // Kỹ năng tiên quyết không có bài học được thay bằng các tiên quyết của chính nó.
+  const requiredSkills = (skillId: string): string[] => (skillsById.get(skillId)?.prerequisites ?? [])
+    .flatMap(id => without.has(id) ? requiredSkills(id) : [id]);
   for (const item of manifest.lessons) {
-    const required = skillsById.get(item.primarySkillId)?.prerequisites ?? [];
+    const required = requiredSkills(item.primarySkillId);
     const covered = ancestorSkills(item.lessonId);
     if (required.some(skillId => !covered.has(skillId))) {
       throw new Error(`LESSON_CATALOG_INVALID: ${item.lessonId} thiếu bài tiền đề của kỹ năng.`);
@@ -128,12 +151,16 @@ export async function loadLessonCatalog(language: string, goalId: string): Promi
   const raw = readManifest(entry.file);
   const manifest = JSON.parse(raw) as CatalogManifest;
   validateCatalogManifest(entry, manifest);
+  const titles = courseTitlesOf(manifest);
   const courses = await prisma.course.findMany({
-    where: { title: manifest.courseTitle, status: 'PUBLISHED' },
+    where: { title: { in: titles }, status: 'PUBLISHED' },
     include: { modules: { include: { chapters: { include: { lessons: true } } } } },
   });
-  if (courses.length !== 1) throw new Error('LESSON_CATALOG_UNAVAILABLE: Không tìm thấy đúng một khóa học đã phát hành.');
-  const dbLessons = courses[0].modules.flatMap(module => module.chapters.flatMap(chapter => chapter.lessons));
+  if (courses.length !== titles.length || new Set(courses.map(course => course.title)).size !== titles.length) {
+    throw new Error('LESSON_CATALOG_UNAVAILABLE: Không tìm thấy đúng các khóa học đã phát hành của catalog.');
+  }
+  const dbLessons = courses.flatMap(course => course.modules.flatMap(module => module.chapters.flatMap(chapter => chapter.lessons)));
+  const frontMatter = (manifest.contentCheck ?? 'FRONT_MATTER') === 'FRONT_MATTER';
   const byId = new Map<string, typeof dbLessons>();
   for (const lesson of dbLessons) {
     const group = byId.get(lesson.lessonId ?? '') ?? [];
@@ -146,8 +173,8 @@ export async function loadLessonCatalog(language: string, goalId: string): Promi
     const db = matched[0];
     const normalized = (db.content ?? '').replace(/\r\n/g, '\n');
     if (db.title !== item.title || sha(db.content ?? '') !== item.contentSha256
-      || normalized.length < 1000
-      || !normalized.startsWith(`---\nlessonId: "${item.lessonId}"\ntitle: "${item.title}"`)) {
+      || (frontMatter && normalized.length < 1000)
+      || (frontMatter && !normalized.startsWith(`---\nlessonId: "${item.lessonId}"\ntitle: "${item.title}"`))) {
       throw new Error(`LESSON_CONTENT_REVIEW_REQUIRED: Nội dung ${item.lessonId} đã khác bản catalog được duyệt.`);
     }
     return {

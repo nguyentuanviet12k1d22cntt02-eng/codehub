@@ -43,9 +43,16 @@ function verifiedReport(cell, traceId, overrides = {}) {
   };
 }
 
-test('mọi ô là gateway có trong đồ thị backend, đủ 3 ngôn ngữ × 12 kỹ năng × 3 độ khó', () => {
+test('mọi ô: gateway 3 ngôn ngữ × 12 kỹ năng × 3 độ khó, rồi ô luyện tập cho kỹ năng chưa có bài học', () => {
   const cells = pool.poolCells();
-  assert.equal(cells.length, 3 * 12 * 3);
+  // PY-OOP-04 vừa là gateway vừa chưa có bài học: ô EASY/MEDIUM của nó không bị lặp.
+  assert.equal(cells.length, 3 * 12 * 3 + (9 - 1) * 2);
+  assert.ok(cells.slice(108).every(cell => pool.withoutLesson(cell) && ['EASY', 'MEDIUM'].includes(cell.difficulty)));
+  for (const [language, file] of [['PYTHON', 'pythonSkillGraph.json'], ['JAVASCRIPT', 'javascriptSkillGraph.json'], ['CPP', 'cppSkillGraph.json']]) {
+    const raw = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../src/infrastructure/data', file), 'utf8'));
+    const mapped = new Set(Object.values(raw.lesson_mappings || {}));
+    assert.deepEqual([...pool.SKILLS_WITHOUT_LESSONS[language]].sort(), raw.skills.map(s => s.id).filter(id => !mapped.has(id)).sort(), language);
+  }
   assert.equal(new Set(cells.map(pool.cellKey)).size, cells.length);
   for (const language of pool.POOL_LANGUAGES) {
     const skills = new Set(getLanguageGraphConfig(language).skills.map(skill => skill.id));
@@ -106,6 +113,9 @@ test('yêu cầu gửi pipeline ở chế độ kho: đúng kỹ năng, độ kh
   assert.equal(request.target_concept_id, 'JS-LOOP-01');
   assert.deepEqual([request.learner_context.pool_generation, request.learner_context.pool_difficulty], [true, 'MEDIUM']);
   assert.deepEqual(request.learner_context.states, {});
+  assert.equal(request.learner_context.pool_without_lesson, false);
+  assert.equal(pool.poolPipelineRequest({ language: 'PYTHON', skillId: 'PY-LIST-03', difficulty: 'EASY' }, 'p', 'x', [], true)
+    .learner_context.pool_without_lesson, true);
   assert.match(request.messages[0].content, /Tránh trùng các bài đã có: Bài A/);
 });
 

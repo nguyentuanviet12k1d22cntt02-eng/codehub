@@ -861,6 +861,7 @@ model RoadmapItem {
   theoryCheckpoints    RoadmapTheoryCheckpoint[]
   quizSubmissions      RoadmapQuizSubmission[]
   practicalSubmissions RoadmapPracticalSubmission[]
+  practiceAttempts     RoadmapPracticeAttempt[]
 
   @@unique([roadmapId, orderIndex])
   @@index([roadmapId, learningStatus])
@@ -1068,6 +1069,7 @@ model DiagnosticPoolItem {
 
   attempts DiagnosticPoolAttempt[]
   sessionItems DiagnosticSessionItem[]
+  practiceAttempts RoadmapPracticeAttempt[]
 
   @@index([language, skillId, difficulty, status], map: "diagnostic_pool_items_cell")
   @@map("diagnostic_pool_items")
@@ -1155,4 +1157,28 @@ model DiagnosticSubmission {
   item DiagnosticSessionItem @relation(fields: [sessionItemId], references: [id], onDelete: Cascade)
 
   @@map("diagnostic_submissions")
+}
+
+/// Lần nộp bài luyện tập AI cho mục lộ trình của kỹ năng chưa có bài học (spec lộ trình mục 6, A7).
+/// Bảng do diagnosticRoadmapSchema.ts tạo khi cần (CHECK và chỉ mục một phần chỉ có ở đó).
+model RoadmapPracticeAttempt {
+  id            String    @id @db.Uuid
+  roadmapItemId String    @map("roadmap_item_id") @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  poolItemId    String    @map("pool_item_id") @db.Uuid
+  artifactHash  String    @map("artifact_hash")
+  code          String    @db.Text
+  codeHash      String    @map("code_hash")
+  status        String
+  result        Json?
+  errorCategory String?   @map("error_category")
+  passedCases   Int?      @map("passed_cases")
+  totalCases    Int?      @map("total_cases")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  gradedAt      DateTime? @map("graded_at") @db.Timestamptz
+
+  item     RoadmapItem        @relation(fields: [roadmapItemId], references: [id], onDelete: Cascade)
+  poolItem DiagnosticPoolItem @relation(fields: [poolItemId], references: [id], onDelete: Restrict)
+
+  @@map("roadmap_practice_attempts")
 }

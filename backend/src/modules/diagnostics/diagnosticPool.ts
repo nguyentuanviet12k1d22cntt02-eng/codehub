@@ -17,6 +17,20 @@ export const AI_LANGUAGE: Record<SupportedLanguage, string> = { PYTHON: 'python'
 const LANGUAGE_NAMES: Record<SupportedLanguage, string> = { PYTHON: 'Python', JAVASCRIPT: 'JavaScript', CPP: 'C++' };
 
 export interface PoolCell { language: SupportedLanguage; skillId: string; difficulty: PoolDifficulty }
+
+/**
+ * Kỹ năng không có bài học nào trong khoá (không có trong lesson_mappings của đồ thị). Lộ trình dùng
+ * bài luyện tập AI cho các kỹ năng này (A7); ai-service chỉ sinh bài cho chúng khi có cờ pool_without_lesson
+ * và lấy mô tả, mục tiêu học tập trong đồ thị làm nguồn. Test đối chiếu danh sách với tệp đồ thị.
+ */
+export const SKILLS_WITHOUT_LESSONS: Record<SupportedLanguage, readonly string[]> = {
+    PYTHON: ['PY-LIST-03', 'PY-DICT-03', 'PY-FUNC-03', 'PY-FUNC-05', 'PY-FUNC-06', 'PY-EXC-02', 'PY-OOP-04', 'PY-OOP-05', 'PY-OOP-06'],
+    JAVASCRIPT: [],
+    CPP: [],
+};
+/** Bài luyện tập cho kỹ năng chưa có bài học chỉ ở mức dễ và vừa (học viên chưa được học lý thuyết). */
+export const PRACTICE_DIFFICULTIES: readonly PoolDifficulty[] = ['EASY', 'MEDIUM'];
+export const withoutLesson = (cell: Pick<PoolCell, 'language' | 'skillId'>) => SKILLS_WITHOUT_LESSONS[cell.language].includes(cell.skillId);
 export const cellKey = (cell: Pick<PoolCell, 'language' | 'skillId' | 'difficulty'>) =>
     `${cell.language}:${cell.skillId}:${cell.difficulty}`;
 
@@ -44,12 +58,20 @@ export function poolConfigFromEnv(env: NodeJS.ProcessEnv = process.env): PoolCon
     };
 }
 
-/** Mọi ô theo thứ tự ưu tiên: độ khó (dễ trước), ngôn ngữ, thứ tự gateway trong đồ thị. */
+/**
+ * Mọi ô theo thứ tự ưu tiên: trước hết ô gateway cho đề chẩn đoán (độ khó dễ trước, ngôn ngữ, thứ tự gateway),
+ * sau đó ô luyện tập cho kỹ năng chưa có bài học (EASY, MEDIUM), không lặp ô đã có.
+ */
 export function poolCells(): PoolCell[] {
     const cells: PoolCell[] = [];
+    const seen = new Set<string>();
+    const add = (cell: PoolCell) => { if (!seen.has(cellKey(cell))) { seen.add(cellKey(cell)); cells.push(cell); } };
     for (const difficulty of POOL_DIFFICULTIES)
         for (const language of POOL_LANGUAGES)
-            for (const skillId of GATEWAYS[language]) cells.push({ language, skillId, difficulty });
+            for (const skillId of GATEWAYS[language]) add({ language, skillId, difficulty });
+    for (const difficulty of PRACTICE_DIFFICULTIES)
+        for (const language of POOL_LANGUAGES)
+            for (const skillId of SKILLS_WITHOUT_LESSONS[language]) add({ language, skillId, difficulty });
     return cells;
 }
 
@@ -141,7 +163,8 @@ export function poolPipelineRequest(cell: PoolCell, traceId: string, skillName: 
         user_id: 'diagnostic-pool', session_id: null, trace_id: traceId,
         messages: [{ sender: 'USER', content: `Tạo 1 bài thực hành chẩn đoán về ${skillName} bằng ${LANGUAGE_NAMES[cell.language]}, độ khó ${cell.difficulty}.${avoid}` }],
         language, target_concept_id: cell.skillId,
-        learner_context: { pool_generation: true, pool_difficulty: cell.difficulty, language, language_source: 'request',
+        learner_context: { pool_generation: true, pool_difficulty: cell.difficulty, pool_without_lesson: withoutLesson(cell),
+            language, language_source: 'request',
             states: {}, recent_exercises: [], sandbox_configured: sandboxConfigured },
         run_attempt: 1, sequence_offset: 0, review_mode: false,
     };

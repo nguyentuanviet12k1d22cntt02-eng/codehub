@@ -18,6 +18,8 @@ import OnboardingSurvey from "./pages/OnboardingSurvey";
 import PretestPage from "./features/onboarding/pages/PretestPage";
 import PretestResultPage from "./features/onboarding/pages/PretestResultPage";
 import RoadmapPage from "./features/onboarding/pages/RoadmapPage";
+import DiagnosticPage from "./features/onboarding/pages/DiagnosticPage";
+import RoadmapPracticePage from "./features/onboarding/pages/RoadmapPracticePage";
 import AdminLayout from "./pages/admin/AdminLayout";
 
 
@@ -74,6 +76,9 @@ function App() {
           <Route path="/onboarding" element={<OnboardingSurvey />} />
           <Route path="/pretest/:surveyId" element={<PretestPage />} />
           <Route path="/pretest/result/:assessmentId" element={<PretestResultPage />} />
+          <Route path="/diagnostic/start/:surveyId" element={<DiagnosticPage />} />
+          <Route path="/diagnostic/:sessionId" element={<DiagnosticPage />} />
+          <Route path="/roadmap/practice/:itemId" element={<RoadmapPracticePage />} />
           <Route path="/roadmap" element={<RoadmapPage />} />
           <Route path="/roadmap/:roadmapId" element={<RoadmapPage />} />
           <Route path="/profile" element={<Profile />} />

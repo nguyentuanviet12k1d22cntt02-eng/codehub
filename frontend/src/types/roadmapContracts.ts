@@ -61,6 +61,8 @@ export interface LearningGoalDto {
   questionCount?: 12 | 14 | 15;
   estimatedPretestQuestions?: number;
   pretestAvailable: boolean;
+  /** Có catalog bài học: mở bằng bài chẩn đoán AI (spec lộ trình mục 6). */
+  diagnosticAvailable: boolean;
   availabilityMessage?: string;
 }
 
@@ -246,8 +248,10 @@ export interface CreateRoadmapDto {
 }
 
 export interface RoadmapItemDto {
+  /** AI_PRACTICE: kỹ năng chưa có bài học; hoàn thành khi đạt một bài luyện tập AI đã kiểm định (lessonId = null). */
+  itemKind?: 'LESSON' | 'AI_PRACTICE';
   recommendation?: {
-    engine: 'PALNET_ADVISORY' | 'RULE_BASED';
+    engine: 'PALNET_ADVISORY' | 'AI_ADVISOR' | 'RULE_BASED';
     modelVersion: string | null;
     predictedCorrectness: number | null;
     fallbackReason: string | null;
@@ -272,6 +276,8 @@ export interface RoadmapItemDto {
 }
 
 export interface RoadmapDto {
+  /** Lộ trình tạo từ bài chẩn đoán AI (spec lộ trình mục 6); null với lộ trình từ Pre-test. */
+  diagnosticSessionId?: string | null;
   id: string;
   assessmentId: string;
   language: SupportedLanguage;

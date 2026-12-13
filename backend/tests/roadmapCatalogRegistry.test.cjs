@@ -79,12 +79,20 @@ test('a lesson ordered before its prerequisite skill is rejected', () => {
   assert.throws(() => validateCatalogManifest(entry, manifest), /thiếu bài tiền đề/);
 });
 
-test('a goal without a catalog is reported as unavailable before any database access', async () => {
+// A8 đã có catalog cho mọi mục tiêu: gỡ tạm một mục khỏi registry để kiểm hành vi khi thiếu catalog.
+async function withoutCatalog(goalId, work) {
+  const { LESSON_CATALOGS } = require('../src/modules/onboarding/lessonCatalog');
+  const index = LESSON_CATALOGS.findIndex(entry => entry.goalId === goalId);
+  const [removed] = LESSON_CATALOGS.splice(index, 1);
+  try { await work(); } finally { LESSON_CATALOGS.splice(index, 0, removed); }
+}
+
+test('a goal without a catalog is reported as unavailable before any database access', () => withoutCatalog('GOAL_JS_BASICS', async () => {
   assert.equal(findLessonCatalogEntry('JAVASCRIPT', 'GOAL_JS_BASICS'), null);
   await assert.rejects(() => loadLessonCatalog('JAVASCRIPT', 'GOAL_JS_BASICS'), /^Error: ROADMAP_CATALOG_UNAVAILABLE/);
-});
+}));
 
-test('roadmap creation for a graded goal without a catalog returns ROADMAP_CATALOG_UNAVAILABLE', async () => {
+test('roadmap creation for a graded goal without a catalog returns ROADMAP_CATALOG_UNAVAILABLE', () => withoutCatalog('GOAL_JS_BASICS', async () => {
   const graph = getLanguageGraphConfig('JAVASCRIPT');
   db.pretestAssessment = {
     findUnique: async () => ({
@@ -98,7 +106,7 @@ test('roadmap creation for a graded goal without a catalog returns ROADMAP_CATAL
     () => roadmapRuntimeService.create('owner', '11111111-1111-4111-8111-111111111111'),
     /^Error: ROADMAP_CATALOG_UNAVAILABLE/,
   );
-});
+}));
 
 test('lesson completion reads submissions of the catalog language', async () => {
   const seen = [];

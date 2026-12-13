@@ -1,0 +1,257 @@
+{
+  "catalogVersion": "javascript-goal-js-basics-lessons/1.0.0",
+  "mappingVersion": "lesson-skill-mapping/2.0.0-graph",
+  "policyVersion": "palnet-lesson-policy/1.0.0",
+  "language": "JAVASCRIPT",
+  "goalId": "GOAL_JS_BASICS",
+  "graphVersion": "3.2.0",
+  "courseTitles": [
+    "Lập trình JavaScript Nền tảng & Cấu trúc Dữ liệu (JavaScript Foundations)"
+  ],
+  "contentCheck": "SHA256",
+  "skillsWithoutLessons": [],
+  "review": {
+    "reviewer": "AI:CLAUDE-GENERATED-FROM-LESSON-MAPPINGS-2026-12-13",
+    "basis": "Sinh tự động từ lesson_mappings của đồ thị kỹ năng và bài học đã phát hành trong DB (mã bài, tiêu đề, SHA-256 nội dung). Tiên quyết suy từ đồ thị kỹ năng. Chưa có người duyệt sư phạm."
+  },
+  "lessons": [
+    {
+      "lessonId": "JS1-01.01",
+      "title": "Bài 1.1: Lịch sử JavaScript, ECMAScript & Môi trường thực thi",
+      "primarySkillId": "JS-VAR-01",
+      "prerequisiteLessonIds": [],
+      "contentSha256": "a5d9b80281e2a0d9d89d58bdf3405286122a7c3126b9386ca57a565457981311"
+    },
+    {
+      "lessonId": "JS1-01.02",
+      "title": "Bài 1.2: Cú pháp câu lệnh, dấu chấm phẩy & Chú thích (Comments)",
+      "primarySkillId": "JS-VAR-01",
+      "prerequisiteLessonIds": [
+        "JS1-01.01"
+      ],
+      "contentSha256": "c06a4d7cad2c6126c9276cb4026ee42184e3f441dd759b233e0a46a75d023417"
+    },
+    {
+      "lessonId": "JS1-01.03",
+      "title": "Bài 1.3: Khai báo biến với let, const, var & Quy tắc đặt tên",
+      "primarySkillId": "JS-VAR-01",
+      "prerequisiteLessonIds": [
+        "JS1-01.02"
+      ],
+      "contentSha256": "de03028515afacfb8b8a5e0667c3329e7b149b807c8f2c2809b322424e283dd2"
+    },
+    {
+      "lessonId": "JS1-01.04",
+      "title": "Bài 1.4: Xuất dữ liệu với console.log() & Ghép chuỗi cơ bản",
+      "primarySkillId": "JS-VAR-01",
+      "prerequisiteLessonIds": [
+        "JS1-01.03"
+      ],
+      "contentSha256": "4d82ee3a5874eb42b718dbf851aa021a6932acdf1cfbaea8e88ab1d6a59395b6"
+    },
+    {
+      "lessonId": "JS1-01.MP",
+      "title": "Bài tập thực hành tổng hợp: Làm quen với JavaScript & Khai báo biến",
+      "primarySkillId": "JS-VAR-01",
+      "prerequisiteLessonIds": [
+        "JS1-01.04"
+      ],
+      "contentSha256": "46306647fdb791b0f48d2fbca46ddf7b21c7b8b423a5873ddcc339a2bdff0319"
+    },
+    {
+      "lessonId": "JS1-02.01",
+      "title": "Bài 2.1: Hệ thống kiểu dữ liệu nguyên thủy (Primitive Types) & Toán tử typeof",
+      "primarySkillId": "JS-TYPE-01",
+      "prerequisiteLessonIds": [
+        "JS1-01.MP"
+      ],
+      "contentSha256": "2a139063c3f2fc88070e0596225af2a0eabfb0409d4e23826c83c25e662b5e3c"
+    },
+    {
+      "lessonId": "JS1-02.02",
+      "title": "Bài 2.2: Toán tử số học, toán tử gán & Thứ tự ưu tiên toán tử",
+      "primarySkillId": "JS-TYPE-01",
+      "prerequisiteLessonIds": [
+        "JS1-02.01",
+        "JS1-01.MP"
+      ],
+      "contentSha256": "41955a2946a0d239b9386d32e224a1e2585f3e07c69d95d878fc0340723a3a71"
+    },
+    {
+      "lessonId": "JS1-02.03",
+      "title": "Bài 2.3: So sánh lỏng lẻo (==, !=) vs So sánh nghiêm ngặt (===, !==)",
+      "primarySkillId": "JS-TYPE-01",
+      "prerequisiteLessonIds": [
+        "JS1-02.02",
+        "JS1-01.MP"
+      ],
+      "contentSha256": "405760d5116769bd2d78f563d7dd24312b1cdbe25fd96200203e657b6dd251f1"
+    },
+    {
+      "lessonId": "JS1-02.04",
+      "title": "Bài 2.4: Toán tử logic (&&, ||, !) & Đánh giá ngắn mạch (Short-circuit)",
+      "primarySkillId": "JS-COND-01",
+      "prerequisiteLessonIds": [
+        "JS1-02.MP"
+      ],
+      "contentSha256": "edc2f018768450bf0ba0e750ae01439116bc8c43855745dae8491418fc7cf7d6"
+    },
+    {
+      "lessonId": "JS1-02.MP",
+      "title": "Bài tập thực hành tổng hợp: Kiểu dữ liệu & Toán tử",
+      "primarySkillId": "JS-TYPE-01",
+      "prerequisiteLessonIds": [
+        "JS1-02.03",
+        "JS1-01.MP"
+      ],
+      "contentSha256": "63c0677c155291d3d76d67783be33d33017056b262d8b47923acc46b2733ae3b"
+    },
+    {
+      "lessonId": "JS1-03.01",
+      "title": "Bài 3.1: Cơ chế nhập dữ liệu chuẩn stdin trong JavaScript thuần",
+      "primarySkillId": "JS-RUNTIME-01",
+      "prerequisiteLessonIds": [
+        "JS1-02.MP"
+      ],
+      "contentSha256": "45f603dd02d3c5c68e013ed2d836cb8dc8df58833d951806e79b7b801e86d545"
+    },
+    {
+      "lessonId": "JS1-03.02",
+      "title": "Bài 3.2: Chuyển đổi kiểu tường minh (String, Number, parseInt, parseFloat)",
+      "primarySkillId": "JS-COERCE-01",
+      "prerequisiteLessonIds": [
+        "JS1-02.MP"
+      ],
+      "contentSha256": "3473ab3e6d9fa6ef34216dc5bfeccff7aee1ffee8fea1ea8767f2abd22d4e5af"
+    },
+    {
+      "lessonId": "JS1-03.03",
+      "title": "Bài 3.3: Ép kiểu ngầm định (Type Coercion), giá trị NaN & Number.isNaN()",
+      "primarySkillId": "JS-COERCE-01",
+      "prerequisiteLessonIds": [
+        "JS1-03.02",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "dcaabb60ea07582b24ebf7d4cccbf24559c9a4e12780ade259312972a04cb8fe"
+    },
+    {
+      "lessonId": "JS1-03.04",
+      "title": "Bài 3.4: Khái niệm Truthy, Falsy & Kỹ thuật chuyển đổi Boolean kép (!!)",
+      "primarySkillId": "JS-COND-01",
+      "prerequisiteLessonIds": [
+        "JS1-02.04",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "1da9dbb11dd01a1b501a2a3fdd5fc5f290bd7c40b43b627c093a01a08039c07d"
+    },
+    {
+      "lessonId": "JS1-03.MP",
+      "title": "Bài tập thực hành tổng hợp: Nhập xuất & Ép kiểu",
+      "primarySkillId": "JS-COERCE-01",
+      "prerequisiteLessonIds": [
+        "JS1-03.03",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "3b062956e8e314380e0d9ff0a4840f9ecd1bb39c23c5119b7d12d28cc837e298"
+    },
+    {
+      "lessonId": "JS1-04.01",
+      "title": "Bài 4.1: Cấu trúc rẽ nhánh cơ bản với if, else và else if",
+      "primarySkillId": "JS-COND-01",
+      "prerequisiteLessonIds": [
+        "JS1-03.04",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "d1205300b0cd3d1cf94c86de4d3b2eae28dfd4fcd542823a2ba6f2e6c93d97b1"
+    },
+    {
+      "lessonId": "JS1-04.02",
+      "title": "Bài 4.2: Biểu thức điều kiện ba ngôi (Ternary Operator)",
+      "primarySkillId": "JS-COND-01",
+      "prerequisiteLessonIds": [
+        "JS1-04.01",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "1251e19cd7809eb0b8d49e7d599a79af68b81e2c082a6269dde2de76305745d4"
+    },
+    {
+      "lessonId": "JS1-04.03",
+      "title": "Bài 4.3: Lựa chọn đa nhánh với switch, case, break và default",
+      "primarySkillId": "JS-COND-01",
+      "prerequisiteLessonIds": [
+        "JS1-04.02",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "f236e54e3b51365a112714fffe7a8f96d3b37c841de1d44893e972151fd3e498"
+    },
+    {
+      "lessonId": "JS1-04.04",
+      "title": "Bài 4.4: Điều kiện lồng nhau & Xây dựng thuật toán kiểm tra dữ liệu phức hợp",
+      "primarySkillId": "JS-COND-01",
+      "prerequisiteLessonIds": [
+        "JS1-04.03",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "eb29acdb4ed92348c2efeccca496d53d527a5cd6df9e344e5a74d7f9cd7dddc4"
+    },
+    {
+      "lessonId": "JS1-04.MP",
+      "title": "Bài tập thực hành tổng hợp: Rẽ nhánh & Logic",
+      "primarySkillId": "JS-COND-01",
+      "prerequisiteLessonIds": [
+        "JS1-04.04",
+        "JS1-02.MP"
+      ],
+      "contentSha256": "41e60c1c4afca58ecea8fab96ce5acaac70ead6ca4b0ceabf9835a6b2869714e"
+    },
+    {
+      "lessonId": "JS1-05.01",
+      "title": "Bài 5.1: Vòng lặp for cơ bản và kỹ thuật duyệt dãy số",
+      "primarySkillId": "JS-LOOP-01",
+      "prerequisiteLessonIds": [
+        "JS1-04.MP"
+      ],
+      "contentSha256": "17c070d28168f7dd63faa1eb404ebb28c10d7fba23615a141b9af0c5a75afc78"
+    },
+    {
+      "lessonId": "JS1-05.02",
+      "title": "Bài 5.2: Vòng lặp điều kiện while và do...while",
+      "primarySkillId": "JS-LOOP-01",
+      "prerequisiteLessonIds": [
+        "JS1-05.01",
+        "JS1-04.MP"
+      ],
+      "contentSha256": "c6a504db02226f02e6668c4940607a6b0a98017d2c28e76180c90f6851ab57ff"
+    },
+    {
+      "lessonId": "JS1-05.03",
+      "title": "Bài 5.3: Điều khiển luồng lặp với break, continue và tránh lặp vô tận",
+      "primarySkillId": "JS-LOOP-01",
+      "prerequisiteLessonIds": [
+        "JS1-05.02",
+        "JS1-04.MP"
+      ],
+      "contentSha256": "f0d7d79bb07b903fffa1e74f070525187fb890bff22d78da290485bfa06b618d"
+    },
+    {
+      "lessonId": "JS1-05.04",
+      "title": "Bài 5.4: Vòng lặp lồng nhau (Nested Loops) & Cú pháp for...of cơ bản",
+      "primarySkillId": "JS-LOOP-01",
+      "prerequisiteLessonIds": [
+        "JS1-05.03",
+        "JS1-04.MP"
+      ],
+      "contentSha256": "b060ff79f0e1bc6cb80b4103342b9922e2502ee43bf6088f8d9888ec98435303"
+    },
+    {
+      "lessonId": "JS1-05.MP",
+      "title": "Bài tập thực hành tổng hợp: Vòng lặp",
+      "primarySkillId": "JS-LOOP-01",
+      "prerequisiteLessonIds": [
+        "JS1-05.04",
+        "JS1-04.MP"
+      ],
+      "contentSha256": "a13c6703da23eb294e108f2f9810d6e3492cc8dcb3bdc9110f861da5b1725472"
+    }
+  ]
+}

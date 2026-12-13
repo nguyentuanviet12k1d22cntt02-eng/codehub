@@ -235,3 +235,32 @@ test('khảo sát nháp hoặc của người khác không tạo được lượ
     assert.equal(profile.summary.graded + profile.summary.skipped, view.totalItems);
   } finally { await pg.close(); }
 });
+
+test('kho sẵn sàng: đếm bài theo gateway của mục tiêu, "ready" khớp với việc lập đề được', async t => {
+  let env;
+  try { env = await setupDb(); } catch { t.skip('Không có @electric-sql/pglite'); return; }
+  const { pg, db } = env;
+  try {
+    let readiness = await service.diagnosticReadiness('python', 'GOAL_PY_BASICS', { db });
+    assert.equal(readiness.ready, false);
+    assert.ok(readiness.skills.length >= 3 && readiness.skills.every(skill => skill.readyItems === 0));
+    const insert = skillId => {
+      const art = artifact(skillId, 'EASY');
+      art.artifact_hash = crypto.createHash('sha256').update(art.exercise_id).digest('hex');
+      return pg.query("INSERT INTO diagnostic_pool_items(language,skill_id,difficulty,exercise_id,title,artifact,artifact_hash,qc_status,gate,generator_trace_id) " +
+        "VALUES('PYTHON',$1,'EASY',$2,$3,$4,$5,'VERIFIED',$6,'t')",
+        [skillId, art.exercise_id, art.title, JSON.stringify(art), art.artifact_hash, JSON.stringify({ approved: true, artifact_hash: art.artifact_hash })]);
+    };
+    await insert('PY-BASICS-01'); await insert('PY-BASICS-03');
+    readiness = await service.diagnosticReadiness('PYTHON', 'GOAL_PY_BASICS', { db });
+    assert.equal(readiness.ready, false, '2 kỹ năng < tối thiểu 3');
+    await insert('PY-FLOW-01');
+    readiness = await service.diagnosticReadiness('PYTHON', 'GOAL_PY_BASICS', { db });
+    assert.equal(readiness.ready, true);
+    assert.equal(readiness.skills.find(skill => skill.skillId === 'PY-FLOW-01').readyItems, 1);
+    // Gateway của mục tiêu khác không được tính.
+    assert.ok(!readiness.skills.some(skill => skill.skillId === 'PY-LIST-01'));
+    await assert.rejects(service.diagnosticReadiness('RUBY', 'GOAL_PY_BASICS', { db }), e => e.code === 'LANGUAGE_NOT_SUPPORTED');
+    await assert.rejects(service.diagnosticReadiness('PYTHON', 'GOAL_X', { db }), e => e.code === 'INVALID_GOAL_ID');
+  } finally { await pg.close(); }
+});

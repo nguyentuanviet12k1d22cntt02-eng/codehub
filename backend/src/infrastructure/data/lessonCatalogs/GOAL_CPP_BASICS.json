@@ -1,0 +1,190 @@
+{
+  "catalogVersion": "cpp-goal-cpp-basics-lessons/1.0.0",
+  "mappingVersion": "lesson-skill-mapping/2.0.0-graph",
+  "policyVersion": "palnet-lesson-policy/1.0.0",
+  "language": "CPP",
+  "goalId": "GOAL_CPP_BASICS",
+  "graphVersion": "4.1.0",
+  "courseTitles": [
+    "Lập trình C++ Cơ bản & Tư duy Thuật toán (C++ Foundations)"
+  ],
+  "contentCheck": "SHA256",
+  "skillsWithoutLessons": [],
+  "review": {
+    "reviewer": "AI:CLAUDE-GENERATED-FROM-LESSON-MAPPINGS-2026-12-13",
+    "basis": "Sinh tự động từ lesson_mappings của đồ thị kỹ năng và bài học đã phát hành trong DB (mã bài, tiêu đề, SHA-256 nội dung). Tiên quyết suy từ đồ thị kỹ năng. Chưa có người duyệt sư phạm."
+  },
+  "lessons": [
+    {
+      "lessonId": "CPP-01.01",
+      "title": "Tổng quan ngôn ngữ C++ và Quy trình Biên dịch",
+      "primarySkillId": "CPP-SYNTAX-01",
+      "prerequisiteLessonIds": [],
+      "contentSha256": "4a6e8d616fbda42b95fd8fab7a3f129dff8213185c7a84e5f1a77b5ccdd85844"
+    },
+    {
+      "lessonId": "CPP-01.02",
+      "title": "Cấu trúc chương trình C++ chuẩn C++17 và Thao tác I/O cơ bản",
+      "primarySkillId": "CPP-SYNTAX-01",
+      "prerequisiteLessonIds": [
+        "CPP-01.01"
+      ],
+      "contentSha256": "3b9a483e4c003f52297fee5bbf17db5f06cd7e07edf8fb0e069dc30dc5f724ed"
+    },
+    {
+      "lessonId": "CPP-01.03",
+      "title": "Hệ thống Biến, Hằng số (const) và Các Kiểu dữ liệu Nguyên thủy",
+      "primarySkillId": "CPP-TYPE-01",
+      "prerequisiteLessonIds": [
+        "CPP-01.02"
+      ],
+      "contentSha256": "0dc3402568c5b8b760e5afb5d4215ebe53ba1432a935e562e717126f90b4e4c7"
+    },
+    {
+      "lessonId": "CPP-01.04",
+      "title": "Hệ thống Toán tử Số học, Gán và Toán tử Tăng/Giảm",
+      "primarySkillId": "CPP-TYPE-01",
+      "prerequisiteLessonIds": [
+        "CPP-01.03",
+        "CPP-01.02"
+      ],
+      "contentSha256": "c8cc1f5750f026597968a553a28ff4d040ccfe9fbb11cde5b34d002a21e0a5a6"
+    },
+    {
+      "lessonId": "CPP-01.05",
+      "title": "Bản chất Ép kiểu (Type Casting) và Vấn đề Tràn số (Overflow)",
+      "primarySkillId": "CPP-TYPE-01",
+      "prerequisiteLessonIds": [
+        "CPP-01.04",
+        "CPP-01.02"
+      ],
+      "contentSha256": "03a9a9e93cb7ee2e817c46bc3bd31a6b7b6cfe1a1470fd725d6eba3197734268"
+    },
+    {
+      "lessonId": "CPP-02.01",
+      "title": "Cấu trúc Rẽ nhánh if, else if, else và Khối lệnh {}",
+      "primarySkillId": "CPP-COND-01",
+      "prerequisiteLessonIds": [
+        "CPP-01.05"
+      ],
+      "contentSha256": "1b7d80593c19a60a92f6560645769e15163b2e0c0866a8496eafdf43284de5c4"
+    },
+    {
+      "lessonId": "CPP-02.02",
+      "title": "Toán tử So sánh, Toán tử Logic và Cơ chế Đoản mạch (Short-Circuit)",
+      "primarySkillId": "CPP-COND-01",
+      "prerequisiteLessonIds": [
+        "CPP-02.01",
+        "CPP-01.05"
+      ],
+      "contentSha256": "9df3eb8bbc88d923a0a69e4804389fb42a902a440205601607f906447714e5d7"
+    },
+    {
+      "lessonId": "CPP-02.03",
+      "title": "Cấu trúc Lựa chọn switch-case và Từ khóa break",
+      "primarySkillId": "CPP-COND-01",
+      "prerequisiteLessonIds": [
+        "CPP-02.02",
+        "CPP-01.05"
+      ],
+      "contentSha256": "2131825406d6f0a2908370e5e9fcda8ddf25ec44c9b246426a2c652c7c825ba2"
+    },
+    {
+      "lessonId": "CPP-02.04",
+      "title": "Biểu thức Điều kiện 3 ngôi (Ternary Operator) và Kỹ thuật Early Return",
+      "primarySkillId": "CPP-COND-01",
+      "prerequisiteLessonIds": [
+        "CPP-02.03",
+        "CPP-01.05"
+      ],
+      "contentSha256": "6ccde6dbe69ec726fa8e7c7304332d17d573babc5a9df22200f9747b6fa1fd4d"
+    },
+    {
+      "lessonId": "CPP-03.01",
+      "title": "Vòng lặp for Cơ bản và Vòng đời Biến đếm",
+      "primarySkillId": "CPP-LOOP-01",
+      "prerequisiteLessonIds": [
+        "CPP-02.04"
+      ],
+      "contentSha256": "f44b2cad9647d4aea789a17bdbcc229cb885e764414b4fb6c069659bb1eabe57"
+    },
+    {
+      "lessonId": "CPP-03.02",
+      "title": "Vòng lặp while và Kiểm soát Vòng lặp Vô tận",
+      "primarySkillId": "CPP-LOOP-01",
+      "prerequisiteLessonIds": [
+        "CPP-03.01",
+        "CPP-02.04"
+      ],
+      "contentSha256": "e62dd3b02316bbff058b0e6294f0a51f529b9b4aea04c2001d35d3e2ad535968"
+    },
+    {
+      "lessonId": "CPP-03.03",
+      "title": "Vòng lặp do-while và Ứng dụng Kiểm tra Tính Hợp lệ Dữ liệu",
+      "primarySkillId": "CPP-LOOP-01",
+      "prerequisiteLessonIds": [
+        "CPP-03.02",
+        "CPP-02.04"
+      ],
+      "contentSha256": "9ca12ef1b778c0f787d62178767308fba3a68f3ceb3b1d77cffbc5bbab3eb033"
+    },
+    {
+      "lessonId": "CPP-03.04",
+      "title": "Kiểm soát Dòng lặp với break và continue",
+      "primarySkillId": "CPP-LOOP-01",
+      "prerequisiteLessonIds": [
+        "CPP-03.03",
+        "CPP-02.04"
+      ],
+      "contentSha256": "391dc7b290b3c331715b145f8010aa787121ca77658d019ef03943866ce07375"
+    },
+    {
+      "lessonId": "CPP-03.05",
+      "title": "Vòng lặp Lồng nhau (Nested Loops) và Tư duy Không gian 2D",
+      "primarySkillId": "CPP-LOOP-01",
+      "prerequisiteLessonIds": [
+        "CPP-03.04",
+        "CPP-02.04"
+      ],
+      "contentSha256": "42c49add293a8f16e1f7453f70f189d0df869d6f75557dd49b2cc2becfa65609"
+    },
+    {
+      "lessonId": "CPP-04.01",
+      "title": "Cấu trúc Hàm (Function), Tham số và Giá trị trả về",
+      "primarySkillId": "CPP-FUNC-01",
+      "prerequisiteLessonIds": [
+        "CPP-01.05"
+      ],
+      "contentSha256": "7fa5404169c7089a5573cd6bbbc010797b29fd070981a0d98e5ebddb9623b1f9"
+    },
+    {
+      "lessonId": "CPP-04.02",
+      "title": "Truyền Tham trị (Pass-by-Value) và Truyền Tham chiếu (Pass-by-Reference)",
+      "primarySkillId": "CPP-FUNC-01",
+      "prerequisiteLessonIds": [
+        "CPP-04.01",
+        "CPP-01.05"
+      ],
+      "contentSha256": "0adae5e6d771e2ab7df2f4f46d04f513388a44202293f08e6679cc9a031c4ea4"
+    },
+    {
+      "lessonId": "CPP-04.03",
+      "title": "Tham chiếu Hằng (const Reference) - Tiêu chuẩn tối ưu hóa C++",
+      "primarySkillId": "CPP-FUNC-01",
+      "prerequisiteLessonIds": [
+        "CPP-04.02",
+        "CPP-01.05"
+      ],
+      "contentSha256": "3867483808888e4235240a14cfd72dda0dc330643c3a96f23c31230428d5300b"
+    },
+    {
+      "lessonId": "CPP-04.04",
+      "title": "Phạm vi Biến (Scope), Thời gian sống và Kỹ thuật Nạp chồng Hàm (Overloading)",
+      "primarySkillId": "CPP-MEM-01",
+      "prerequisiteLessonIds": [
+        "CPP-04.03"
+      ],
+      "contentSha256": "810e459194b7ccadc948de13ba0ba470471753a5b338eb818df6b9cd4b1336e5"
+    }
+  ]
+}

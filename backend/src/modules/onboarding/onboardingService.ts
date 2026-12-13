@@ -13,6 +13,7 @@ import {
 } from '../../shared/types/roadmapContracts';
 import { getLanguageGraphConfig, SUPPORTED_LANGUAGES } from './onboardingConfig';
 import { evaluatePretestBank, loadPretestBank } from './pretestBankGate';
+import { findLessonCatalogEntry } from './lessonCatalog';
 
 const MCODE_HISTORY_VALUES: readonly McodeHistory[] = ['NEVER_ENROLLED', 'LEARNING', 'COMPLETED', 'NOT_SURE'];
 const EXTERNAL_EXPERIENCE_VALUES: readonly ExternalExperience[] = ['NONE', 'LESS_THAN_3_MONTHS', '3_TO_12_MONTHS', 'OVER_1_YEAR'];
@@ -54,12 +55,15 @@ export class OnboardingService {
       domainDescription: config.domainDescription,
       goals: config.goals.map((goal) => {
         const pretestAvailable = evaluatePretestBank(config.language, goal.goalId, bank).attemptCreationAvailable;
+        // Mục 6 (A8–A9): mục tiêu có catalog bài học thì mở bằng bài chẩn đoán AI sinh, chấm trên EC2.
+        const diagnosticAvailable = findLessonCatalogEntry(config.language, goal.goalId) !== null;
         return {
           ...goal,
           pretestAvailable,
-          availabilityMessage: pretestAvailable
-            ? 'Bộ đề đã được duyệt và sẵn sàng.'
-            : 'Bộ đề cho mục tiêu này đang được hoàn thiện.',
+          diagnosticAvailable,
+          availabilityMessage: diagnosticAvailable
+            ? 'Bài chẩn đoán do AI sinh, chấm bằng test trên máy chấm.'
+            : pretestAvailable ? 'Bộ đề đã được duyệt và sẵn sàng.' : 'Bộ đề cho mục tiêu này đang được hoàn thiện.',
         };
       }),
       modules: config.modules,
@@ -183,8 +187,9 @@ export class OnboardingService {
     if (typeof dto.goalId !== 'string' || !config.goals.some((goal) => goal.goalId === dto.goalId)) {
       throw new Error(`INVALID_GOAL_ID: Mục tiêu '${String(dto.goalId ?? '')}' không hợp lệ đối với ngôn ngữ ${language}.`);
     }
-    if (!evaluatePretestBank(language, dto.goalId, loadPretestBank()).attemptCreationAvailable) {
-      throw new Error('PRETEST_UNAVAILABLE: Mục tiêu này chưa có bộ đề đã duyệt. Vui lòng chọn mục tiêu đang mở.');
+    if (!findLessonCatalogEntry(language, dto.goalId)
+      && !evaluatePretestBank(language, dto.goalId, loadPretestBank()).attemptCreationAvailable) {
+      throw new Error('PRETEST_UNAVAILABLE: Mục tiêu này chưa mở. Vui lòng chọn mục tiêu đang mở.');
     }
     assertEnumValue(dto.mcodeHistory, MCODE_HISTORY_VALUES, 'mcodeHistory');
     assertEnumValue(dto.externalExperience, EXTERNAL_EXPERIENCE_VALUES, 'externalExperience');

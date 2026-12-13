@@ -13,9 +13,10 @@ import { evidencePracticeGuidance, requestPracticeGuidance, type PracticeGuidanc
 import { getLanguageGraphConfig } from '../onboarding/onboardingConfig';
 import { POOL_SCHEMA_STATEMENTS } from './diagnosticPoolSchema';
 import { SESSION_SCHEMA_STATEMENTS } from './diagnosticSessionSchema';
-import type { PoolDifficulty } from './diagnosticPool';
+import { poolConfigFromEnv, type PoolDifficulty } from './diagnosticPool';
+import { GATEWAYS } from '../onboarding/pretestBankGate';
 import {
-    buildWeaknessProfile, caseCounts, difficultyForSlot, errorCategory, isGraderFailure, pickPoolItem, planDiagnostic,
+    MIN_MEASURED_SKILLS, buildWeaknessProfile, caseCounts, difficultyForSlot, errorCategory, isGraderFailure, pickPoolItem, planDiagnostic,
     publicDiagnosticItem, type DiagnosticPlan, type GradedItem, type ProfileFeedback,
 } from './diagnosticSession';
 
@@ -53,13 +54,13 @@ export class DiagnosticError extends Error {
 }
 
 const storageReady = new WeakSet<DiagnosticDb>();
-async function ensureStorage(db: DiagnosticDb) {
+export async function ensureStorage(db: DiagnosticDb) {
     if (storageReady.has(db)) return;
     for (const statement of [...POOL_SCHEMA_STATEMENTS, ...SESSION_SCHEMA_STATEMENTS]) await db.query(statement);
     storageReady.add(db);
 }
 
-const isUniqueViolation = (error: any) =>
+export const isUniqueViolation = (error: any) =>
     /23505|duplicate key value|Unique constraint failed/i.test(`${error?.code || ''} ${error?.meta?.code || ''} ${error?.message || ''}`);
 
 const toGraded = (row: any): GradedItem => ({
@@ -70,7 +71,7 @@ const toGraded = (row: any): GradedItem => ({
     errorCategory: row.error_category,
 });
 
-async function loadOwnedSession(db: DiagnosticDb, userId: string, sessionId: string) {
+export async function loadOwnedSession(db: DiagnosticDb, userId: string, sessionId: string) {
     const rows = await db.query('SELECT * FROM diagnostic_sessions WHERE id=$1::uuid', sessionId);
     if (!rows[0] || rows[0].user_id !== userId) throw new DiagnosticError('DIAGNOSTIC_NOT_FOUND', 404, 'Không tìm thấy lượt chẩn đoán.');
     return rows[0];
@@ -142,6 +143,33 @@ async function sessionView(deps: DiagnosticDeps, sessionId: string) {
 export type DiagnosticSessionView = Awaited<ReturnType<typeof sessionView>>;
 
 /** A3: tạo (hoặc trả lại) lượt chẩn đoán của một khảo sát đã nộp. Cùng khảo sát gọi lại trả cùng lượt. */
+/**
+ * Kho đã đủ bài cho mục tiêu chưa (A9: trang chẩn đoán hiện tiến độ khi kho thiếu). Tính trên đúng planDiagnostic
+ * với khảo sát trung tính, nên "ready" khớp với việc tạo lượt có thành công hay không.
+ */
+export async function diagnosticReadiness(language: string, goalId: string, deps: Pick<DiagnosticDeps, 'db'> = defaultDiagnosticDeps) {
+    const normalized = String(language || '').toUpperCase();
+    if (!(normalized in GATEWAYS)) throw new DiagnosticError('LANGUAGE_NOT_SUPPORTED', 400, 'Ngôn ngữ không được hỗ trợ.');
+    const graph = getLanguageGraphConfig(normalized);
+    const goal = graph.goals.find(item => item.goalId === goalId);
+    if (!goal) throw new DiagnosticError('INVALID_GOAL_ID', 400, 'Mục tiêu không hợp lệ.');
+    await ensureStorage(deps.db);
+    const rows = await deps.db.query(
+        "SELECT skill_id, count(*)::int AS items FROM diagnostic_pool_items WHERE language=$1 AND status='ACTIVE' GROUP BY skill_id", normalized);
+    const counts = new Map(rows.map(row => [String(row.skill_id), Number(row.items)]));
+    const moduleOf = new Map(graph.skills.map(skill => [skill.id, skill.moduleId]));
+    const gateways = GATEWAYS[normalized as keyof typeof GATEWAYS].filter(id => goal.moduleIds.includes(moduleOf.get(id) ?? ''));
+    let ready = true;
+    try { planDiagnostic({ language: normalized as any, goalId, selfAssessment: {}, externalExperience: 'NONE' }, graph, new Set(counts.keys())); }
+    catch { ready = false; }
+    return {
+        language: normalized, goalId, ready, minimumSkills: MIN_MEASURED_SKILLS,
+        generationEnabled: poolConfigFromEnv().enabled,
+        skills: gateways.map(skillId => ({ skillId, skillName: graph.skills.find(skill => skill.id === skillId)?.name ?? skillId,
+            readyItems: counts.get(skillId) ?? 0 })),
+    };
+}
+
 export async function createDiagnosticSession(userId: string, surveyId: string, deps: DiagnosticDeps = defaultDiagnosticDeps) {
     if (!z.string().uuid().safeParse(surveyId).success) throw new DiagnosticError('INVALID_SURVEY_ID', 400, 'Mã khảo sát không hợp lệ.');
     await ensureStorage(deps.db);
@@ -184,7 +212,7 @@ export async function getDiagnosticSession(userId: string, sessionId: string, de
 }
 
 /** Kết quả chấm cho học viên: test ẩn chỉ báo đạt/không, không lộ input, output mong đợi hay stderr. */
-function publicGradingResult(submissionId: string, code: string, result: any, category: string, artifact: any) {
+export function publicGradingResult(submissionId: string, code: string, result: any, category: string, artifact: any) {
     const results = (Array.isArray(result?.test_results) ? result.test_results : []).map((test: any) => {
         const safe = publicCase(test);
         return { ...safe, testCaseId: String(test.case_index),

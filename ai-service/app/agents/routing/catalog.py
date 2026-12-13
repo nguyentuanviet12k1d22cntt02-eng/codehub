@@ -32,14 +32,16 @@ class RoutingCatalogMixin:
     def verified_pool_target(self, user_text, context, concept_id, language, trace_id):
         """Route a backend diagnostic-pool request (signed, never from a browser) without a provider call.
 
-        The backend names the exact skill and difficulty; a concept that is missing or
-        not yet published is rejected instead of being re-interpreted by the LLM router.
+        The backend names the exact skill and difficulty; a concept that is missing, or
+        not yet published without the backend's explicit ``pool_without_lesson`` flag,
+        is rejected instead of being re-interpreted by the LLM router.
         """
         if context.get("pool_generation") is not True:
             return None
         concept = self.kg.get_concept(language, concept_id) if concept_id else None
+        unpublished_allowed = context.get("pool_without_lesson") is True
         if (language not in self.ALLOWED_CONSTRUCTS or not concept
-                or concept.get("content_status", "PUBLISHED") != "PUBLISHED"
+                or (concept.get("content_status", "PUBLISHED") != "PUBLISHED" and not unpublished_allowed)
                 or context.get("pool_difficulty") not in self.POOL_DIFFICULTIES):
             raise PipelineError("ROUTING_TARGET_INVALID", "Yêu cầu sinh bài cho kho thiếu kỹ năng đã phát hành hoặc độ khó hợp lệ.")
         return RoutingDecision(
