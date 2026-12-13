@@ -40,7 +40,7 @@ export const SUPPORTED_LANGUAGES: SupportedLanguage[] = ['PYTHON', 'JAVASCRIPT',
 
 export const GRAPH_VERSIONS: Record<SupportedLanguage, string> = {
   PYTHON: '2.1',
-  JAVASCRIPT: '3.1.0',
+  JAVASCRIPT: '3.2.0',
   CPP: '4.1.0',
 };
 
