@@ -145,15 +145,21 @@ export async function createDiagnosticRoadmap(userId: string, sessionId: string,
                     ? `AI sắp xếp lộ trình theo kết quả bài chẩn đoán của bạn. ${ordered.summary}`
                     : 'Lộ trình xếp theo kết quả bài chẩn đoán của bạn: phần còn yếu được ưu tiên, các bài vẫn theo thứ tự chương trình.',
                 completed === items.length ? 'COMPLETED' : 'ACTIVE', items.length, completed);
-            for (const item of items) {
-                await tx.query(
-                    'INSERT INTO roadmap_items(id,roadmap_id,order_index,lesson_id,skill_id,title,objective,reason,prerequisite_skill_ids,' +
-                    'estimated_minutes,learning_status,content_status,content_id,completed_at,completion_evidence,selection_evidence,updated_at) ' +
-                    'VALUES(gen_random_uuid(),$1::uuid,$2,$3,$4,$5,$6,$7,$8::text[],$9,$10::"RoadmapLearningStatus",$11::"RoadmapContentStatus",$12,$13,$14::jsonb,$15::jsonb,now())',
-                    roadmap.id, item.orderIndex, item.lessonId, item.skillId, item.title, item.objective, item.reason, item.prerequisiteSkillIds,
+            // Một lệnh cho mọi mục: chèn từng mục (tới 74 lượt đi-về DB) từng làm giao dịch vượt 20 s.
+            const values: unknown[] = [roadmap.id];
+            const rows = items.map(item => {
+                const at = values.length;
+                values.push(item.orderIndex, item.lessonId, item.skillId, item.title, item.objective, item.reason, item.prerequisiteSkillIds,
                     item.estimatedMinutes, item.learningStatus, item.contentStatus, item.contentId, item.completedAt,
                     item.completionEvidence ? JSON.stringify(item.completionEvidence) : null, JSON.stringify(item.selectionEvidence));
-            }
+                const p = (n: number) => `$${at + n}`;
+                return `(gen_random_uuid(),$1::uuid,${p(1)},${p(2)},${p(3)},${p(4)},${p(5)},${p(6)},${p(7)}::text[],${p(8)},` +
+                    `${p(9)}::"RoadmapLearningStatus",${p(10)}::"RoadmapContentStatus",${p(11)},${p(12)},${p(13)}::jsonb,${p(14)}::jsonb,now())`;
+            });
+            await tx.query(
+                'INSERT INTO roadmap_items(id,roadmap_id,order_index,lesson_id,skill_id,title,objective,reason,prerequisite_skill_ids,' +
+                'estimated_minutes,learning_status,content_status,content_id,completed_at,completion_evidence,selection_evidence,updated_at) ' +
+                'VALUES' + rows.join(','), ...values);
             return roadmap.id as string;
         });
         return { roadmapId, created: true, engine: ordered.engine, fallbackReason: ordered.fallbackReason };
