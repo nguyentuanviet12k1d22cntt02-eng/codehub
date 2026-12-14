@@ -215,8 +215,9 @@ export function pickPoolItem(candidates: PoolCandidate[], desired: PoolDifficult
     for (const difficulty of order) {
         const level = candidates.filter(item => item.difficulty === difficulty);
         if (!level.length) continue;
-        return [...level].sort((a, b) => a.servedToUser - b.servedToUser
-            || Number(b.bank ?? false) - Number(a.bank ?? false)
+        // Bài kho soạn tay luôn trước bài AI sinh (đề AI cũ có thể thiếu dữ kiện); trong cùng loại, bài người này ít gặp trước.
+        return [...level].sort((a, b) => Number(b.bank ?? false) - Number(a.bank ?? false)
+            || a.servedToUser - b.servedToUser
             || (a.createdAt ?? 0) - (b.createdAt ?? 0)
             || a.id.localeCompare(b.id))[0];
     }
