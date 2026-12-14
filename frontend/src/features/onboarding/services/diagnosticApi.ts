@@ -3,6 +3,8 @@ import type { RoadmapDto } from '../../../types/roadmapContracts';
 
 /** Bài chẩn đoán / luyện tập AI (đã bỏ test ẩn, lời giải). */
 export interface DiagnosticExercise {
+  requiredConstructs?: string[];
+  forbiddenConstructs?: string[];
   itemId: string;
   position: number;
   skillId: string;

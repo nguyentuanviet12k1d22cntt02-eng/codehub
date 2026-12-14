@@ -26,3 +26,22 @@ export const PRACTICE_SCHEMA_STATEMENTS = [
 `CREATE UNIQUE INDEX IF NOT EXISTS roadmap_practice_one_running ON roadmap_practice_attempts(roadmap_item_id) WHERE status = 'RUNNING'`,
 `CREATE INDEX IF NOT EXISTS roadmap_practice_passed ON roadmap_practice_attempts(roadmap_item_id, graded_at) WHERE status = 'PASSED'`,
 ];
+
+export const BRIDGE_COUNT_MIGRATION = '20261214090000_pretest_attempt_diagnostic_count';
+
+/**
+ * Bản ghi "cầu nối" của lượt chẩn đoán có 6–8 bài, còn ràng buộc Pre-test cũ đòi 12–15 câu nên INSERT bị từ chối.
+ * Chỉ nới cho scoring_version của chẩn đoán; Pre-test vẫn giữ 12–15 câu, 30 phút. Chạy lại nhiều lần được.
+ */
+export const BRIDGE_CONSTRAINT_STATEMENTS = [
+`DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'pretest_attempt_question_count'
+        AND conrelid = 'pretest_attempts'::regclass AND pg_get_constraintdef(oid) LIKE '%diagnostic-ai/1.0.0%') THEN
+        ALTER TABLE pretest_attempts
+            DROP CONSTRAINT IF EXISTS pretest_attempt_question_count,
+            ADD CONSTRAINT pretest_attempt_question_count CHECK (
+                (total_questions BETWEEN 12 AND 15 AND duration_minutes = 30)
+                OR (scoring_version = 'diagnostic-ai/1.0.0' AND total_questions BETWEEN 1 AND 15));
+    END IF;
+END $$`,
+];

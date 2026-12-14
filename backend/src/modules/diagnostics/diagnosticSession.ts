@@ -223,7 +223,11 @@ export type WeaknessProfile = ReturnType<typeof buildWeaknessProfile>;
 /** Đề hiển thị cho học viên: chỉ test công khai, không lời giải, không test ẩn. */
 export function publicDiagnosticItem(item: { id: string; position: number; skillId: string; difficulty: string | null; artifact: any }, skillName: string) {
     const ex = item.artifact || {};
+    // Máy chấm chặn theo spec_snapshot; đề do AI viết có thể không nhắc tới, nên luôn gửi kèm cho học viên.
+    const constructs = (value: unknown) => (Array.isArray(value) ? value.filter((name): name is string => typeof name === 'string') : []);
     return {
+        requiredConstructs: constructs(ex.spec_snapshot?.required_constructs),
+        forbiddenConstructs: constructs(ex.spec_snapshot?.forbidden_constructs),
         itemId: item.id, position: item.position, skillId: item.skillId, skillName, difficulty: item.difficulty,
         title: String(ex.title || ''), problemDescription: String(ex.problem_statement || ''),
         starterCode: ex.starter_code ?? null, language: String(ex.language || '').toUpperCase(),

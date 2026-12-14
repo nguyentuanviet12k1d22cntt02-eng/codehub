@@ -264,3 +264,13 @@ test('kho sẵn sàng: đếm bài theo gateway của mục tiêu, "ready" khớ
     await assert.rejects(service.diagnosticReadiness('PYTHON', 'GOAL_X', { db }), e => e.code === 'INVALID_GOAL_ID');
   } finally { await pg.close(); }
 });
+
+test('đề gửi cho học viên nêu rõ cấu trúc bị cấm hoặc bắt buộc theo spec chấm, không lộ lời giải', () => {
+  const { publicDiagnosticItem } = require('../src/modules/diagnostics/diagnosticSession');
+  const view = publicDiagnosticItem({ id: 'i', position: 1, skillId: 'PY-DICT-01', difficulty: 'EASY', artifact: {
+    title: 't', problem_statement: 'đề', language: 'python', reference_solution: 'SECRET', test_cases: [],
+    spec_snapshot: { forbidden_constructs: ['for', 'while'], required_constructs: ['dict'] } } }, 'Dict');
+  assert.deepEqual(view.forbiddenConstructs, ['for', 'while']);
+  assert.deepEqual(view.requiredConstructs, ['dict']);
+  assert.ok(!JSON.stringify(view).includes('SECRET'));
+});

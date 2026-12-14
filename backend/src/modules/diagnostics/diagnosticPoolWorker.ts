@@ -118,12 +118,16 @@ export async function runDiagnosticPoolTick(deps: PoolWorkerDeps = defaultPoolWo
 }
 
 let running = false;
+let lastOutcome: PoolTickOutcome | null = null;
 async function tick() {
     if (running) return;
     running = true;
     try {
         const result = await runDiagnosticPoolTick();
-        if (['added', 'failed', 'duplicate', 'daily-limit'].includes(result.outcome)) {
+        // Hết hạn mức thì nhịp nào cũng trả daily-limit: chỉ ghi lần đầu.
+        const repeatedLimit = result.outcome === 'daily-limit' && lastOutcome === 'daily-limit';
+        lastOutcome = result.outcome;
+        if (!repeatedLimit && ['added', 'failed', 'duplicate', 'daily-limit'].includes(result.outcome)) {
             const where = result.cell ? ` ${result.cell.language}/${result.cell.skillId}/${result.cell.difficulty}` : '';
             console.log(`[DiagnosticPool] ${result.outcome}${where}${result.errorCode ? ` (${result.errorCode})` : ''}`);
         }

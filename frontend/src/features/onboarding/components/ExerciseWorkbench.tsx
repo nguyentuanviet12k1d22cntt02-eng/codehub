@@ -34,6 +34,13 @@ export default function ExerciseWorkbench({ exercise, grading, submitting, onSub
         <div className="prose prose-sm mt-4 max-w-none text-text-primary dark:prose-invert">
           <ReactMarkdown remarkPlugins={[remarkGfm]}>{exercise.problemDescription}</ReactMarkdown>
         </div>
+        {(!!exercise.forbiddenConstructs?.length || !!exercise.requiredConstructs?.length) && (
+          <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm">
+            <p className="font-bold">Ràng buộc bộ chấm sẽ kiểm tra</p>
+            {!!exercise.requiredConstructs?.length && <p className="mt-1">Bắt buộc dùng: <code className="font-mono font-bold">{exercise.requiredConstructs.join(', ')}</code></p>}
+            {!!exercise.forbiddenConstructs?.length && <p className="mt-1">Không được dùng: <code className="font-mono font-bold">{exercise.forbiddenConstructs.join(', ')}</code></p>}
+          </div>
+        )}
         {exercise.testCases.length > 0 && (
           <div className="mt-6">
             <h3 className="text-sm font-bold">Ví dụ (test công khai)</h3>

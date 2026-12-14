@@ -18,7 +18,7 @@ Module._load = function (name, parent, isMain) {
 const rules = require('../src/modules/diagnostics/diagnosticRoadmap');
 const { buildWeaknessProfile } = require('../src/modules/diagnostics/diagnosticSession');
 const service = require('../src/modules/diagnostics/diagnosticRoadmapService');
-const { PRACTICE_SCHEMA_STATEMENTS, ROADMAP_PRACTICE_MIGRATION } = require('../src/modules/diagnostics/diagnosticRoadmapSchema');
+const { PRACTICE_SCHEMA_STATEMENTS, ROADMAP_PRACTICE_MIGRATION, BRIDGE_CONSTRAINT_STATEMENTS, BRIDGE_COUNT_MIGRATION } = require('../src/modules/diagnostics/diagnosticRoadmapSchema');
 const { getLanguageGraphConfig } = require('../src/modules/onboarding/onboardingConfig');
 Module._load = originalLoad;
 
@@ -168,6 +168,11 @@ async function setupDb() {
   try { ({ PGlite } = await import('@electric-sql/pglite')); } catch { return null; }
   const pg = new PGlite();
   await pg.exec(sql);
+  // Ràng buộc CHECK chỉ có trong migration (Prisma không biểu diễn), production có: phải nạp để bắt lỗi ghi dữ liệu.
+  const hardening = fs.readFileSync(path.resolve(__dirname, '../prisma/migrations/20261004020000_stage1_data_layer_hardening/migration.sql'), 'utf8');
+  const checks = hardening.split(/\r?\n/).filter(line => /ADD CONSTRAINT "[a-z_]+" CHECK/.test(line) && !line.includes('supported_language')); // SQL đã bỏ khỏi enum
+  assert.ok(checks.some(line => line.includes('pretest_attempt_question_count')));
+  for (const line of checks) await pg.exec(line);
   // Bảng chẩn đoán có CHECK và chỉ mục một phần mà Prisma không biểu diễn: để service tự tạo bản thật.
   await pg.exec('DROP TABLE roadmap_practice_attempts, diagnostic_submissions, diagnostic_session_items, diagnostic_sessions, ' +
     'diagnostic_pool_attempts, diagnostic_pool_items CASCADE');
@@ -329,5 +334,26 @@ test('AI lỗi: vẫn tạo lộ trình theo luật; lượt chưa xong hoặc m
     const items = (await pg.query('SELECT learning_status::text AS ls, selection_evidence FROM roadmap_items ORDER BY order_index')).rows;
     assert.equal(items[0].ls, 'AVAILABLE');
     assert.ok(items.every(item => item.selection_evidence.engine === 'RULE_BASED' && item.selection_evidence.fallback === 'AI_ROADMAP_UNAVAILABLE'));
+  } finally { await pg.close(); }
+});
+
+test('ràng buộc số câu: chỉ nới cho bản ghi chẩn đoán, Pre-test vẫn phải 12–15 câu; migration chạy lại được', async t => {
+  const migration = fs.readFileSync(path.resolve(__dirname, '../prisma/migrations', BRIDGE_COUNT_MIGRATION, 'migration.sql'), 'utf8').replace(/\r\n/g, '\n');
+  for (const statement of BRIDGE_CONSTRAINT_STATEMENTS) assert.ok(migration.includes(statement + ';'));
+  const env = await setupDb();
+  if (!env) { t.skip('Không có Prisma CLI hoặc @electric-sql/pglite'); return; }
+  const { pg } = env;
+  try {
+    for (const statement of [...BRIDGE_CONSTRAINT_STATEMENTS, ...BRIDGE_CONSTRAINT_STATEMENTS]) await pg.query(statement);
+    const user = crypto.randomUUID(), survey = crypto.randomUUID();
+    await pg.query("INSERT INTO users(id,username,email,password,updated_at) VALUES($1,'c','c@test.local','x',now())", [user]);
+    await pg.query("INSERT INTO learner_surveys(id,user_id,language,goal_id,mcode_history,external_experience,self_assessment,hours_per_week,preferred_pace,updated_at) " +
+      "VALUES($1,$2,'PYTHON',$3,'NONE','3_TO_12_MONTHS','{}','3_5','NORMAL',now())", [survey, user, GOAL]);
+    const insert = (scoring, total) => pg.query('INSERT INTO pretest_attempts(id,user_id,survey_id,language,goal_id,graph_version,bank_version,scoring_version,status,' +
+      'total_questions,started_at,expires_at,idempotency_key,updated_at) ' +
+      "VALUES(gen_random_uuid(),$1,$2,'PYTHON',$3,'g','b',$4,'SUBMITTED',$5,now(),now(),$6,now())",
+      [user, survey, GOAL, scoring, total, crypto.randomUUID()]);
+    await insert('diagnostic-ai/1.0.0', 6);
+    await assert.rejects(insert('pretest/1', 6), /pretest_attempt_question_count/);
   } finally { await pg.close(); }
 });

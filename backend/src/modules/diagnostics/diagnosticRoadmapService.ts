@@ -23,7 +23,7 @@ import {
     DIAGNOSTIC_SCORING_VERSION, bridgeAssessment, diagnosticRoadmapItems, fallbackRoadmap, practiceOptions, profileSignals,
     recommendationRequest, validateRecommendation, type LessonCompletionProof, type OrderedRoadmap,
 } from './diagnosticRoadmap';
-import { PRACTICE_SCHEMA_STATEMENTS } from './diagnosticRoadmapSchema';
+import { PRACTICE_SCHEMA_STATEMENTS, BRIDGE_CONSTRAINT_STATEMENTS } from './diagnosticRoadmapSchema';
 import {
     DiagnosticError, defaultDiagnosticDeps, ensureStorage, getDiagnosticProfile, isUniqueViolation, loadOwnedSession,
     publicGradingResult, type DiagnosticDb, type DiagnosticDeps,
@@ -59,7 +59,7 @@ const practiceReady = new WeakSet<DiagnosticDb>();
 async function ensurePracticeStorage(db: DiagnosticDb) {
     await ensureStorage(db);
     if (practiceReady.has(db)) return;
-    for (const statement of PRACTICE_SCHEMA_STATEMENTS) await db.query(statement);
+    for (const statement of [...PRACTICE_SCHEMA_STATEMENTS, ...BRIDGE_CONSTRAINT_STATEMENTS]) await db.query(statement);
     practiceReady.add(db);
 }
 
