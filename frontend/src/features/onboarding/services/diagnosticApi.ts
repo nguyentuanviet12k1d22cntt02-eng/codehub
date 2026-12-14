@@ -65,6 +65,11 @@ export interface WeaknessProfile {
   goalId: string;
   language: string;
   summary: { totalItems: number; graded: number; passed: number; failed: number; skipped: number };
+  /** Lượt cũ (trước bộ đề 10 mức) không có trường này. */
+  score?: {
+    diagnosticScore: number; surveyScore: number | null; startBand: number | null; finalBand: number | null;
+    bandHistory: Array<{ afterPosition: number; from: number; to: number; pairScore: number }>;
+  };
   skills: Array<{
     skillId: string; skillName: string; moduleId: string; status: 'STRONG' | 'PARTIAL' | 'WEAK';
     demonstratedLevel: string | null; errorCategories: Record<string, number>;

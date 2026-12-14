@@ -1,9 +1,9 @@
 /**
  * Quy tắc thuần cho lộ trình từ lượt chẩn đoán (spec lộ trình mục 6, A6–A7). Không truy cập DB.
  *
- * - A6: AI (RoadmapAdvisorAgent) chỉ được XẾP THỨ TỰ các bài học trong catalog và các mục luyện tập,
- *   kèm lý do. Backend kiểm tra lại: đủ và không trùng, không bịa mã, đúng tiên quyết. Không đạt thì
- *   dùng planRoadmap (luật theo điểm yếu) và chèn mục luyện tập sau các bài tiên quyết của nó.
+ * - A6: thứ tự lộ trình do luật quyết định (planRoadmap theo điểm yếu, đúng tiên quyết; mục luyện tập chèn sau
+ *   các bài tiên quyết của nó), nên lộ trình có ngay. AI (RoadmapCommentaryAgent) chỉ viết tóm tắt và lý do cho
+ *   từng kỹ năng, chạy nền sau khi lộ trình đã ghi; lý do mẫu (templateReason) hiển thị trong lúc chờ và khi AI lỗi.
  * - A7: kỹ năng của mục tiêu không có bài học trong catalog được thay bằng một mục "Luyện tập AI";
  *   mục này hoàn thành khi học viên qua một bài AI đã kiểm định của kỹ năng đó.
  */
@@ -19,8 +19,10 @@ export const DIAGNOSTIC_SCORING_VERSION = 'diagnostic-ai/1.0.0';
 const LEVEL_MASTERY: Record<string, number> = { EASY: 0.7, MEDIUM: 0.85, HARD: 0.95 };
 
 /** Tín hiệu kỹ năng cho planner, suy từ hồ sơ chẩn đoán (đã chấm bằng test). */
-export function profileSignals(profile: WeaknessProfile): Record<string, SkillSignal & { status: 'PROFICIENT' | 'DEVELOPING' | 'NEEDS_FOUNDATION' }> {
-    const signals: Record<string, SkillSignal & { status: 'PROFICIENT' | 'DEVELOPING' | 'NEEDS_FOUNDATION' }> = {};
+export type ProfileSignal = SkillSignal & { status: 'PROFICIENT' | 'DEVELOPING' | 'NEEDS_FOUNDATION'; level?: PoolDifficulty | null };
+
+export function profileSignals(profile: WeaknessProfile): Record<string, ProfileSignal> {
+    const signals: Record<string, ProfileSignal> = {};
     for (const skill of profile.skills) {
         const attempts = skill.attempts.length;
         const ratio = Math.max(0, ...skill.attempts.map(item => (item.totalCases ? item.passedCases / item.totalCases : 0)));
@@ -32,6 +34,7 @@ export function profileSignals(profile: WeaknessProfile): Record<string, SkillSi
             confidence: Math.min(0.9, 0.4 + 0.2 * attempts),
             evidenceCount: attempts,
             status: skill.status === 'STRONG' ? 'PROFICIENT' : skill.status === 'PARTIAL' ? 'DEVELOPING' : 'NEEDS_FOUNDATION',
+            level: skill.demonstratedLevel,
         };
     }
     return signals;
@@ -65,25 +68,12 @@ export function practiceOptions(graph: LanguageGraphConfig, goalId: string, cata
         });
 }
 
-/** Nội dung gửi RoadmapAdvisorAgent: chỉ bằng chứng tổng hợp, không có đề, code hay test. */
-export function recommendationRequest(profile: WeaknessProfile, graph: LanguageGraphConfig, catalog: LessonCatalog, practice: PracticeOption[]) {
-    const goal = graph.goals.find(item => item.goalId === profile.goalId);
-    return {
-        language: profile.language, goal_id: profile.goalId, goal_title: goal?.title ?? profile.goalId,
-        skills: profile.skills.map(skill => ({ skill_id: skill.skillId, skill_name: skill.skillName, status: skill.status,
-            demonstrated_level: skill.demonstratedLevel, error_categories: skill.errorCategories })),
-        not_measured_skill_ids: profile.notMeasuredSkillIds,
-        lessons: catalog.lessons.map(lesson => ({ lesson_id: lesson.lessonId, title: lesson.title, skill_id: lesson.primarySkillId,
-            skill_name: skillName(graph, lesson.primarySkillId), prerequisite_lesson_ids: lesson.prerequisiteLessonIds })),
-        practice: practice.map(option => ({ skill_id: option.skillId, skill_name: option.skillName, after_lesson_ids: option.afterLessonIds })),
-    };
-}
-
 export type RoadmapEntry =
     | { kind: 'LESSON'; lesson: CatalogLesson; reason: string; weakness: number | null; confidence: number | null }
     | { kind: 'PRACTICE'; skillId: string; skillName: string; afterLessonIds: string[]; reason: string };
 
 export interface OrderedRoadmap {
+    /** Lộ trình cũ có thể là AI_ADVISOR (AI xếp thứ tự); lộ trình mới luôn RULE_BASED. */
     engine: 'AI_ADVISOR' | 'RULE_BASED';
     summary: string;
     fallbackReason: string | null;
@@ -95,62 +85,35 @@ const skillName = (graph: LanguageGraphConfig, skillId: string) => graph.skills.
 /** Lý do hiển thị cho học viên: không được lộ mã kỹ năng, mã trạng thái hay mã loại lỗi nội bộ. */
 export const INTERNAL_CODE = /\b(?:(?:PY|JS|CPP)-[A-Z]+(?:-[A-Z]+)*-\d+|STRONG|PARTIAL|WEAK|WRONG_OUTPUT|RUNTIME|SYNTAX|TIMEOUT|CONSTRAINT|NOT_MEASURED|EASY|MEDIUM|HARD)\b/;
 
-const weaknessOf = (signals: Record<string, SkillSignal>, skillId: string) => {
-    const signal = signals[skillId];
-    return signal && signal.masteryScore !== null ? { weakness: (1 - signal.masteryScore) * signal.confidence, confidence: signal.confidence }
-        : { weakness: null, confidence: null };
-};
+const LEVEL_LABEL: Record<PoolDifficulty, string> = { EASY: 'Dễ', MEDIUM: 'Trung bình', HARD: 'Khó' };
 
 /**
- * Kiểm tra đề xuất của AI. Ném lỗi (mã ở đầu thông điệp) khi: thiếu/thừa/trùng bài hoặc mục luyện tập,
- * mã không có trong catalog, bài đứng trước tiên quyết, mục luyện tập đứng trước bài tiên quyết,
- * lý do rỗng/quá dài/có Markdown, hoặc thiếu tóm tắt.
+ * Lý do mẫu theo đúng kết quả của kỹ năng (kỹ năng đã làm đúng không bị gọi là "cần củng cố"). Bài đầu của kỹ năng
+ * nêu kết quả chẩn đoán; các bài sau của cùng kỹ năng chỉ nói là phần tiếp theo, để lộ trình không lặp một câu.
  */
-export function validateRecommendation(raw: any, catalog: LessonCatalog, practice: PracticeOption[], signals: Record<string, SkillSignal>): OrderedRoadmap {
-    const fail = (code: string) => { throw new Error(`${code}: Đề xuất lộ trình của AI không hợp lệ.`); };
-    if (!raw || raw.source !== 'AI' || !Array.isArray(raw.items)) fail('AI_ROADMAP_INVALID');
-    const summary = String(raw.summary ?? '').trim();
-    if (!summary || summary.length > 500 || summary.includes('```')) fail('AI_ROADMAP_SUMMARY_INVALID');
-    const lessons = new Map(catalog.lessons.map(lesson => [lesson.lessonId, lesson]));
-    const options = new Map(practice.map(option => [option.skillId, option]));
-    const seenLessons = new Set<string>(), seenPractice = new Set<string>();
-    const entries: RoadmapEntry[] = [];
-    for (const item of raw.items) {
-        const reason = String(item?.reason ?? '').trim();
-        if (!reason || reason.length > 240 || reason.includes('```') || INTERNAL_CODE.test(reason)) fail('AI_ROADMAP_REASON_INVALID');
-        if (item?.kind === 'LESSON') {
-            const lesson = lessons.get(item.lesson_id);
-            if (!lesson || seenLessons.has(lesson.lessonId)) fail('AI_ROADMAP_UNKNOWN_OR_DUPLICATE_LESSON');
-            if (lesson!.prerequisiteLessonIds.some(id => lessons.has(id) && !seenLessons.has(id))) fail('AI_ROADMAP_PREREQUISITE_ORDER');
-            seenLessons.add(lesson!.lessonId);
-            entries.push({ kind: 'LESSON', lesson: lesson!, reason, ...weaknessOf(signals, lesson!.primarySkillId) });
-        } else if (item?.kind === 'PRACTICE') {
-            const option = options.get(item.skill_id);
-            if (!option || seenPractice.has(option.skillId)) fail('AI_ROADMAP_UNKNOWN_OR_DUPLICATE_PRACTICE');
-            if (option!.afterLessonIds.some(id => !seenLessons.has(id))) fail('AI_ROADMAP_PREREQUISITE_ORDER');
-            seenPractice.add(option!.skillId);
-            entries.push({ kind: 'PRACTICE', ...option!, reason });
-        } else fail('AI_ROADMAP_KIND_INVALID');
-    }
-    if (seenLessons.size !== lessons.size || seenPractice.size !== options.size) fail('AI_ROADMAP_INCOMPLETE');
-    return { engine: 'AI_ADVISOR', summary, fallbackReason: null, entries };
-}
-
-/** Lý do dự phòng theo đúng kết quả của kỹ năng: kỹ năng đã làm đúng không bị gọi là "cần củng cố". */
-function statusReason(name: string, status: string | undefined): string {
-    if (status === 'NEEDS_FOUNDATION') return `Bài chẩn đoán cho thấy kỹ năng «${name}» đang yếu, nên được ưu tiên củng cố.`;
-    if (status === 'DEVELOPING') return `Bài chẩn đoán cho thấy kỹ năng «${name}» chưa vững, nên củng cố thêm.`;
-    if (status === 'PROFICIENT') return `Bạn đã làm đúng bài chẩn đoán về «${name}»; bài này giúp ôn lại và làm nền cho bài sau.`;
+export function templateReason(name: string, signal: Pick<ProfileSignal, 'status' | 'level'> | undefined, part = 1, parts = 1): string {
+    if (part > 1) return `Phần tiếp theo của kỹ năng «${name}» (bài ${part}/${parts}).`;
+    const status = signal?.status;
+    if (status === 'NEEDS_FOUNDATION') return `Bài chẩn đoán về «${name}» chưa đạt, nên học kỹ phần này trước.`;
+    if (status === 'DEVELOPING' && signal?.level) return `Bạn đã làm đúng bài mức ${LEVEL_LABEL[signal.level]} về «${name}»; bài này giúp bạn lên được mức khó hơn.`;
+    if (status === 'DEVELOPING') return `Bài chẩn đoán về «${name}» mới đúng một phần, nên củng cố thêm.`;
+    if (status === 'PROFICIENT') return `Bạn đã làm đúng bài chẩn đoán mức ${LEVEL_LABEL[signal?.level ?? 'MEDIUM']} về «${name}»; bài này giúp ôn nhanh và làm nền cho bài sau.`;
     return `Kỹ năng «${name}» chưa được kiểm tra trong bài chẩn đoán; học theo thứ tự chương trình.`;
 }
 
-/** Thứ tự dự phòng: planRoadmap theo điểm yếu, mỗi mục luyện tập đứng ngay sau bài tiên quyết cuối cùng của nó. */
-export function fallbackRoadmap(catalog: LessonCatalog, practice: PracticeOption[], signals: Record<string, SkillSignal>,
-                                fallbackReason: string): OrderedRoadmap {
+/** Thứ tự lộ trình: planRoadmap theo điểm yếu, mỗi mục luyện tập đứng ngay sau bài tiên quyết cuối cùng của nó. */
+export function ruleRoadmap(catalog: LessonCatalog, practice: PracticeOption[], signals: Record<string, SkillSignal>): OrderedRoadmap {
     const graph = getLanguageGraphConfig(catalog.language);
     const plan = planRoadmap(catalog.lessons, new Set(), signals);
-    const entries: RoadmapEntry[] = plan.map(item => ({ kind: 'LESSON', lesson: item.lesson, weakness: item.weakness, confidence: item.confidence,
-        reason: statusReason(skillName(graph, item.lesson.primarySkillId), (signals[item.lesson.primarySkillId] as { status?: string } | undefined)?.status) }));
+    const parts = new Map<string, number>();
+    for (const item of plan) parts.set(item.lesson.primarySkillId, (parts.get(item.lesson.primarySkillId) ?? 0) + 1);
+    const seen = new Map<string, number>();
+    const entries: RoadmapEntry[] = plan.map(item => {
+        const skillId = item.lesson.primarySkillId;
+        seen.set(skillId, (seen.get(skillId) ?? 0) + 1);
+        return { kind: 'LESSON', lesson: item.lesson, weakness: item.weakness, confidence: item.confidence,
+            reason: templateReason(skillName(graph, skillId), signals[skillId] as ProfileSignal | undefined, seen.get(skillId), parts.get(skillId)) };
+    });
     for (const option of practice) {
         const lastIndex = Math.max(-1, ...option.afterLessonIds.map(id => entries.findIndex(entry => entry.kind === 'LESSON' && entry.lesson.lessonId === id)));
         // Chèn sau bài tiên quyết cuối và sau các mục luyện tập đã chèn ở cùng chỗ (giữ thứ tự đồ thị).
@@ -159,7 +122,59 @@ export function fallbackRoadmap(catalog: LessonCatalog, practice: PracticeOption
         entries.splice(at, 0, { kind: 'PRACTICE', ...option,
             reason: `Khoá học chưa có bài học cho kỹ năng ${option.skillName}; luyện tập bằng bài AI đã kiểm định.` });
     }
-    return { engine: 'RULE_BASED', summary: 'Lộ trình xếp theo điểm yếu từ bài chẩn đoán và thứ tự chương trình.', fallbackReason, entries };
+    return { engine: 'RULE_BASED', summary: 'Lộ trình xếp theo điểm yếu từ bài chẩn đoán và thứ tự chương trình.', fallbackReason: null, entries };
+}
+
+/** Một kỹ năng trong lộ trình (theo thứ tự xuất hiện) để AI viết lý do; chỉ bằng chứng tổng hợp, không có đề hay code. */
+export function commentaryRequest(profile: WeaknessProfile, graph: LanguageGraphConfig, ordered: OrderedRoadmap) {
+    const goal = graph.goals.find(item => item.goalId === profile.goalId);
+    const units = new Map<string, { skill_id: string; skill_name: string; status: string; demonstrated_level: PoolDifficulty | null;
+        error_categories: Record<string, number>; lessons: string[]; practice: boolean }>();
+    for (const entry of ordered.entries) {
+        const skillId = entry.kind === 'LESSON' ? entry.lesson.primarySkillId : entry.skillId;
+        if (!units.has(skillId)) {
+            const skill = profile.skills.find(item => item.skillId === skillId);
+            units.set(skillId, { skill_id: skillId, skill_name: skillName(graph, skillId), status: skill?.status ?? 'NOT_MEASURED',
+                demonstrated_level: skill?.demonstratedLevel ?? null, error_categories: skill?.errorCategories ?? {}, lessons: [], practice: false });
+        }
+        const unit = units.get(skillId)!;
+        if (entry.kind === 'LESSON') unit.lessons.push(entry.lesson.title); else unit.practice = true;
+    }
+    return { language: profile.language, goal_title: goal?.title ?? profile.goalId,
+        diagnostic_score: profile.score?.diagnosticScore ?? null, units: [...units.values()] };
+}
+
+export interface RoadmapCommentary { summary: string; reasons: Map<string, string> }
+
+const plainText = (value: unknown, max: number) => {
+    const text = String(value ?? '').trim();
+    return text && text.length <= max && !text.includes('```') && !INTERNAL_CODE.test(text) ? text : null;
+};
+
+/** Lý do nói ngược kết quả chấm của kỹ năng (vd. kỹ năng "chưa vững" bị gọi là "đang yếu"). */
+const CONTRADICTS: Record<string, RegExp> = {
+    STRONG: /đang yếu|chưa vững|chưa đạt|chưa được kiểm tra/i,
+    PARTIAL: /đang yếu|đã vững|chưa được kiểm tra/i,
+    WEAK: /đã vững|đã làm đúng|chưa được kiểm tra/i,
+    NOT_MEASURED: /đang yếu|đã vững|chưa vững|làm đúng|làm sai|chưa đạt/i,
+};
+
+/**
+ * Kiểm tra nhận xét AI. Tóm tắt phải dùng được; lý do không dùng được (rỗng, quá dài, Markdown, lộ mã nội bộ,
+ * kỹ năng lạ, nói ngược kết quả chấm) bị bỏ và giữ lý do mẫu. Dưới một nửa kỹ năng có lý do dùng được thì từ chối cả nhận xét.
+ */
+export function validateCommentary(raw: any, units: Array<{ skill_id: string; status: string }>): RoadmapCommentary {
+    const summary = plainText(raw?.summary, 500);
+    if (!summary || !Array.isArray(raw?.reasons)) throw new Error('AI_COMMENTARY_INVALID: Nhận xét lộ trình của AI không hợp lệ.');
+    const status = new Map(units.map(unit => [unit.skill_id, unit.status]));
+    const reasons = new Map<string, string>();
+    for (const item of raw.reasons) {
+        const reason = plainText(item?.reason, 240);
+        const expected = status.get(item?.skill_id);
+        if (reason && expected && !reasons.has(item.skill_id) && !CONTRADICTS[expected]?.test(reason)) reasons.set(item.skill_id, reason);
+    }
+    if (reasons.size * 2 < units.length) throw new Error('AI_COMMENTARY_INCOMPLETE: Nhận xét lộ trình của AI thiếu quá nhiều kỹ năng.');
+    return { summary, reasons };
 }
 
 /** Độ khó bài luyện tập AI cho một kỹ năng: dễ nếu yếu hoặc chưa đo, vừa nếu đã đạt một phần trở lên. */

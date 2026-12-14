@@ -1,8 +1,9 @@
 /**
  * Lộ trình từ lượt chẩn đoán (spec lộ trình mục 6, A6–A7).
  *
- * A6: hồ sơ điểm yếu → AI (ai-service RoadmapAdvisorAgent) xếp thứ tự bài học trong catalog và các mục luyện tập,
- * kèm lý do. Backend kiểm tra lại đề xuất (validateRecommendation); không đạt hoặc AI lỗi thì dùng planRoadmap.
+ * A6: hồ sơ điểm yếu → thứ tự theo luật (ruleRoadmap: điểm yếu trước, đúng tiên quyết), ghi ngay với lý do mẫu.
+ * Sau đó AI (ai-service RoadmapCommentaryAgent) viết tóm tắt và lý do từng kỹ năng ở chế độ nền; backend kiểm tra
+ * (validateCommentary) rồi thay lý do mẫu. AI lỗi thì lộ trình giữ nguyên lý do mẫu.
  * Lộ trình được ghi vào bảng roadmaps/roadmap_items có sẵn qua một PretestAttempt/PretestAssessment "cầu nối"
  * (roadmaps.assessment_id bắt buộc), nên màn hình lộ trình, mở khoá tuần tự và ghi nhận hoàn thành dùng lại được.
  *
@@ -20,12 +21,12 @@ import { verifiedCompletions } from '../onboarding/roadmapCompletionEvidence';
 import { POOL_DIFFICULTIES } from './diagnosticPool';
 import { DIAGNOSTIC_PROFILE_VERSION, caseCounts, errorCategory, isGraderFailure, pickPoolItem, publicDiagnosticItem, type WeaknessProfile } from './diagnosticSession';
 import {
-    DIAGNOSTIC_SCORING_VERSION, bridgeAssessment, diagnosticRoadmapItems, fallbackRoadmap, practiceOptions, profileSignals,
-    recommendationRequest, validateRecommendation, type LessonCompletionProof, type OrderedRoadmap,
+    DIAGNOSTIC_SCORING_VERSION, bridgeAssessment, commentaryRequest, diagnosticRoadmapItems, practiceOptions, profileSignals,
+    ruleRoadmap, validateCommentary, type LessonCompletionProof, type OrderedRoadmap,
 } from './diagnosticRoadmap';
 import { PRACTICE_SCHEMA_STATEMENTS, BRIDGE_CONSTRAINT_STATEMENTS } from './diagnosticRoadmapSchema';
 import {
-    DiagnosticError, defaultDiagnosticDeps, ensureStorage, getDiagnosticProfile, isUniqueViolation, loadOwnedSession,
+    DiagnosticError, defaultDiagnosticDeps, ensureStorage, getDiagnosticProfile, isUniqueViolation, loadOwnedSession, poolCandidate,
     publicGradingResult, type DiagnosticDb, type DiagnosticDeps,
 } from './diagnosticSessionService';
 
@@ -33,26 +34,26 @@ export interface DiagnosticRoadmapDeps extends DiagnosticDeps {
     loadCatalog(language: string, goalId: string): Promise<LessonCatalog>;
     /** Bài học đã hoàn thành có bằng chứng (mọi bài tập của bài đều đạt). */
     completions(userId: string, catalog: LessonCatalog): Promise<Map<string, LessonCompletionProof>>;
-    /** Gọi ai-service RoadmapAdvisorAgent; ném lỗi khi AI không trả lời. */
-    recommend(request: ReturnType<typeof recommendationRequest>): Promise<unknown>;
+    /** Gọi ai-service RoadmapCommentaryAgent (chạy nền); ném lỗi khi AI không trả lời. */
+    comment(request: ReturnType<typeof commentaryRequest>): Promise<unknown>;
 }
 
 const ROADMAP_AI_TIMEOUT_MS = Number(process.env.ROADMAP_AI_TIMEOUT_MS || 75000);
 
-export async function requestRoadmapRecommendation(request: unknown, timeoutMs = ROADMAP_AI_TIMEOUT_MS): Promise<unknown> {
+export async function requestRoadmapCommentary(request: unknown, timeoutMs = ROADMAP_AI_TIMEOUT_MS): Promise<unknown> {
     const body = JSON.stringify(request);
-    const response = await fetch((process.env.AI_SERVICE_URL || 'http://127.0.0.1:8000') + '/pal-net/roadmap-recommendation', {
+    const response = await fetch((process.env.AI_SERVICE_URL || 'http://127.0.0.1:8000') + '/pal-net/roadmap-commentary', {
         method: 'POST', headers: internalHeaders(body), body, signal: AbortSignal.timeout(timeoutMs),
     });
-    if (!response.ok) throw new Error(`AI_ROADMAP_HTTP_${response.status}`);
-    return ((await response.json()) as any)?.recommendation;
+    if (!response.ok) throw new Error(`AI_COMMENTARY_HTTP_${response.status}`);
+    return ((await response.json()) as any)?.commentary;
 }
 
 export const defaultRoadmapDeps: DiagnosticRoadmapDeps = {
     ...defaultDiagnosticDeps,
     loadCatalog: loadLessonCatalog,
     completions: verifiedCompletions,
-    recommend: requestRoadmapRecommendation,
+    comment: requestRoadmapCommentary,
 };
 
 const practiceReady = new WeakSet<DiagnosticDb>();
@@ -72,22 +73,37 @@ async function existingRoadmap(db: DiagnosticDb, userId: string, sessionId: stri
     return rows[0]?.id as string | undefined;
 }
 
-/** Thứ tự lộ trình: đề xuất AI nếu qua kiểm tra, không thì planner theo luật. Không bao giờ ném lỗi vì AI. */
-export async function orderRoadmap(profile: WeaknessProfile, catalog: LessonCatalog, deps: Pick<DiagnosticRoadmapDeps, 'recommend'>): Promise<OrderedRoadmap> {
+/** Thứ tự lộ trình theo luật từ hồ sơ chẩn đoán (không chờ AI). */
+export function orderRoadmap(profile: WeaknessProfile, catalog: LessonCatalog): OrderedRoadmap {
     const graph = getLanguageGraphConfig(profile.language);
-    const practice = practiceOptions(graph, profile.goalId, catalog);
-    const signals = profileSignals(profile);
-    let raw: unknown;
-    try {
-        raw = await deps.recommend(recommendationRequest(profile, graph, catalog, practice));
-    } catch {
-        return fallbackRoadmap(catalog, practice, signals, 'AI_ROADMAP_UNAVAILABLE');
-    }
-    try {
-        return validateRecommendation(raw, catalog, practice, signals);
-    } catch (error: any) {
-        return fallbackRoadmap(catalog, practice, signals, String(error?.message ?? '').split(':', 1)[0] || 'AI_ROADMAP_INVALID');
-    }
+    return ruleRoadmap(catalog, practiceOptions(graph, profile.goalId, catalog), profileSignals(profile));
+}
+
+/** Mô tả lộ trình trước khi có tóm tắt AI. */
+export function templateDescription(profile: WeaknessProfile): string {
+    const score = profile.score?.diagnosticScore;
+    return `Lộ trình xếp theo kết quả bài chẩn đoán${typeof score === 'number' ? ` (điểm ${score}%)` : ''}: ` +
+        'phần còn yếu được học trước, bài nền luôn đứng trước bài nâng cao.';
+}
+
+/**
+ * Chạy nền sau khi lộ trình đã ghi: AI viết tóm tắt và lý do từng kỹ năng; lý do thay vào mục đầu tiên của kỹ năng
+ * (các mục sau của cùng kỹ năng giữ "Phần tiếp theo…"). Trả số mục đã thay; AI lỗi hoặc không đạt thì không đổi gì.
+ */
+export async function applyRoadmapCommentary(deps: Pick<DiagnosticRoadmapDeps, 'db' | 'comment'>, roadmapId: string,
+                                             profile: WeaknessProfile, ordered: OrderedRoadmap): Promise<number> {
+    const request = commentaryRequest(profile, getLanguageGraphConfig(profile.language), ordered);
+    const commentary = validateCommentary(await deps.comment(request), request.units);
+    const rows = await deps.db.query('SELECT id,skill_id FROM roadmap_items WHERE roadmap_id=$1::uuid ORDER BY order_index', roadmapId);
+    const first = new Map<string, string>();
+    for (const row of rows) if (!first.has(row.skill_id)) first.set(row.skill_id, row.id);
+    const targets = [...commentary.reasons].filter(([skillId]) => first.has(skillId));
+    await deps.db.query('UPDATE roadmaps SET description=$2,updated_at=now() WHERE id=$1::uuid', roadmapId, commentary.summary);
+    if (targets.length) await deps.db.query(
+        "UPDATE roadmap_items SET reason=u.reason,selection_evidence=selection_evidence||'{\"reasonSource\":\"AI\"}'::jsonb,updated_at=now() " +
+        'FROM unnest($2::uuid[],$3::text[]) AS u(id,reason) WHERE roadmap_items.id=u.id AND roadmap_items.roadmap_id=$1::uuid',
+        roadmapId, targets.map(([skillId]) => first.get(skillId)), targets.map(([, reason]) => reason));
+    return targets.length;
 }
 
 /** A6: tạo (một lần) lộ trình từ lượt chẩn đoán đã xong. Gọi lại trả về lộ trình đã tạo. */
@@ -108,8 +124,7 @@ export async function createDiagnosticRoadmap(userId: string, sessionId: string,
         const code = String(error?.message ?? '').split(':', 1)[0] || 'ROADMAP_CATALOG_UNAVAILABLE';
         throw new DiagnosticError(code, 503, 'Mục tiêu này chưa có danh mục bài học cho lộ trình.');
     }
-    // AI chạy trước transaction: không giữ khoá DB trong lúc chờ mạng.
-    const ordered = await orderRoadmap(profile, catalog, deps);
+    const ordered = orderRoadmap(profile, catalog);
     const completions = await deps.completions(userId, catalog);
     const goal = graph.goals.find(item => item.goalId === session.goal_id);
     const bridge = bridgeAssessment(profile);
@@ -141,9 +156,7 @@ export async function createDiagnosticRoadmap(userId: string, sessionId: string,
                 'VALUES(gen_random_uuid(),$1::uuid,$2::"ProgrammingLanguage",$3,$4::uuid,$5,$6,$7,$8,$9,$10,$11,$12,$13::"RoadmapStatus",$14,$15,now()) RETURNING id',
                 userId, catalog.language, catalog.goalId, assessment.id, catalog.graphVersion, DIAGNOSTIC_PROFILE_VERSION, catalog.policyVersion,
                 catalog.mappingVersion, catalog.catalogVersion, catalog.catalogSha256, `Lộ trình ${goal?.title ?? catalog.goalId} từ bài chẩn đoán`,
-                ordered.engine === 'AI_ADVISOR'
-                    ? `AI sắp xếp lộ trình theo kết quả bài chẩn đoán của bạn. ${ordered.summary}`
-                    : 'Lộ trình xếp theo kết quả bài chẩn đoán của bạn: phần còn yếu được ưu tiên, các bài vẫn theo thứ tự chương trình.',
+                templateDescription(profile),
                 completed === items.length ? 'COMPLETED' : 'ACTIVE', items.length, completed);
             // Một lệnh cho mọi mục: chèn từng mục (tới 74 lượt đi-về DB) từng làm giao dịch vượt 20 s.
             const values: unknown[] = [roadmap.id];
@@ -162,7 +175,8 @@ export async function createDiagnosticRoadmap(userId: string, sessionId: string,
                 'VALUES' + rows.join(','), ...values);
             return roadmap.id as string;
         });
-        return { roadmapId, created: true, engine: ordered.engine, fallbackReason: ordered.fallbackReason };
+        deps.background(applyRoadmapCommentary(deps, roadmapId, profile, ordered));
+        return { roadmapId, created: true, engine: ordered.engine, commentary: 'PENDING' as const };
     } catch (error) {
         // Hai yêu cầu cùng lúc: bên thua gặp unique (user_id, idempotency_key) và trả về lộ trình bên thắng đã tạo.
         if (!isUniqueViolation(error)) throw error;
@@ -195,10 +209,11 @@ export async function getRoadmapPractice(userId: string, roadmapItemId: string, 
     if (passed) return { roadmapItemId, status: 'COMPLETED' as const, exercise: null };
     assertOpen(item);
     const candidates = await deps.db.query(
-        'SELECT p.id,p.difficulty,(SELECT count(*) FROM roadmap_practice_attempts a WHERE a.pool_item_id=p.id AND a.user_id=$3::uuid)::int AS served ' +
+        "SELECT p.id,p.difficulty,p.created_at,(p.generator_trace_id LIKE 'bank:%') AS bank," +
+        '(SELECT count(*) FROM roadmap_practice_attempts a WHERE a.pool_item_id=p.id AND a.user_id=$3::uuid)::int AS served ' +
         "FROM diagnostic_pool_items p WHERE p.language=$1 AND p.skill_id=$2 AND p.status='ACTIVE'", item.language, item.skill_id, userId);
     const desired = POOL_DIFFICULTIES.includes(item.selection_evidence?.practiceDifficulty) ? item.selection_evidence.practiceDifficulty : 'EASY';
-    const pick = pickPoolItem(candidates.map(row => ({ id: row.id, difficulty: row.difficulty, servedToUser: Number(row.served) })), desired, deps.random);
+    const pick = pickPoolItem(candidates.map(poolCandidate), desired);
     if (!pick) throw new DiagnosticError('PRACTICE_NOT_READY', 409, 'Bài luyện tập AI cho kỹ năng này đang được tạo và kiểm định; hãy quay lại sau.');
     const [pool] = await deps.db.query('SELECT id,difficulty,artifact FROM diagnostic_pool_items WHERE id=$1::uuid', pick.id);
     await deps.db.query("UPDATE roadmap_items SET content_status='READY'::\"RoadmapContentStatus\",updated_at=now() WHERE id=$1::uuid AND content_status<>'READY'", roadmapItemId);

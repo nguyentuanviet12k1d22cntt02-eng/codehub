@@ -1,0 +1,2769 @@
+{
+ "bankVersion": "diagnostic-bank-v1",
+ "language": "PYTHON",
+ "items": [
+  {
+   "id": "PY-BASICS-01-E",
+   "skill": "PY-BASICS-01",
+   "difficulty": "EASY",
+   "title": "Lời chào sinh nhật",
+   "description": "Đọc tên và tuổi hiện tại của một người. In ra câu chào cho biết sang năm người đó bao nhiêu tuổi.",
+   "inputFormat": "Dòng 1: tên (chuỗi). Dòng 2: tuổi là số nguyên.",
+   "outputFormat": "Một dòng: `Xin chào <tên>, sang năm bạn <tuổi + 1> tuổi.`",
+   "starter": "name = input()\nage = input()\n# Đổi age sang số nguyên rồi in câu chào\n",
+   "solution": "name = input().strip()\nage = int(input())\nprint(f\"Xin chào {name}, sang năm bạn {age + 1} tuổi.\")\n",
+   "pitfall": "input() trả về chuỗi; cộng chuỗi với số sẽ lỗi.",
+   "hint": "Dùng int() để đổi tuổi sang số trước khi cộng.",
+   "mode": "stdio",
+   "constraints": [
+    "0 <= tuổi <= 120"
+   ],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "Xin chào An, sang năm bạn 18 tuổi.",
+     "hidden": false,
+     "boundary": false,
+     "input": "An\n17\n"
+    },
+    {
+     "expected": "Xin chào Bình, sang năm bạn 21 tuổi.",
+     "hidden": false,
+     "boundary": false,
+     "input": "Bình\n20\n"
+    },
+    {
+     "expected": "Xin chào Chi, sang năm bạn 1 tuổi.",
+     "hidden": true,
+     "boundary": true,
+     "input": "Chi\n0\n"
+    },
+    {
+     "expected": "Xin chào Dũng, sang năm bạn 100 tuổi.",
+     "hidden": true,
+     "boundary": false,
+     "input": "Dũng\n99\n"
+    },
+    {
+     "expected": "Xin chào Lan Anh, sang năm bạn 36 tuổi.",
+     "hidden": true,
+     "boundary": false,
+     "input": "Lan Anh\n35\n"
+    }
+   ]
+  },
+  {
+   "id": "PY-BASICS-01-M",
+   "skill": "PY-BASICS-01",
+   "difficulty": "MEDIUM",
+   "title": "Đoán kiểu dữ liệu",
+   "description": "Đọc một giá trị dạng chữ và cho biết Python sẽ hiểu nó là kiểu gì nếu viết trực tiếp trong mã: `True`/`False` là bool; số nguyên (có thể có dấu) là int; số có dấu chấm hoặc dạng mũ (như `1e3`) là float; còn lại là str.",
+   "inputFormat": "Một dòng chứa giá trị (không có khoảng trắng ở hai đầu).",
+   "outputFormat": "Một dòng: `bool`, `int`, `float` hoặc `str`.",
+   "starter": "value = input().strip()\n# In ra bool, int, float hoặc str\n",
+   "solution": "value = input().strip()\nif value in (\"True\", \"False\"):\n    print(\"bool\")\nelse:\n    try:\n        int(value)\n        print(\"int\")\n    except ValueError:\n        try:\n            float(value)\n            print(\"float\")\n        except ValueError:\n            print(\"str\")\n",
+   "pitfall": "`true` viết thường không phải bool trong Python.",
+   "hint": "Thử chuyển đổi theo thứ tự int rồi float, bắt lỗi ValueError.",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "int",
+     "hidden": false,
+     "boundary": false,
+     "input": "42"
+    },
+    {
+     "expected": "float",
+     "hidden": false,
+     "boundary": false,
+     "input": "3.14"
+    },
+    {
+     "expected": "int",
+     "hidden": true,
+     "boundary": true,
+     "input": "-7"
+    },
+    {
+     "expected": "float",
+     "hidden": true,
+     "boundary": false,
+     "input": "1e3"
+    },
+    {
+     "expected": "bool",
+     "hidden": true,
+     "boundary": false,
+     "input": "True"
+    },
+    {
+     "expected": "str",
+     "hidden": true,
+     "boundary": true,
+     "input": "true"
+    },
+    {
+     "expected": "str",
+     "hidden": true,
+     "boundary": false,
+     "input": "abc"
+    }
+   ]
+  },
+  {
+   "id": "PY-BASICS-01-H",
+   "skill": "PY-BASICS-01",
+   "difficulty": "HARD",
+   "title": "Kiểm tra tên biến theo PEP 8",
+   "description": "Đọc một tên và phân loại:\n- `KEYWORD` nếu là từ khoá của Python (như `for`, `class`).\n- `INVALID` nếu không phải tên hợp lệ (ví dụ bắt đầu bằng chữ số, có dấu `-`).\n- `OK` nếu hợp lệ và đúng kiểu snake_case: chỉ gồm chữ thường a-z, chữ số và dấu gạch dưới.\n- `NOT_SNAKE` nếu hợp lệ nhưng không phải snake_case (có chữ hoa).",
+   "inputFormat": "Một dòng chứa tên cần kiểm tra (chỉ ký tự ASCII).",
+   "outputFormat": "Một dòng: `KEYWORD`, `INVALID`, `OK` hoặc `NOT_SNAKE`.",
+   "starter": "import keyword\nname = input().strip()\n",
+   "solution": "import keyword\nname = input().strip()\nif keyword.iskeyword(name):\n    print(\"KEYWORD\")\nelif not name.isidentifier():\n    print(\"INVALID\")\nelif all(c.islower() or c.isdigit() or c == \"_\" for c in name):\n    print(\"OK\")\nelse:\n    print(\"NOT_SNAKE\")\n",
+   "pitfall": "Từ khoá như `class` vẫn có dạng định danh hợp lệ; phải kiểm tra từ khoá trước.",
+   "hint": "Module keyword có hàm iskeyword(); chuỗi có phương thức isidentifier().",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "OK",
+     "hidden": false,
+     "boundary": false,
+     "input": "user_name"
+    },
+    {
+     "expected": "INVALID",
+     "hidden": false,
+     "boundary": false,
+     "input": "2nd_place"
+    },
+    {
+     "expected": "KEYWORD",
+     "hidden": true,
+     "boundary": true,
+     "input": "class"
+    },
+    {
+     "expected": "NOT_SNAKE",
+     "hidden": true,
+     "boundary": false,
+     "input": "userName"
+    },
+    {
+     "expected": "OK",
+     "hidden": true,
+     "boundary": false,
+     "input": "_private"
+    },
+    {
+     "expected": "INVALID",
+     "hidden": true,
+     "boundary": false,
+     "input": "my-var"
+    },
+    {
+     "expected": "NOT_SNAKE",
+     "hidden": true,
+     "boundary": false,
+     "input": "MAX_SIZE"
+    },
+    {
+     "expected": "KEYWORD",
+     "hidden": true,
+     "boundary": true,
+     "input": "None"
+    }
+   ]
+  },
+  {
+   "id": "PY-BASICS-03-E",
+   "skill": "PY-BASICS-03",
+   "difficulty": "EASY",
+   "title": "Bốn phép tính",
+   "description": "Đọc hai số nguyên a và b. In ra tổng, hiệu và tích trên cùng một dòng, cách nhau một dấu cách.",
+   "inputFormat": "Một dòng gồm hai số nguyên a b.",
+   "outputFormat": "Một dòng: `a+b a-b a*b`.",
+   "starter": "a, b = map(int, input().split())\n",
+   "solution": "a, b = map(int, input().split())\nprint(a + b, a - b, a * b)\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "5 1 6",
+     "hidden": false,
+     "boundary": false,
+     "input": "3 2"
+    },
+    {
+     "expected": "6 14 -40",
+     "hidden": false,
+     "boundary": false,
+     "input": "10 -4"
+    },
+    {
+     "expected": "0 0 0",
+     "hidden": true,
+     "boundary": true,
+     "input": "0 0"
+    },
+    {
+     "expected": "-11 1 30",
+     "hidden": true,
+     "boundary": false,
+     "input": "-5 -6"
+    },
+    {
+     "expected": "199999 1 9999900000",
+     "hidden": true,
+     "boundary": false,
+     "input": "100000 99999"
+    }
+   ]
+  },
+  {
+   "id": "PY-BASICS-03-M",
+   "skill": "PY-BASICS-03",
+   "difficulty": "MEDIUM",
+   "title": "Chia lấy nguyên và lấy dư",
+   "description": "Đọc hai số nguyên a và b (b khác 0, có thể âm). In ra thương nguyên `a // b`, số dư `a % b` và `YES` nếu a chia hết cho b, ngược lại `NO`.",
+   "inputFormat": "Một dòng gồm hai số nguyên a b.",
+   "outputFormat": "Một dòng: `thương dư YES|NO`.",
+   "starter": "a, b = map(int, input().split())\n",
+   "solution": "a, b = map(int, input().split())\nprint(a // b, a % b, \"YES\" if a % b == 0 else \"NO\")\n",
+   "pitfall": "Với số âm, // làm tròn xuống (về âm vô cùng), nên -7 // 2 = -4 và -7 % 2 = 1.",
+   "hint": "Không cần tự xử lý dấu, chỉ cần dùng đúng toán tử // và %.",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "3 2 NO",
+     "hidden": false,
+     "boundary": false,
+     "input": "17 5"
+    },
+    {
+     "expected": "5 0 YES",
+     "hidden": false,
+     "boundary": false,
+     "input": "20 4"
+    },
+    {
+     "expected": "-4 1 NO",
+     "hidden": true,
+     "boundary": true,
+     "input": "-7 2"
+    },
+    {
+     "expected": "-4 -1 NO",
+     "hidden": true,
+     "boundary": true,
+     "input": "7 -2"
+    },
+    {
+     "expected": "0 0 YES",
+     "hidden": true,
+     "boundary": false,
+     "input": "0 3"
+    },
+    {
+     "expected": "3 0 YES",
+     "hidden": true,
+     "boundary": false,
+     "input": "-9 -3"
+    }
+   ]
+  },
+  {
+   "id": "PY-BASICS-03-H",
+   "skill": "PY-BASICS-03",
+   "difficulty": "HARD",
+   "title": "Cộng thêm phút vào đồng hồ",
+   "description": "Đồng hồ đang chỉ h giờ m phút. Cộng thêm k phút (k có thể rất lớn). In ra giờ mới theo dạng HH:MM (24 giờ, có số 0 ở đầu) và số ngày đã trôi qua.",
+   "inputFormat": "Một dòng gồm ba số nguyên h m k (0 <= h < 24, 0 <= m < 60, 0 <= k <= 10^12).",
+   "outputFormat": "Một dòng: `HH:MM d` với d là số ngày đã qua.",
+   "starter": "h, m, k = map(int, input().split())\n",
+   "solution": "h, m, k = map(int, input().split())\ntotal = h * 60 + m + k\ndays = total // (24 * 60)\nrest = total % (24 * 60)\nprint(f\"{rest // 60:02d}:{rest % 60:02d} {days}\")\n",
+   "pitfall": "Quên đổi tất cả về phút trước khi chia; quên định dạng 2 chữ số.",
+   "hint": "Đổi giờ hiện tại sang tổng số phút, cộng k, rồi dùng // và %.",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "11:15 0",
+     "hidden": false,
+     "boundary": false,
+     "input": "10 30 45"
+    },
+    {
+     "expected": "00:00 1",
+     "hidden": false,
+     "boundary": true,
+     "input": "23 59 1"
+    },
+    {
+     "expected": "00:00 0",
+     "hidden": true,
+     "boundary": true,
+     "input": "0 0 0"
+    },
+    {
+     "expected": "12:00 1",
+     "hidden": true,
+     "boundary": false,
+     "input": "12 0 1440"
+    },
+    {
+     "expected": "15:45 694444444",
+     "hidden": true,
+     "boundary": false,
+     "input": "5 5 1000000000000"
+    },
+    {
+     "expected": "00:45 1",
+     "hidden": true,
+     "boundary": false,
+     "input": "22 15 150"
+    }
+   ]
+  },
+  {
+   "id": "PY-STRING-02-E",
+   "skill": "PY-STRING-02",
+   "difficulty": "EASY",
+   "title": "Chuẩn hoá họ tên",
+   "description": "Đọc một họ tên có thể thừa khoảng trắng ở hai đầu và viết hoa lộn xộn. In ra họ tên đã bỏ khoảng trắng hai đầu và viết hoa chữ cái đầu mỗi từ.",
+   "inputFormat": "Một dòng chứa họ tên (các từ cách nhau đúng một dấu cách).",
+   "outputFormat": "Một dòng: họ tên đã chuẩn hoá.",
+   "starter": "name = input()\n",
+   "solution": "print(input().strip().title())\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "Nguyen Van An",
+     "hidden": false,
+     "boundary": false,
+     "input": "  nguyen van an  "
+    },
+    {
+     "expected": "Tran Thi Bich",
+     "hidden": false,
+     "boundary": false,
+     "input": "TRAN THI BICH"
+    },
+    {
+     "expected": "Le",
+     "hidden": true,
+     "boundary": true,
+     "input": "le"
+    },
+    {
+     "expected": "Pham Minh",
+     "hidden": true,
+     "boundary": false,
+     "input": "pHaM mInH"
+    },
+    {
+     "expected": "Hoang",
+     "hidden": true,
+     "boundary": false,
+     "input": "   hoang   "
+    }
+   ]
+  },
+  {
+   "id": "PY-STRING-02-M",
+   "skill": "PY-STRING-02",
+   "difficulty": "MEDIUM",
+   "title": "Đảo thứ tự các từ",
+   "description": "Đọc một câu, giữa các từ có thể có nhiều khoảng trắng. In các từ theo thứ tự ngược lại, cách nhau đúng một dấu cách. Nếu câu không có từ nào, in `EMPTY`.",
+   "inputFormat": "Một dòng chứa câu.",
+   "outputFormat": "Một dòng: các từ theo thứ tự đảo ngược, hoặc `EMPTY`.",
+   "starter": "sentence = input()\n",
+   "solution": "words = input().split()\nprint(\" \".join(reversed(words)) if words else \"EMPTY\")\n",
+   "pitfall": "split(' ') giữ lại chuỗi rỗng giữa các khoảng trắng; split() không tham số thì không.",
+   "hint": "Dùng split() rồi join() ngược thứ tự.",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "ngay moi python hoc",
+     "hidden": false,
+     "boundary": false,
+     "input": "hoc python moi ngay"
+    },
+    {
+     "expected": "ban chao xin",
+     "hidden": false,
+     "boundary": false,
+     "input": "  xin   chao  ban "
+    },
+    {
+     "expected": "mot",
+     "hidden": true,
+     "boundary": true,
+     "input": "mot"
+    },
+    {
+     "expected": "EMPTY",
+     "hidden": true,
+     "boundary": true,
+     "input": "   "
+    },
+    {
+     "expected": "e d c b a",
+     "hidden": true,
+     "boundary": false,
+     "input": "a b c d e"
+    }
+   ]
+  },
+  {
+   "id": "PY-STRING-02-H",
+   "skill": "PY-STRING-02",
+   "difficulty": "HARD",
+   "title": "In dòng hoá đơn",
+   "description": "Mỗi dòng đầu vào có dạng `tên;số lượng;đơn giá`. Với mỗi dòng in một dòng hoá đơn gồm 3 cột ngăn bởi `|`:\n- Tên căn trái, rộng 12 ký tự; tên dài hơn 12 ký tự thì cắt còn 11 ký tự và thêm `~`.\n- Số lượng căn phải, rộng 4.\n- Thành tiền = số lượng × đơn giá, căn phải, rộng 12, có dấu phẩy ngăn hàng nghìn.\nDòng cuối in `TONG|<tổng tiền có dấu phẩy>`.",
+   "inputFormat": "Dòng 1: n (1 <= n <= 10). n dòng tiếp theo: `tên;số lượng;đơn giá` (số nguyên không âm).",
+   "outputFormat": "n dòng hoá đơn và một dòng tổng.",
+   "starter": "n = int(input())\n",
+   "solution": "n = int(input())\ntotal = 0\nfor _ in range(n):\n    name, qty, price = input().split(\";\")\n    qty, price = int(qty), int(price)\n    money = qty * price\n    total += money\n    if len(name) > 12:\n        name = name[:11] + \"~\"\n    print(f\"{name:<12}|{qty:>4}|{money:>12,}\")\nprint(f\"TONG|{total:,}\")\n",
+   "pitfall": "Định dạng `,` thêm dấu phẩy hàng nghìn; độ rộng tính cả dấu phẩy.",
+   "hint": "f-string: `{x:<12}`, `{x:>4}`, `{x:>12,}`.",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "But bi      |   3|      15,000\nVo          |  10|     120,000\nTONG|135,000",
+     "hidden": false,
+     "boundary": false,
+     "input": "2\nBut bi;3;5000\nVo;10;12000\n"
+    },
+    {
+     "expected": "Banh mi     |   1|      15,000\nTONG|15,000",
+     "hidden": false,
+     "boundary": false,
+     "input": "1\nBanh mi;1;15000\n"
+    },
+    {
+     "expected": "Sach giao k~|   2|      90,000\nTONG|90,000",
+     "hidden": true,
+     "boundary": true,
+     "input": "1\nSach giao khoa lop 10;2;45000\n"
+    },
+    {
+     "expected": "A           |   0|           0\nBB          |   1|           0\nCCC         |9999| 999,890,001\nTONG|999,890,001",
+     "hidden": true,
+     "boundary": true,
+     "input": "3\nA;0;100\nBB;1;0\nCCC;9999;99999\n"
+    },
+    {
+     "expected": "May tinh bo~|   1|     250,000\nThuoc ke    |  12|      36,000\nTONG|286,000",
+     "hidden": true,
+     "boundary": false,
+     "input": "2\nMay tinh bo tui;1;250000\nThuoc ke;12;3000\n"
+    }
+   ]
+  },
+  {
+   "id": "PY-FLOW-01-E",
+   "skill": "PY-FLOW-01",
+   "difficulty": "EASY",
+   "title": "Dấu của số",
+   "description": "Đọc một số nguyên n. In `DUONG` nếu n > 0, `AM` nếu n < 0, `KHONG` nếu n = 0.",
+   "inputFormat": "Một dòng chứa số nguyên n.",
+   "outputFormat": "Một dòng: `DUONG`, `AM` hoặc `KHONG`.",
+   "starter": "n = int(input())\n",
+   "solution": "n = int(input())\nif n > 0:\n    print(\"DUONG\")\nelif n < 0:\n    print(\"AM\")\nelse:\n    print(\"KHONG\")\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "DUONG",
+     "hidden": false,
+     "boundary": false,
+     "input": "5"
+    },
+    {
+     "expected": "AM",
+     "hidden": false,
+     "boundary": false,
+     "input": "-3"
+    },
+    {
+     "expected": "KHONG",
+     "hidden": true,
+     "boundary": true,
+     "input": "0"
+    },
+    {
+     "expected": "DUONG",
+     "hidden": true,
+     "boundary": false,
+     "input": "1000000"
+    },
+    {
+     "expected": "AM",
+     "hidden": true,
+     "boundary": true,
+     "input": "-1"
+    }
+   ]
+  },
+  {
+   "id": "PY-FLOW-01-M",
+   "skill": "PY-FLOW-01",
+   "difficulty": "MEDIUM",
+   "title": "Số lớn nhất không dùng max",
+   "description": "Đọc ba số nguyên a, b, c. In số lớn nhất. Không được dùng hàm `max` hay `sorted`.",
+   "inputFormat": "Một dòng gồm ba số nguyên.",
+   "outputFormat": "Một dòng: số lớn nhất.",
+   "starter": "a, b, c = map(int, input().split())\n",
+   "solution": "a, b, c = map(int, input().split())\nbest = a\nif b > best:\n    best = b\nif c > best:\n    best = c\nprint(best)\n",
+   "pitfall": "Hai số bằng nhau vẫn phải in đúng giá trị.",
+   "hint": "Giữ một biến 'lớn nhất', so sánh lần lượt.",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [
+    "max",
+    "sorted",
+    "sort"
+   ],
+   "tests": [
+    {
+     "expected": "3",
+     "hidden": false,
+     "boundary": false,
+     "input": "1 2 3"
+    },
+    {
+     "expected": "9",
+     "hidden": false,
+     "boundary": false,
+     "input": "9 4 7"
+    },
+    {
+     "expected": "5",
+     "hidden": true,
+     "boundary": true,
+     "input": "5 5 5"
+    },
+    {
+     "expected": "-1",
+     "hidden": true,
+     "boundary": false,
+     "input": "-1 -8 -3"
+    },
+    {
+     "expected": "9",
+     "hidden": true,
+     "boundary": true,
+     "input": "2 9 9"
+    }
+   ]
+  },
+  {
+   "id": "PY-FLOW-01-H",
+   "skill": "PY-FLOW-01",
+   "difficulty": "HARD",
+   "title": "Ngày hôm sau",
+   "description": "Đọc một ngày hợp lệ `d m y`. In ngày hôm sau theo dạng `d/m/y` (không thêm số 0). Năm nhuận: chia hết cho 400, hoặc chia hết cho 4 nhưng không chia hết cho 100.",
+   "inputFormat": "Một dòng gồm ba số nguyên d m y (1 <= y <= 9999).",
+   "outputFormat": "Một dòng: `d/m/y` của ngày hôm sau.",
+   "starter": "d, m, y = map(int, input().split())\n",
+   "solution": "d, m, y = map(int, input().split())\nleap = y % 400 == 0 or (y % 4 == 0 and y % 100 != 0)\nif m == 2:\n    days = 29 if leap else 28\nelif m in (4, 6, 9, 11):\n    days = 30\nelse:\n    days = 31\nif d < days:\n    d += 1\nelse:\n    d = 1\n    if m == 12:\n        m = 1\n        y += 1\n    else:\n        m += 1\nprint(f\"{d}/{m}/{y}\")\n",
+   "pitfall": "1900 không nhuận, 2000 nhuận.",
+   "hint": "Tính số ngày của tháng trước, rồi xét có sang tháng/năm mới không.",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "15/12/2026",
+     "hidden": false,
+     "boundary": false,
+     "input": "14 12 2026"
+    },
+    {
+     "expected": "1/1/2027",
+     "hidden": false,
+     "boundary": true,
+     "input": "31 12 2026"
+    },
+    {
+     "expected": "29/2/2024",
+     "hidden": true,
+     "boundary": false,
+     "input": "28 2 2024"
+    },
+    {
+     "expected": "1/3/2023",
+     "hidden": true,
+     "boundary": false,
+     "input": "28 2 2023"
+    },
+    {
+     "expected": "1/3/2000",
+     "hidden": true,
+     "boundary": true,
+     "input": "29 2 2000"
+    },
+    {
+     "expected": "1/3/1900",
+     "hidden": true,
+     "boundary": true,
+     "input": "28 2 1900"
+    },
+    {
+     "expected": "1/5/2025",
+     "hidden": true,
+     "boundary": false,
+     "input": "30 4 2025"
+    }
+   ]
+  },
+  {
+   "id": "PY-FLOW-03-E",
+   "skill": "PY-FLOW-03",
+   "difficulty": "EASY",
+   "title": "Tổng từ 1 đến n",
+   "description": "Đọc số nguyên n. Dùng vòng lặp for để tính tổng 1 + 2 + ... + n và in ra.",
+   "inputFormat": "Một dòng chứa n (0 <= n <= 10^6).",
+   "outputFormat": "Một dòng: tổng.",
+   "starter": "n = int(input())\ntotal = 0\n",
+   "solution": "n = int(input())\ntotal = 0\nfor i in range(1, n + 1):\n    total += i\nprint(total)\n",
+   "pitfall": "range(1, n) dừng ở n-1.",
+   "hint": "range(1, n + 1).",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "for"
+   ],
+   "forbidden": [
+    "sum"
+   ],
+   "tests": [
+    {
+     "expected": "15",
+     "hidden": false,
+     "boundary": false,
+     "input": "5"
+    },
+    {
+     "expected": "55",
+     "hidden": false,
+     "boundary": false,
+     "input": "10"
+    },
+    {
+     "expected": "0",
+     "hidden": true,
+     "boundary": true,
+     "input": "0"
+    },
+    {
+     "expected": "1",
+     "hidden": true,
+     "boundary": true,
+     "input": "1"
+    },
+    {
+     "expected": "500000500000",
+     "hidden": true,
+     "boundary": false,
+     "input": "1000000"
+    }
+   ]
+  },
+  {
+   "id": "PY-FLOW-03-M",
+   "skill": "PY-FLOW-03",
+   "difficulty": "MEDIUM",
+   "title": "Chẵn và lẻ",
+   "description": "Đọc một dãy số nguyên. In số lượng số chẵn và tổng các số lẻ.",
+   "inputFormat": "Một dòng gồm các số nguyên cách nhau bởi dấu cách (ít nhất 1 số).",
+   "outputFormat": "Một dòng: `số_lượng_chẵn tổng_lẻ`.",
+   "starter": "numbers = list(map(int, input().split()))\n",
+   "solution": "numbers = list(map(int, input().split()))\neven = 0\nodd_sum = 0\nfor x in numbers:\n    if x % 2 == 0:\n        even += 1\n    else:\n        odd_sum += x\nprint(even, odd_sum)\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "for"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "2 9",
+     "hidden": false,
+     "boundary": false,
+     "input": "1 2 3 4 5"
+    },
+    {
+     "expected": "3 0",
+     "hidden": false,
+     "boundary": false,
+     "input": "2 4 6"
+    },
+    {
+     "expected": "0 7",
+     "hidden": true,
+     "boundary": true,
+     "input": "7"
+    },
+    {
+     "expected": "2 2",
+     "hidden": true,
+     "boundary": false,
+     "input": "-3 -2 0 5"
+    },
+    {
+     "expected": "1 0",
+     "hidden": true,
+     "boundary": true,
+     "input": "0"
+    }
+   ]
+  },
+  {
+   "id": "PY-FLOW-03-H",
+   "skill": "PY-FLOW-03",
+   "difficulty": "HARD",
+   "title": "Số nguyên tố trong đoạn",
+   "description": "Đọc hai số nguyên a và b. Đếm các số nguyên tố trong đoạn [a, b] và in thêm số nguyên tố lớn nhất trong đoạn. Nếu không có, in `0 NONE`.",
+   "inputFormat": "Một dòng gồm a b (1 <= a <= b <= 100000).",
+   "outputFormat": "Một dòng: `số_lượng lớn_nhất` hoặc `0 NONE`.",
+   "starter": "a, b = map(int, input().split())\n",
+   "solution": "a, b = map(int, input().split())\ncount = 0\nlargest = None\nfor n in range(max(a, 2), b + 1):\n    prime = True\n    for d in range(2, int(n ** 0.5) + 1):\n        if n % d == 0:\n            prime = False\n            break\n    if prime:\n        count += 1\n        largest = n\nprint(count, largest if largest is not None else \"NONE\")\n",
+   "pitfall": "1 không phải số nguyên tố; xét ước tới căn bậc hai để không quá thời gian.",
+   "hint": "Với mỗi n, thử chia cho d từ 2 tới int(n**0.5).",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "for"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "4 7",
+     "hidden": false,
+     "boundary": false,
+     "input": "1 10"
+    },
+    {
+     "expected": "4 19",
+     "hidden": false,
+     "boundary": false,
+     "input": "10 20"
+    },
+    {
+     "expected": "0 NONE",
+     "hidden": true,
+     "boundary": true,
+     "input": "1 1"
+    },
+    {
+     "expected": "0 NONE",
+     "hidden": true,
+     "boundary": true,
+     "input": "24 28"
+    },
+    {
+     "expected": "9592 99991",
+     "hidden": true,
+     "boundary": false,
+     "input": "1 100000"
+    },
+    {
+     "expected": "1 99991",
+     "hidden": true,
+     "boundary": false,
+     "input": "99990 100000"
+    }
+   ]
+  },
+  {
+   "id": "PY-LIST-01-E",
+   "skill": "PY-LIST-01",
+   "difficulty": "EASY",
+   "title": "Đầu, cuối và độ dài",
+   "description": "Đọc một danh sách số nguyên. In độ dài danh sách, phần tử đầu và phần tử cuối.",
+   "inputFormat": "Một dòng gồm các số nguyên (ít nhất 1 số).",
+   "outputFormat": "Một dòng: `độ_dài đầu cuối`.",
+   "starter": "items = input().split()\n",
+   "solution": "items = input().split()\nprint(len(items), items[0], items[-1])\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "6 4 42",
+     "hidden": false,
+     "boundary": false,
+     "input": "4 8 15 16 23 42"
+    },
+    {
+     "expected": "2 7 1",
+     "hidden": false,
+     "boundary": false,
+     "input": "7 1"
+    },
+    {
+     "expected": "1 9 9",
+     "hidden": true,
+     "boundary": true,
+     "input": "9"
+    },
+    {
+     "expected": "3 -1 -3",
+     "hidden": true,
+     "boundary": false,
+     "input": "-1 -2 -3"
+    },
+    {
+     "expected": "4 0 5",
+     "hidden": true,
+     "boundary": false,
+     "input": "0 0 0 5"
+    }
+   ]
+  },
+  {
+   "id": "PY-LIST-01-M",
+   "skill": "PY-LIST-01",
+   "difficulty": "MEDIUM",
+   "title": "Xoá mọi lần xuất hiện",
+   "description": "Đọc một danh sách số nguyên và một số x. Xoá mọi phần tử bằng x rồi in danh sách còn lại. Nếu danh sách rỗng, in `EMPTY`.",
+   "inputFormat": "Dòng 1: các số nguyên. Dòng 2: số nguyên x.",
+   "outputFormat": "Một dòng: các phần tử còn lại cách nhau một dấu cách, hoặc `EMPTY`.",
+   "starter": "items = list(map(int, input().split()))\nx = int(input())\n",
+   "solution": "items = list(map(int, input().split()))\nx = int(input())\nkept = [v for v in items if v != x]\nprint(\" \".join(map(str, kept)) if kept else \"EMPTY\")\n",
+   "pitfall": "Xoá trong lúc đang duyệt chính danh sách đó sẽ bỏ sót phần tử.",
+   "hint": "Tạo danh sách mới chỉ gồm phần tử khác x.",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "1 3 4",
+     "hidden": false,
+     "boundary": false,
+     "input": "1 2 3 2 4\n2\n"
+    },
+    {
+     "expected": "5 6 7",
+     "hidden": false,
+     "boundary": false,
+     "input": "5 6 7\n9\n"
+    },
+    {
+     "expected": "EMPTY",
+     "hidden": true,
+     "boundary": true,
+     "input": "3 3 3\n3\n"
+    },
+    {
+     "expected": "2",
+     "hidden": true,
+     "boundary": false,
+     "input": "1 1 2 1\n1\n"
+    },
+    {
+     "expected": "0",
+     "hidden": true,
+     "boundary": true,
+     "input": "0\n1\n"
+    }
+   ]
+  },
+  {
+   "id": "PY-LIST-01-H",
+   "skill": "PY-LIST-01",
+   "difficulty": "HARD",
+   "title": "Mô phỏng danh sách bằng lệnh",
+   "description": "Bắt đầu với danh sách rỗng, thực hiện q lệnh:\n- `append x`: thêm x vào cuối.\n- `insert i x`: chèn x vào vị trí i (giống list.insert).\n- `remove x`: xoá lần xuất hiện đầu tiên của x; nếu không có thì bỏ qua.\n- `pop`: bỏ phần tử cuối; nếu danh sách rỗng thì bỏ qua.\n- `print`: in danh sách, các phần tử cách nhau một dấu cách, hoặc `EMPTY` nếu rỗng.",
+   "inputFormat": "Dòng 1: q (1 <= q <= 50). q dòng tiếp: các lệnh.",
+   "outputFormat": "Mỗi lệnh `print` in một dòng.",
+   "starter": "q = int(input())\nitems = []\n",
+   "solution": "q = int(input())\nitems = []\nfor _ in range(q):\n    parts = input().split()\n    cmd = parts[0]\n    if cmd == \"append\":\n        items.append(int(parts[1]))\n    elif cmd == \"insert\":\n        items.insert(int(parts[1]), int(parts[2]))\n    elif cmd == \"remove\":\n        if int(parts[1]) in items:\n            items.remove(int(parts[1]))\n    elif cmd == \"pop\":\n        if items:\n            items.pop()\n    else:\n        print(\" \".join(map(str, items)) if items else \"EMPTY\")\n",
+   "pitfall": "remove() báo lỗi nếu không có phần tử; insert với chỉ số âm hoặc quá lớn vẫn hợp lệ.",
+   "hint": "Kiểm tra `x in items` trước khi remove.",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "5 1 2",
+     "hidden": false,
+     "boundary": false,
+     "input": "5\nappend 1\nappend 2\ninsert 0 5\nprint\npop\n"
+    },
+    {
+     "expected": "EMPTY",
+     "hidden": false,
+     "boundary": true,
+     "input": "4\nappend 3\nremove 3\nprint\npop\n"
+    },
+    {
+     "expected": "2 1\n2 1 9",
+     "hidden": true,
+     "boundary": false,
+     "input": "7\nappend 1\nappend 2\nappend 1\nremove 1\nprint\ninsert 10 9\nprint\n"
+    },
+    {
+     "expected": "EMPTY",
+     "hidden": true,
+     "boundary": true,
+     "input": "3\npop\nremove 4\nprint\n"
+    },
+    {
+     "expected": "7 4\nEMPTY",
+     "hidden": true,
+     "boundary": false,
+     "input": "6\nappend 4\ninsert -1 7\nprint\npop\npop\nprint\n"
+    }
+   ]
+  },
+  {
+   "id": "PY-DICT-01-E",
+   "skill": "PY-DICT-01",
+   "difficulty": "EASY",
+   "title": "Tra điểm theo tên",
+   "description": "Dòng đầu là danh sách `tên:điểm` ngăn bởi dấu phẩy. Dòng hai là một tên. In điểm của tên đó, hoặc `KHONG CO` nếu không có.",
+   "inputFormat": "Dòng 1: các cặp `tên:điểm` ngăn bởi dấu phẩy. Dòng 2: tên cần tra.",
+   "outputFormat": "Một dòng: điểm hoặc `KHONG CO`.",
+   "starter": "pairs = input().split(\",\")\nname = input().strip()\n",
+   "solution": "scores = {}\nfor pair in input().split(\",\"):\n    key, value = pair.split(\":\")\n    scores[key.strip()] = value.strip()\nprint(scores.get(input().strip(), \"KHONG CO\"))\n",
+   "pitfall": "Khoá phân biệt chữ hoa, chữ thường.",
+   "hint": "dict.get(key, mặc_định).",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "7",
+     "hidden": false,
+     "boundary": false,
+     "input": "an:8,binh:7,chi:9\nbinh\n"
+    },
+    {
+     "expected": "KHONG CO",
+     "hidden": false,
+     "boundary": false,
+     "input": "an:8,binh:7\ndung\n"
+    },
+    {
+     "expected": "10",
+     "hidden": true,
+     "boundary": true,
+     "input": "an:10\nan\n"
+    },
+    {
+     "expected": "3",
+     "hidden": true,
+     "boundary": false,
+     "input": "x:1,y:2,z:3\nz\n"
+    },
+    {
+     "expected": "6",
+     "hidden": true,
+     "boundary": true,
+     "input": "an:5,An:6\nAn\n"
+    }
+   ]
+  },
+  {
+   "id": "PY-DICT-01-M",
+   "skill": "PY-DICT-01",
+   "difficulty": "MEDIUM",
+   "title": "Đếm tần suất từ",
+   "description": "Đọc một câu. In mỗi từ khác nhau kèm số lần xuất hiện, theo thứ tự lần đầu xuất hiện. Không phân biệt hoa thường (đổi hết sang chữ thường).",
+   "inputFormat": "Một dòng chứa câu (ít nhất một từ).",
+   "outputFormat": "Mỗi dòng: `từ số_lần`.",
+   "starter": "words = input().lower().split()\n",
+   "solution": "counts = {}\nfor w in input().lower().split():\n    counts[w] = counts.get(w, 0) + 1\nfor w, c in counts.items():\n    print(w, c)\n",
+   "pitfall": "Từ điển giữ thứ tự chèn từ Python 3.7.",
+   "hint": "counts[w] = counts.get(w, 0) + 1.",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "the 2\ncat 1\nand 1\nhat 1",
+     "hidden": false,
+     "boundary": false,
+     "input": "the cat and the hat"
+    },
+    {
+     "expected": "a 3\nb 1",
+     "hidden": false,
+     "boundary": false,
+     "input": "A a A b"
+    },
+    {
+     "expected": "one 1",
+     "hidden": true,
+     "boundary": true,
+     "input": "one"
+    },
+    {
+     "expected": "x 1\ny 1\nz 1",
+     "hidden": true,
+     "boundary": false,
+     "input": "x y z"
+    },
+    {
+     "expected": "hoc 3\nnua 1",
+     "hidden": true,
+     "boundary": true,
+     "input": "Hoc hoc HOC nua"
+    }
+   ]
+  },
+  {
+   "id": "PY-DICT-01-H",
+   "skill": "PY-DICT-01",
+   "difficulty": "HARD",
+   "title": "Nhóm các từ đảo chữ",
+   "description": "Đọc một dãy từ. Gom các từ là đảo chữ của nhau (cùng các chữ cái, khác thứ tự) vào một nhóm. In mỗi nhóm trên một dòng, các nhóm theo thứ tự từ đầu tiên của nhóm xuất hiện, trong nhóm giữ thứ tự đầu vào.",
+   "inputFormat": "Một dòng gồm các từ chữ thường cách nhau bởi dấu cách.",
+   "outputFormat": "Mỗi dòng là một nhóm, các từ cách nhau một dấu cách.",
+   "starter": "words = input().split()\n",
+   "solution": "groups = {}\nfor w in input().split():\n    key = tuple(sorted(w))\n    groups.setdefault(key, []).append(w)\nfor g in groups.values():\n    print(\" \".join(g))\n",
+   "pitfall": "list không dùng làm khoá dict được (không hashable); dùng tuple hoặc chuỗi đã sắp xếp.",
+   "hint": "Khoá của nhóm: tuple(sorted(w)).",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "eat tea ate\ntan nat\nbat",
+     "hidden": false,
+     "boundary": false,
+     "input": "eat tea tan ate nat bat"
+    },
+    {
+     "expected": "abc bca cab\nxyz",
+     "hidden": false,
+     "boundary": false,
+     "input": "abc bca cab xyz"
+    },
+    {
+     "expected": "a",
+     "hidden": true,
+     "boundary": true,
+     "input": "a"
+    },
+    {
+     "expected": "ab ba ab",
+     "hidden": true,
+     "boundary": true,
+     "input": "ab ba ab"
+    },
+    {
+     "expected": "listen silent enlist\ngoogle gogole",
+     "hidden": true,
+     "boundary": false,
+     "input": "listen silent enlist google gogole"
+    }
+   ]
+  },
+  {
+   "id": "PY-FUNC-01-E",
+   "skill": "PY-FUNC-01",
+   "difficulty": "EASY",
+   "title": "Diện tích và chu vi",
+   "description": "Viết hàm `solution(width, height)` trả về danh sách `[diện_tích, chu_vi]` của hình chữ nhật.",
+   "inputFormat": "Hàm nhận hai số nguyên width, height (>= 0).",
+   "outputFormat": "Giá trị trả về: danh sách hai số nguyên.",
+   "starter": "def solution(width, height):\n    pass\n",
+   "solution": "def solution(width, height):\n    return [width * height, 2 * (width + height)]\n",
+   "pitfall": "In ra màn hình thay vì return thì bộ chấm không nhận kết quả.",
+   "hint": "Dùng return với một list.",
+   "mode": "function",
+   "constraints": [],
+   "required": [
+    "function"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "[12, 14]",
+     "hidden": false,
+     "boundary": false,
+     "arguments": [
+      3,
+      4
+     ],
+     "callStyle": "spread"
+    },
+    {
+     "expected": "[25, 20]",
+     "hidden": false,
+     "boundary": false,
+     "arguments": [
+      5,
+      5
+     ],
+     "callStyle": "spread"
+    },
+    {
+     "expected": "[0, 14]",
+     "hidden": true,
+     "boundary": true,
+     "arguments": [
+      0,
+      7
+     ],
+     "callStyle": "spread"
+    },
+    {
+     "expected": "[1, 4]",
+     "hidden": true,
+     "boundary": false,
+     "arguments": [
+      1,
+      1
+     ],
+     "callStyle": "spread"
+    },
+    {
+     "expected": "[25000, 700]",
+     "hidden": true,
+     "boundary": false,
+     "arguments": [
+      100,
+      250
+     ],
+     "callStyle": "spread"
+    }
+   ],
+   "entrypoint": "solution"
+  },
+  {
+   "id": "PY-FUNC-01-M",
+   "skill": "PY-FUNC-01",
+   "difficulty": "MEDIUM",
+   "title": "Chuỗi đối xứng",
+   "description": "Viết hàm `solution(text)` trả về `True` nếu chuỗi đối xứng khi chỉ xét chữ và số, bỏ qua hoa thường; ngược lại `False`.",
+   "inputFormat": "Hàm nhận một chuỗi.",
+   "outputFormat": "Giá trị trả về: True hoặc False.",
+   "starter": "def solution(text):\n    pass\n",
+   "solution": "def solution(text):\n    clean = [c.lower() for c in text if c.isalnum()]\n    return clean == clean[::-1]\n",
+   "pitfall": "",
+   "hint": "Lọc ký tự bằng isalnum(), so sánh với chuỗi đảo.",
+   "mode": "function",
+   "constraints": [],
+   "required": [
+    "function"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "true",
+     "hidden": false,
+     "boundary": false,
+     "arguments": [
+      "A man, a plan, a canal: Panama"
+     ],
+     "callStyle": "spread"
+    },
+    {
+     "expected": "false",
+     "hidden": false,
+     "boundary": false,
+     "arguments": [
+      "hello"
+     ],
+     "callStyle": "spread"
+    },
+    {
+     "expected": "true",
+     "hidden": true,
+     "boundary": true,
+     "arguments": [
+      ""
+     ],
+     "callStyle": "spread"
+    },
+    {
+     "expected": "true",
+     "hidden": true,
+     "boundary": false,
+     "arguments": [
+      "No 'x' in Nixon"
+     ],
+     "callStyle": "spread"
+    },
+    {
+     "expected": "false",
+     "hidden": true,
+     "boundary": true,
+     "arguments": [
+      "ab"
+     ],
+     "callStyle": "spread"
+    },
+    {
+     "expected": "true",
+     "hidden": true,
+     "boundary": false,
+     "arguments": [
+      "12321"
+     ],
+     "callStyle": "spread"
+    }
+   ],
+   "entrypoint": "solution"
+  },
+  {
+   "id": "PY-FUNC-01-H",
+   "skill": "PY-FUNC-01",
+   "difficulty": "HARD",
+   "title": "Phân tích thừa số nguyên tố",
+   "description": "Viết hàm `solution(n)` trả về danh sách các thừa số nguyên tố của n theo thứ tự tăng dần, lặp lại theo số mũ. Với n = 1 trả về danh sách rỗng.",
+   "inputFormat": "Hàm nhận số nguyên n (1 <= n <= 10^12).",
+   "outputFormat": "Giá trị trả về: danh sách số nguyên.",
+   "starter": "def solution(n):\n    pass\n",
+   "solution": "def solution(n):\n    result = []\n    d = 2\n    while d * d <= n:\n        while n % d == 0:\n            result.append(d)\n            n //= d\n        d += 1\n    if n > 1:\n        result.append(n)\n    return result\n",
+   "pitfall": "Duyệt tới n thay vì căn n sẽ quá thời gian với n lớn.",
+   "hint": "Chia hết cho d thì chia mãi; dừng khi d*d > n.",
+   "mode": "function",
+   "constraints": [],
+   "required": [
+    "function"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "[2, 2, 3]",
+     "hidden": false,
+     "boundary": false,
+     "arguments": [
+      12
+     ],
+     "callStyle": "spread"
+    },
+    {
+     "expected": "[97]",
+     "hidden": false,
+     "boundary": false,
+     "arguments": [
+      97
+     ],
+     "callStyle": "spread"
+    },
+    {
+     "expected": "[]",
+     "hidden": true,
+     "boundary": true,
+     "arguments": [
+      1
+     ],
+     "callStyle": "spread"
+    },
+    {
+     "expected": "[2, 2, 2, 2, 2, 2, 2, 2, 2, 2]",
+     "hidden": true,
+     "boundary": false,
+     "arguments": [
+      1024
+     ],
+     "callStyle": "spread"
+    },
+    {
+     "expected": "[999999000001]",
+     "hidden": true,
+     "boundary": true,
+     "arguments": [
+      999999000001
+     ],
+     "callStyle": "spread"
+    },
+    {
+     "expected": "[71, 839, 1471, 6857]",
+     "hidden": true,
+     "boundary": false,
+     "arguments": [
+      600851475143
+     ],
+     "callStyle": "spread"
+    }
+   ],
+   "entrypoint": "solution"
+  },
+  {
+   "id": "PY-EXC-01-E",
+   "skill": "PY-EXC-01",
+   "difficulty": "EASY",
+   "title": "Cộng hai số an toàn",
+   "description": "Đọc hai dòng. Nếu cả hai là số nguyên, in tổng. Nếu có dòng không phải số nguyên, in `LOI: khong phai so nguyen`.",
+   "inputFormat": "Hai dòng, mỗi dòng một giá trị.",
+   "outputFormat": "Một dòng: tổng hoặc thông báo lỗi.",
+   "starter": "a = input()\nb = input()\n",
+   "solution": "try:\n    a = int(input())\n    b = int(input())\n    print(a + b)\nexcept ValueError:\n    print(\"LOI: khong phai so nguyen\")\n",
+   "pitfall": "int('2.5') cũng gây ValueError.",
+   "hint": "Đặt cả hai lần int() trong khối try, bắt ValueError.",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "7",
+     "hidden": false,
+     "boundary": false,
+     "input": "3\n4\n"
+    },
+    {
+     "expected": "LOI: khong phai so nguyen",
+     "hidden": false,
+     "boundary": false,
+     "input": "3\nbon\n"
+    },
+    {
+     "expected": "LOI: khong phai so nguyen",
+     "hidden": true,
+     "boundary": true,
+     "input": "abc\n1\n"
+    },
+    {
+     "expected": "0",
+     "hidden": true,
+     "boundary": false,
+     "input": "-10\n10\n"
+    },
+    {
+     "expected": "LOI: khong phai so nguyen",
+     "hidden": true,
+     "boundary": true,
+     "input": "2.5\n1\n"
+    }
+   ]
+  },
+  {
+   "id": "PY-EXC-01-M",
+   "skill": "PY-EXC-01",
+   "difficulty": "MEDIUM",
+   "title": "Phép chia có kiểm tra",
+   "description": "Đọc hai giá trị a và b trên một dòng. In a / b làm tròn 2 chữ số. Nếu b bằng 0 in `LOI: chia cho 0`; nếu dữ liệu không phải số in `LOI: du lieu khong hop le`.",
+   "inputFormat": "Một dòng gồm hai giá trị.",
+   "outputFormat": "Một dòng: kết quả với 2 chữ số thập phân, hoặc thông báo lỗi.",
+   "starter": "parts = input().split()\n",
+   "solution": "try:\n    a, b = map(float, input().split())\n    print(f\"{a / b:.2f}\")\nexcept ZeroDivisionError:\n    print(\"LOI: chia cho 0\")\nexcept ValueError:\n    print(\"LOI: du lieu khong hop le\")\n",
+   "pitfall": "Thiếu một giá trị cũng là ValueError khi tách ra hai biến.",
+   "hint": "Mỗi loại lỗi một khối except riêng.",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "2.50",
+     "hidden": false,
+     "boundary": false,
+     "input": "10 4"
+    },
+    {
+     "expected": "LOI: chia cho 0",
+     "hidden": false,
+     "boundary": false,
+     "input": "1 0"
+    },
+    {
+     "expected": "LOI: du lieu khong hop le",
+     "hidden": true,
+     "boundary": true,
+     "input": "x 2"
+    },
+    {
+     "expected": "-3.50",
+     "hidden": true,
+     "boundary": false,
+     "input": "-7 2"
+    },
+    {
+     "expected": "LOI: du lieu khong hop le",
+     "hidden": true,
+     "boundary": true,
+     "input": "5"
+    },
+    {
+     "expected": "0.00",
+     "hidden": true,
+     "boundary": false,
+     "input": "0 3"
+    }
+   ]
+  },
+  {
+   "id": "PY-EXC-01-H",
+   "skill": "PY-EXC-01",
+   "difficulty": "HARD",
+   "title": "Máy tính chịu lỗi",
+   "description": "Đọc q dòng, mỗi dòng có dạng `a op b` với op là một trong `+ - * /`. Với mỗi dòng in kết quả (số nguyên với + - *, số thực 2 chữ số với /). Nếu a hoặc b không phải số nguyên in `LOI DU LIEU`; chia cho 0 in `LOI CHIA 0`; op khác in `LOI PHEP TOAN`; dòng không đủ 3 phần in `LOI DINH DANG`. Một dòng lỗi không làm dừng các dòng sau.",
+   "inputFormat": "Dòng 1: q (1 <= q <= 20). q dòng tiếp: các phép tính.",
+   "outputFormat": "q dòng kết quả.",
+   "starter": "q = int(input())\n",
+   "solution": "q = int(input())\nfor _ in range(q):\n    parts = input().split()\n    try:\n        if len(parts) != 3:\n            print(\"LOI DINH DANG\")\n            continue\n        a, op, b = int(parts[0]), parts[1], int(parts[2])\n        if op == \"+\":\n            print(a + b)\n        elif op == \"-\":\n            print(a - b)\n        elif op == \"*\":\n            print(a * b)\n        elif op == \"/\":\n            print(f\"{a / b:.2f}\")\n        else:\n            print(\"LOI PHEP TOAN\")\n    except ValueError:\n        print(\"LOI DU LIEU\")\n    except ZeroDivisionError:\n        print(\"LOI CHIA 0\")\n",
+   "pitfall": "Bọc try bên trong vòng lặp để một dòng lỗi không dừng cả chương trình.",
+   "hint": "Kiểm tra số phần trước, rồi int(), rồi phép toán.",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "3\n1.50\nLOI DU LIEU",
+     "hidden": false,
+     "boundary": false,
+     "input": "3\n1 + 2\n6 / 4\n5 * x\n"
+    },
+    {
+     "expected": "LOI CHIA 0\nLOI PHEP TOAN",
+     "hidden": false,
+     "boundary": false,
+     "input": "2\n7 / 0\n8 % 3\n"
+    },
+    {
+     "expected": "LOI DINH DANG",
+     "hidden": true,
+     "boundary": true,
+     "input": "1\n9 -\n"
+    },
+    {
+     "expected": "-10\nLOI DU LIEU\n9\n0.33",
+     "hidden": true,
+     "boundary": false,
+     "input": "4\n10 - 20\nabc + 1\n3 * 3\n1 / 3\n"
+    },
+    {
+     "expected": "0.00\n16",
+     "hidden": true,
+     "boundary": true,
+     "input": "2\n0 / 5\n-4 * -4\n"
+    }
+   ]
+  },
+  {
+   "id": "PY-IO-01-E",
+   "skill": "PY-IO-01",
+   "difficulty": "EASY",
+   "title": "Ghi rồi đọc lại tệp",
+   "description": "Đọc n dòng văn bản, ghi chúng vào tệp `notes.txt` bằng `with open(...)`. Sau đó mở lại tệp, đọc và in số dòng cùng dòng cuối cùng.",
+   "inputFormat": "Dòng 1: n (1 <= n <= 20). n dòng tiếp: nội dung.",
+   "outputFormat": "Một dòng: `số_dòng dòng_cuối`.",
+   "starter": "n = int(input())\nlines = [input() for _ in range(n)]\n",
+   "solution": "n = int(input())\nlines = [input() for _ in range(n)]\nwith open(\"notes.txt\", \"w\", encoding=\"utf-8\") as f:\n    for line in lines:\n        f.write(line + \"\\n\")\nwith open(\"notes.txt\", encoding=\"utf-8\") as f:\n    saved = f.read().splitlines()\nprint(len(saved), saved[-1])\n",
+   "pitfall": "Quên ký tự xuống dòng khi ghi sẽ gộp các dòng.",
+   "hint": "with open('notes.txt', 'w') as f: f.write(line + '\\n').",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "open"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "2 tam biet",
+     "hidden": false,
+     "boundary": false,
+     "input": "2\nxin chao\ntam biet\n"
+    },
+    {
+     "expected": "1 mot dong",
+     "hidden": false,
+     "boundary": true,
+     "input": "1\nmot dong\n"
+    },
+    {
+     "expected": "3 c",
+     "hidden": true,
+     "boundary": false,
+     "input": "3\na\nb\nc\n"
+    },
+    {
+     "expected": "4 ngay",
+     "hidden": true,
+     "boundary": false,
+     "input": "4\nhoc\npython\nmoi\nngay\n"
+    }
+   ]
+  },
+  {
+   "id": "PY-IO-01-M",
+   "skill": "PY-IO-01",
+   "difficulty": "MEDIUM",
+   "title": "Nối thêm vào tệp nhật ký",
+   "description": "Tệp `log.txt` được tạo với dòng `START`. Đọc q dòng sự kiện và nối thêm từng dòng vào cuối tệp (chế độ `a`). Cuối cùng đọc tệp và in số dòng chứa chữ `ERROR` cùng tổng số dòng trong tệp.",
+   "inputFormat": "Dòng 1: q (1 <= q <= 20). q dòng tiếp: sự kiện.",
+   "outputFormat": "Một dòng: `số_dòng_ERROR tổng_số_dòng`.",
+   "starter": "with open(\"log.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"START\\n\")\nq = int(input())\n",
+   "solution": "with open(\"log.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"START\\n\")\nq = int(input())\nfor _ in range(q):\n    event = input()\n    with open(\"log.txt\", \"a\", encoding=\"utf-8\") as f:\n        f.write(event + \"\\n\")\nwith open(\"log.txt\", encoding=\"utf-8\") as f:\n    rows = f.read().splitlines()\nprint(sum(1 for r in rows if \"ERROR\" in r), len(rows))\n",
+   "pitfall": "Chế độ `w` xoá nội dung cũ; muốn nối thêm phải dùng `a`.",
+   "hint": "open('log.txt', 'a').",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "open"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "1 4",
+     "hidden": false,
+     "boundary": false,
+     "input": "3\nINFO ok\nERROR disk\nINFO done\n"
+    },
+    {
+     "expected": "0 2",
+     "hidden": false,
+     "boundary": true,
+     "input": "1\nINFO only\n"
+    },
+    {
+     "expected": "2 3",
+     "hidden": true,
+     "boundary": false,
+     "input": "2\nERROR a\nERROR b\n"
+    },
+    {
+     "expected": "1 5",
+     "hidden": true,
+     "boundary": true,
+     "input": "4\nerror lower\nERROR up\nWARN x\nINFO\n"
+    }
+   ]
+  },
+  {
+   "id": "PY-IO-01-H",
+   "skill": "PY-IO-01",
+   "difficulty": "HARD",
+   "title": "Tổng hợp tệp CSV",
+   "description": "Ghi các dòng đầu vào (dạng CSV `ten,lop,diem`) vào tệp `scores.csv`. Sau đó đọc lại tệp, bỏ dòng tiêu đề, tính điểm trung bình mỗi lớp (2 chữ số thập phân) và in theo tên lớp tăng dần. Dòng có điểm không phải số thì bỏ qua và đếm số dòng bị bỏ.",
+   "inputFormat": "Dòng 1: n (1 <= n <= 30). n dòng tiếp: dòng tiêu đề `ten,lop,diem` rồi các dòng dữ liệu.",
+   "outputFormat": "Mỗi lớp một dòng `lop trung_binh`; dòng cuối `BO QUA k`.",
+   "starter": "n = int(input())\nrows = [input() for _ in range(n)]\n",
+   "solution": "n = int(input())\nrows = [input() for _ in range(n)]\nwith open(\"scores.csv\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"\\n\".join(rows) + \"\\n\")\ntotals = {}\nskipped = 0\nwith open(\"scores.csv\", encoding=\"utf-8\") as f:\n    lines = f.read().splitlines()[1:]\nfor line in lines:\n    name, group, score = line.split(\",\")\n    try:\n        value = float(score)\n    except ValueError:\n        skipped += 1\n        continue\n    s, c = totals.get(group, (0.0, 0))\n    totals[group] = (s + value, c + 1)\nfor group in sorted(totals):\n    s, c = totals[group]\n    print(f\"{group} {s / c:.2f}\")\nprint(\"BO QUA\", skipped)\n",
+   "pitfall": "Lớp chỉ toàn dòng lỗi thì không được in (tránh chia cho 0).",
+   "hint": "Gom (tổng, số lượng) theo lớp trong dict.",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "open"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "10A 8.50\n10B 7.50\nBO QUA 0",
+     "hidden": false,
+     "boundary": false,
+     "input": "4\nten,lop,diem\nan,10A,8\nbinh,10B,7.5\nchi,10A,9\n"
+    },
+    {
+     "expected": "11C 6.00\nBO QUA 1",
+     "hidden": false,
+     "boundary": false,
+     "input": "3\nten,lop,diem\nan,11C,abc\nbinh,11C,6\n"
+    },
+    {
+     "expected": "12A 10.00\nBO QUA 0",
+     "hidden": true,
+     "boundary": true,
+     "input": "2\nten,lop,diem\nan,12A,10\n"
+    },
+    {
+     "expected": "A 2.50\nB 1.00\nBO QUA 1",
+     "hidden": true,
+     "boundary": false,
+     "input": "5\nten,lop,diem\nx,B,1\ny,A,2\nz,B,x\nw,A,3\n"
+    },
+    {
+     "expected": "BO QUA 2",
+     "hidden": true,
+     "boundary": true,
+     "input": "3\nten,lop,diem\na,Z,?\nb,Z,-\n"
+    }
+   ]
+  },
+  {
+   "id": "PY-OOP-01-E",
+   "skill": "PY-OOP-01",
+   "difficulty": "EASY",
+   "title": "Lớp hình chữ nhật",
+   "description": "Viết lớp `Rectangle` có `__init__(self, width, height)` và phương thức `area()`. Đọc width và height, tạo đối tượng và in diện tích.",
+   "inputFormat": "Một dòng gồm hai số nguyên width height.",
+   "outputFormat": "Một dòng: diện tích.",
+   "starter": "class Rectangle:\n    pass\n\nw, h = map(int, input().split())\n",
+   "solution": "class Rectangle:\n    def __init__(self, width, height):\n        self.width = width\n        self.height = height\n\n    def area(self):\n        return self.width * self.height\n\nw, h = map(int, input().split())\nprint(Rectangle(w, h).area())\n",
+   "pitfall": "Quên tham số self trong phương thức.",
+   "hint": "Lưu width, height vào self trong __init__.",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "class"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "12",
+     "hidden": false,
+     "boundary": false,
+     "input": "3 4"
+    },
+    {
+     "expected": "100",
+     "hidden": false,
+     "boundary": false,
+     "input": "10 10"
+    },
+    {
+     "expected": "0",
+     "hidden": true,
+     "boundary": true,
+     "input": "0 5"
+    },
+    {
+     "expected": "1",
+     "hidden": true,
+     "boundary": false,
+     "input": "1 1"
+    },
+    {
+     "expected": "56088",
+     "hidden": true,
+     "boundary": false,
+     "input": "123 456"
+    }
+   ]
+  },
+  {
+   "id": "PY-OOP-01-M",
+   "skill": "PY-OOP-01",
+   "difficulty": "MEDIUM",
+   "title": "Tài khoản ngân hàng",
+   "description": "Viết lớp `BankAccount` với số dư ban đầu, phương thức `deposit(x)` và `withdraw(x)`. Rút quá số dư thì không rút và in `KHONG DU SO DU`. Đọc số dư đầu và các lệnh `nap x`, `rut x`, `xem` (in số dư).",
+   "inputFormat": "Dòng 1: số dư đầu. Dòng 2: q. q dòng tiếp: lệnh.",
+   "outputFormat": "Kết quả của các lệnh `xem` và thông báo lỗi.",
+   "starter": "class BankAccount:\n    pass\n",
+   "solution": "class BankAccount:\n    def __init__(self, balance):\n        self.balance = balance\n\n    def deposit(self, amount):\n        self.balance += amount\n\n    def withdraw(self, amount):\n        if amount > self.balance:\n            print(\"KHONG DU SO DU\")\n        else:\n            self.balance -= amount\n\naccount = BankAccount(int(input()))\nfor _ in range(int(input())):\n    parts = input().split()\n    if parts[0] == \"nap\":\n        account.deposit(int(parts[1]))\n    elif parts[0] == \"rut\":\n        account.withdraw(int(parts[1]))\n    else:\n        print(account.balance)\n",
+   "pitfall": "Rút đúng bằng số dư vẫn hợp lệ.",
+   "hint": "Kiểm tra amount > self.balance trước khi trừ.",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "class"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "120",
+     "hidden": false,
+     "boundary": false,
+     "input": "100\n3\nnap 50\nrut 30\nxem\n"
+    },
+    {
+     "expected": "KHONG DU SO DU\n0",
+     "hidden": false,
+     "boundary": true,
+     "input": "0\n2\nrut 1\nxem\n"
+    },
+    {
+     "expected": "0\n20",
+     "hidden": true,
+     "boundary": true,
+     "input": "500\n4\nrut 500\nxem\nnap 20\nxem\n"
+    },
+    {
+     "expected": "KHONG DU SO DU\n15",
+     "hidden": true,
+     "boundary": false,
+     "input": "10\n3\nrut 20\nnap 5\nxem\n"
+    }
+   ]
+  },
+  {
+   "id": "PY-OOP-01-H",
+   "skill": "PY-OOP-01",
+   "difficulty": "HARD",
+   "title": "Lớp phân số",
+   "description": "Viết lớp `Fraction(num, den)` luôn lưu ở dạng tối giản, mẫu dương. Cài `add(other)` trả về phân số mới và `__str__` in `tử/mẫu` (mẫu bằng 1 thì chỉ in tử). Đọc hai phân số và in tổng.",
+   "inputFormat": "Một dòng: `a/b c/d` (b, d khác 0, có thể âm).",
+   "outputFormat": "Một dòng: tổng đã tối giản.",
+   "starter": "from math import gcd\n\nclass Fraction:\n    pass\n",
+   "solution": "from math import gcd\n\nclass Fraction:\n    def __init__(self, num, den):\n        if den < 0:\n            num, den = -num, -den\n        g = gcd(num, den) or 1\n        self.num = num // g\n        self.den = den // g\n\n    def add(self, other):\n        return Fraction(self.num * other.den + other.num * self.den, self.den * other.den)\n\n    def __str__(self):\n        return str(self.num) if self.den == 1 else f\"{self.num}/{self.den}\"\n\nleft, right = input().split()\na, b = map(int, left.split(\"/\"))\nc, d = map(int, right.split(\"/\"))\nprint(Fraction(a, b).add(Fraction(c, d)))\n",
+   "pitfall": "Mẫu âm phải chuyển dấu lên tử; tổng bằng 0 in `0`.",
+   "hint": "Chuẩn hoá trong __init__ bằng gcd.",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "class"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "5/6",
+     "hidden": false,
+     "boundary": false,
+     "input": "1/2 1/3"
+    },
+    {
+     "expected": "1/2",
+     "hidden": false,
+     "boundary": false,
+     "input": "1/4 1/4"
+    },
+    {
+     "expected": "0",
+     "hidden": true,
+     "boundary": true,
+     "input": "1/2 -1/2"
+    },
+    {
+     "expected": "0",
+     "hidden": true,
+     "boundary": true,
+     "input": "2/-4 3/6"
+    },
+    {
+     "expected": "3",
+     "hidden": true,
+     "boundary": false,
+     "input": "7/3 2/3"
+    },
+    {
+     "expected": "0",
+     "hidden": true,
+     "boundary": true,
+     "input": "0/5 0/7"
+    }
+   ]
+  },
+  {
+   "id": "PY-OOP-04-E",
+   "skill": "PY-OOP-04",
+   "difficulty": "EASY",
+   "title": "Tiếng kêu của con vật",
+   "description": "Có lớp cha `Animal` với `speak()` trả về `...`. Viết lớp `Dog` (trả về `Gau gau`) và `Cat` (trả về `Meo meo`) ghi đè `speak()`. Đọc danh sách loài (`dog`, `cat` hoặc khác) và in tiếng kêu từng con.",
+   "inputFormat": "Một dòng gồm các loài cách nhau bởi dấu cách.",
+   "outputFormat": "Mỗi con một dòng.",
+   "starter": "class Animal:\n    def speak(self):\n        return \"...\"\n",
+   "solution": "class Animal:\n    def speak(self):\n        return \"...\"\n\nclass Dog(Animal):\n    def speak(self):\n        return \"Gau gau\"\n\nclass Cat(Animal):\n    def speak(self):\n        return \"Meo meo\"\n\nkinds = {\"dog\": Dog, \"cat\": Cat}\nfor name in input().split():\n    print(kinds.get(name, Animal)().speak())\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "class"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "Gau gau\nMeo meo",
+     "hidden": false,
+     "boundary": false,
+     "input": "dog cat"
+    },
+    {
+     "expected": "Meo meo\nMeo meo\nGau gau",
+     "hidden": false,
+     "boundary": false,
+     "input": "cat cat dog"
+    },
+    {
+     "expected": "...",
+     "hidden": true,
+     "boundary": true,
+     "input": "bird"
+    },
+    {
+     "expected": "Gau gau\n...\nMeo meo",
+     "hidden": true,
+     "boundary": false,
+     "input": "dog fish cat"
+    },
+    {
+     "expected": "Meo meo",
+     "hidden": true,
+     "boundary": true,
+     "input": "cat"
+    }
+   ]
+  },
+  {
+   "id": "PY-OOP-04-M",
+   "skill": "PY-OOP-04",
+   "difficulty": "MEDIUM",
+   "title": "Diện tích các hình",
+   "description": "Lớp cha `Shape` có `area()` trả về 0. Viết `Rectangle(w, h)`, `Square(a)` (kế thừa Rectangle) và `Triangle(base, height)` ghi đè `area()`. Đọc n hình, in diện tích từng hình (1 chữ số thập phân) và tổng.",
+   "inputFormat": "Dòng 1: n. n dòng tiếp: `rect w h`, `square a` hoặc `tri b h`.",
+   "outputFormat": "n dòng diện tích, rồi dòng `TONG x`.",
+   "starter": "class Shape:\n    def area(self):\n        return 0\n",
+   "solution": "class Shape:\n    def area(self):\n        return 0\n\nclass Rectangle(Shape):\n    def __init__(self, w, h):\n        self.w, self.h = w, h\n\n    def area(self):\n        return self.w * self.h\n\nclass Square(Rectangle):\n    def __init__(self, a):\n        super().__init__(a, a)\n\nclass Triangle(Shape):\n    def __init__(self, b, h):\n        self.b, self.h = b, h\n\n    def area(self):\n        return self.b * self.h / 2\n\ntotal = 0\nfor _ in range(int(input())):\n    kind, *nums = input().split()\n    nums = list(map(int, nums))\n    shape = {\"rect\": Rectangle, \"square\": Square, \"tri\": Triangle}[kind](*nums)\n    total += shape.area()\n    print(f\"{shape.area():.1f}\")\nprint(f\"TONG {total:.1f}\")\n",
+   "pitfall": "",
+   "hint": "Square gọi super().__init__(a, a).",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "class"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "6.0\n16.0\n7.5\nTONG 29.5",
+     "hidden": false,
+     "boundary": false,
+     "input": "3\nrect 2 3\nsquare 4\ntri 3 5\n"
+    },
+    {
+     "expected": "0.0\nTONG 0.0",
+     "hidden": false,
+     "boundary": true,
+     "input": "1\nsquare 0\n"
+    },
+    {
+     "expected": "0.5\n4.5\nTONG 5.0",
+     "hidden": true,
+     "boundary": false,
+     "input": "2\ntri 1 1\ntri 3 3\n"
+    },
+    {
+     "expected": "200.0\n49.0\nTONG 249.0",
+     "hidden": true,
+     "boundary": false,
+     "input": "2\nrect 10 20\nsquare 7\n"
+    }
+   ]
+  },
+  {
+   "id": "PY-OOP-04-H",
+   "skill": "PY-OOP-04",
+   "difficulty": "HARD",
+   "title": "Bảng lương nhân viên",
+   "description": "Lớp `Employee(name, base)` có `salary()` = base. `Manager(name, base, bonus)` ghi đè: base + bonus. `Intern(name, base)` ghi đè: một nửa lương của Employee (chia nguyên), phải gọi `super().salary()`. Đọc n nhân viên và in bảng lương sắp xếp theo lương giảm dần, bằng nhau thì theo tên tăng dần; cuối cùng in tổng quỹ lương.",
+   "inputFormat": "Dòng 1: n. n dòng tiếp: `emp ten base`, `man ten base bonus` hoặc `int ten base`.",
+   "outputFormat": "n dòng `ten luong`, rồi `TONG x`.",
+   "starter": "class Employee:\n    pass\n",
+   "solution": "class Employee:\n    def __init__(self, name, base):\n        self.name, self.base = name, base\n\n    def salary(self):\n        return self.base\n\nclass Manager(Employee):\n    def __init__(self, name, base, bonus):\n        super().__init__(name, base)\n        self.bonus = bonus\n\n    def salary(self):\n        return super().salary() + self.bonus\n\nclass Intern(Employee):\n    def salary(self):\n        return super().salary() // 2\n\nstaff = []\nfor _ in range(int(input())):\n    kind, name, *nums = input().split()\n    nums = list(map(int, nums))\n    staff.append({\"emp\": Employee, \"man\": Manager, \"int\": Intern}[kind](name, *nums))\nstaff.sort(key=lambda e: (-e.salary(), e.name))\nfor e in staff:\n    print(e.name, e.salary())\nprint(\"TONG\", sum(e.salary() for e in staff))\n",
+   "pitfall": "Intern phải dựa trên super().salary(), không chép lại công thức.",
+   "hint": "sort với key=(-lương, tên).",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "class"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "binh 1500\nan 1000\nchi 500\nTONG 3000",
+     "hidden": false,
+     "boundary": false,
+     "input": "3\nemp an 1000\nman binh 1000 500\nint chi 1000\n"
+    },
+    {
+     "expected": "a 700\nb 700\nTONG 1400",
+     "hidden": false,
+     "boundary": true,
+     "input": "2\nemp b 700\nemp a 700\n"
+    },
+    {
+     "expected": "x 0\nTONG 0",
+     "hidden": true,
+     "boundary": true,
+     "input": "1\nint x 1\n"
+    },
+    {
+     "expected": "c 1000\nd 1000\ne 1000\nf 0\nTONG 3000",
+     "hidden": true,
+     "boundary": false,
+     "input": "4\nman d 900 100\nemp c 1000\nint e 2001\nemp f 0\n"
+    }
+   ]
+  },
+  {
+   "id": "PY-LIST-03-E",
+   "skill": "PY-LIST-03",
+   "difficulty": "EASY",
+   "title": "Bình phương số chẵn",
+   "description": "Đọc một dãy số nguyên. Dùng list comprehension tạo danh sách bình phương của các số chẵn và in ra (cách nhau một dấu cách), hoặc `EMPTY` nếu không có.",
+   "inputFormat": "Một dòng gồm các số nguyên.",
+   "outputFormat": "Một dòng kết quả.",
+   "starter": "numbers = list(map(int, input().split()))\n",
+   "solution": "numbers = list(map(int, input().split()))\nsquares = [x * x for x in numbers if x % 2 == 0]\nprint(\" \".join(map(str, squares)) if squares else \"EMPTY\")\n",
+   "pitfall": "",
+   "hint": "[x * x for x in numbers if ...].",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [
+    "while"
+   ],
+   "tests": [
+    {
+     "expected": "4 16",
+     "hidden": false,
+     "boundary": false,
+     "input": "1 2 3 4"
+    },
+    {
+     "expected": "36 4 0",
+     "hidden": false,
+     "boundary": false,
+     "input": "6 -2 0"
+    },
+    {
+     "expected": "EMPTY",
+     "hidden": true,
+     "boundary": true,
+     "input": "1 3 5"
+    },
+    {
+     "expected": "100",
+     "hidden": true,
+     "boundary": false,
+     "input": "10"
+    },
+    {
+     "expected": "16",
+     "hidden": true,
+     "boundary": true,
+     "input": "-4 7"
+    }
+   ]
+  },
+  {
+   "id": "PY-LIST-03-M",
+   "skill": "PY-LIST-03",
+   "difficulty": "MEDIUM",
+   "title": "Làm phẳng ma trận",
+   "description": "Đọc ma trận n dòng. Dùng một list comprehension lồng để làm phẳng ma trận thành một danh sách, chỉ giữ số dương, rồi in ra hoặc `EMPTY`.",
+   "inputFormat": "Dòng 1: n. n dòng tiếp: các số nguyên của từng dòng.",
+   "outputFormat": "Một dòng kết quả.",
+   "starter": "n = int(input())\nmatrix = [list(map(int, input().split())) for _ in range(n)]\n",
+   "solution": "n = int(input())\nmatrix = [list(map(int, input().split())) for _ in range(n)]\nflat = [x for row in matrix for x in row if x > 0]\nprint(\" \".join(map(str, flat)) if flat else \"EMPTY\")\n",
+   "pitfall": "Thứ tự hai vế for trong comprehension lồng giống vòng lặp lồng: for row trước, for x sau.",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [
+    "while"
+   ],
+   "tests": [
+    {
+     "expected": "1 3 4 5",
+     "hidden": false,
+     "boundary": false,
+     "input": "2\n1 -2 3\n4 5 -6\n"
+    },
+    {
+     "expected": "EMPTY",
+     "hidden": false,
+     "boundary": true,
+     "input": "1\n-1 -2\n"
+    },
+    {
+     "expected": "1 2 3 4",
+     "hidden": true,
+     "boundary": false,
+     "input": "3\n0 1\n2\n3 0 4\n"
+    },
+    {
+     "expected": "7 8 9 10",
+     "hidden": true,
+     "boundary": false,
+     "input": "2\n7 8\n9 10\n"
+    }
+   ]
+  },
+  {
+   "id": "PY-DICT-03-E",
+   "skill": "PY-DICT-03",
+   "difficulty": "EASY",
+   "title": "Lọc điểm đạt",
+   "description": "Đọc các cặp `tên:điểm`. Dùng dictionary comprehension giữ lại người có điểm >= 5 và in theo thứ tự đầu vào dạng `tên điểm`, hoặc `EMPTY`.",
+   "inputFormat": "Một dòng gồm các cặp `tên:điểm` cách nhau bởi dấu cách.",
+   "outputFormat": "Mỗi người đạt một dòng, hoặc `EMPTY`.",
+   "starter": "pairs = [p.split(\":\") for p in input().split()]\n",
+   "solution": "pairs = [p.split(\":\") for p in input().split()]\npassed = {name: int(score) for name, score in pairs if int(score) >= 5}\nif passed:\n    for name, score in passed.items():\n        print(name, score)\nelse:\n    print(\"EMPTY\")\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "an 7\nchi 5",
+     "hidden": false,
+     "boundary": false,
+     "input": "an:7 binh:4 chi:5"
+    },
+    {
+     "expected": "EMPTY",
+     "hidden": false,
+     "boundary": true,
+     "input": "x:1 y:2"
+    },
+    {
+     "expected": "z 10",
+     "hidden": true,
+     "boundary": false,
+     "input": "z:10"
+    },
+    {
+     "expected": "a 5\nb 5",
+     "hidden": true,
+     "boundary": true,
+     "input": "a:5 b:5 c:4"
+    }
+   ]
+  },
+  {
+   "id": "PY-DICT-03-M",
+   "skill": "PY-DICT-03",
+   "difficulty": "MEDIUM",
+   "title": "Đảo ngược từ điển",
+   "description": "Đọc các cặp `khoá:giá_trị`. Tạo từ điển mới ánh xạ mỗi giá trị tới danh sách các khoá có giá trị đó (giữ thứ tự xuất hiện). In mỗi giá trị theo thứ tự xuất hiện đầu tiên dạng `giá_trị: khoá1 khoá2`.",
+   "inputFormat": "Một dòng gồm các cặp cách nhau bởi dấu cách.",
+   "outputFormat": "Mỗi giá trị một dòng.",
+   "starter": "pairs = [p.split(\":\") for p in input().split()]\n",
+   "solution": "pairs = [p.split(\":\") for p in input().split()]\ninverse = {}\nfor key, value in pairs:\n    inverse.setdefault(value, []).append(key)\nfor value, keys in inverse.items():\n    print(f\"{value}: {' '.join(keys)}\")\n",
+   "pitfall": "",
+   "hint": "dict.setdefault(value, []).append(key).",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "1: a c\n2: b",
+     "hidden": false,
+     "boundary": false,
+     "input": "a:1 b:2 c:1"
+    },
+    {
+     "expected": "red: x y z",
+     "hidden": false,
+     "boundary": true,
+     "input": "x:red y:red z:red"
+    },
+    {
+     "expected": "v: k",
+     "hidden": true,
+     "boundary": false,
+     "input": "k:v"
+    },
+    {
+     "expected": "1: a\n2: b d\n3: c",
+     "hidden": true,
+     "boundary": true,
+     "input": "a:1 b:2 c:3 d:2"
+    }
+   ]
+  },
+  {
+   "id": "PY-FUNC-03-E",
+   "skill": "PY-FUNC-03",
+   "difficulty": "EASY",
+   "title": "Lời chào có tham số mặc định",
+   "description": "Viết hàm `solution(name, greeting=\"Xin chao\")` trả về chuỗi `<greeting>, <name>!`.",
+   "inputFormat": "Hàm nhận name và tuỳ chọn greeting.",
+   "outputFormat": "Giá trị trả về: chuỗi.",
+   "starter": "def solution(name, greeting=\"Xin chao\"):\n    pass\n",
+   "solution": "def solution(name, greeting=\"Xin chao\"):\n    return f\"{greeting}, {name}!\"\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "function",
+   "constraints": [],
+   "required": [
+    "function"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "\"Xin chao, An!\"",
+     "hidden": false,
+     "boundary": false,
+     "arguments": [
+      "An"
+     ],
+     "callStyle": "spread"
+    },
+    {
+     "expected": "\"Hello, Binh!\"",
+     "hidden": false,
+     "boundary": false,
+     "arguments": [
+      "Binh",
+      "Hello"
+     ],
+     "callStyle": "spread"
+    },
+    {
+     "expected": "\"Xin chao, !\"",
+     "hidden": true,
+     "boundary": true,
+     "arguments": [
+      ""
+     ],
+     "callStyle": "spread"
+    },
+    {
+     "expected": "\"Chao buoi sang, Chi!\"",
+     "hidden": true,
+     "boundary": false,
+     "arguments": [
+      "Chi",
+      "Chao buoi sang"
+     ],
+     "callStyle": "spread"
+    }
+   ],
+   "entrypoint": "solution"
+  },
+  {
+   "id": "PY-FUNC-03-M",
+   "skill": "PY-FUNC-03",
+   "difficulty": "MEDIUM",
+   "title": "Bẫy tham số mặc định dạng list",
+   "description": "Viết hàm `solution(items)` mô phỏng việc gọi nhiều lần hàm `add(x, bucket=None)`: mỗi lần gọi tạo giỏ mới nếu không truyền giỏ, thêm x và trả về giỏ. solution nhận danh sách các số, gọi add(x) cho từng số (không truyền bucket) và trả về danh sách các giỏ thu được. Kết quả đúng: mỗi giỏ chỉ chứa đúng một phần tử.",
+   "inputFormat": "Hàm nhận danh sách số nguyên.",
+   "outputFormat": "Giá trị trả về: danh sách các danh sách.",
+   "starter": "def add(x, bucket=[]):\n    bucket.append(x)\n    return bucket\n\ndef solution(items):\n    return [add(x) for x in items]\n",
+   "solution": "def add(x, bucket=None):\n    if bucket is None:\n        bucket = []\n    bucket.append(x)\n    return bucket\n\ndef solution(items):\n    return [add(x) for x in items]\n",
+   "pitfall": "Giá trị mặc định `[]` chỉ được tạo một lần và bị dùng chung giữa các lần gọi.",
+   "hint": "Dùng bucket=None rồi tạo list mới bên trong.",
+   "mode": "function",
+   "constraints": [],
+   "required": [
+    "function"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "[[1], [2], [3]]",
+     "hidden": false,
+     "boundary": false,
+     "arguments": [
+      [
+       1,
+       2,
+       3
+      ]
+     ],
+     "callStyle": "spread"
+    },
+    {
+     "expected": "[[5]]",
+     "hidden": false,
+     "boundary": false,
+     "arguments": [
+      [
+       5
+      ]
+     ],
+     "callStyle": "spread"
+    },
+    {
+     "expected": "[]",
+     "hidden": true,
+     "boundary": true,
+     "arguments": [
+      []
+     ],
+     "callStyle": "spread"
+    },
+    {
+     "expected": "[[7], [7]]",
+     "hidden": true,
+     "boundary": true,
+     "arguments": [
+      [
+       7,
+       7
+      ]
+     ],
+     "callStyle": "spread"
+    }
+   ],
+   "entrypoint": "solution"
+  },
+  {
+   "id": "PY-FUNC-05-E",
+   "skill": "PY-FUNC-05",
+   "difficulty": "EASY",
+   "title": "Tổng mọi đối số",
+   "description": "Viết hàm `solution(*numbers)` trả về tổng mọi đối số truyền vào (0 nếu không có).",
+   "inputFormat": "Hàm nhận số đối số tuỳ ý.",
+   "outputFormat": "Giá trị trả về: số nguyên.",
+   "starter": "def solution(*numbers):\n    pass\n",
+   "solution": "def solution(*numbers):\n    return sum(numbers)\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "function",
+   "constraints": [],
+   "required": [
+    "function"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "6",
+     "hidden": false,
+     "boundary": false,
+     "arguments": [
+      1,
+      2,
+      3
+     ],
+     "callStyle": "spread"
+    },
+    {
+     "expected": "10",
+     "hidden": false,
+     "boundary": false,
+     "arguments": [
+      10
+     ],
+     "callStyle": "spread"
+    },
+    {
+     "expected": "0",
+     "hidden": true,
+     "boundary": true,
+     "arguments": [],
+     "callStyle": "spread"
+    },
+    {
+     "expected": "0",
+     "hidden": true,
+     "boundary": false,
+     "arguments": [
+      -1,
+      -2,
+      3
+     ],
+     "callStyle": "spread"
+    },
+    {
+     "expected": "25",
+     "hidden": true,
+     "boundary": false,
+     "arguments": [
+      5,
+      5,
+      5,
+      5,
+      5
+     ],
+     "callStyle": "spread"
+    }
+   ],
+   "entrypoint": "solution"
+  },
+  {
+   "id": "PY-FUNC-05-M",
+   "skill": "PY-FUNC-05",
+   "difficulty": "MEDIUM",
+   "title": "Tạo thẻ HTML với *args và **kwargs",
+   "description": "Viết hàm `make_tag(tag, *children, **attrs)` trả về chuỗi HTML: các thuộc tính sắp xếp theo tên, dạng ` ten=\"gia_tri\"`; nội dung là các children nối liền. Chương trình đọc tên thẻ, các nội dung con và các thuộc tính, gọi `make_tag(tag, *children, **attrs)` và in kết quả. Ví dụ `make_tag(\"a\", \"Xem\", href=\"/x\")` cho `<a href=\"/x\">Xem</a>`.",
+   "inputFormat": "Dòng 1: tên thẻ. Dòng 2: các nội dung con ngăn bởi `|` (có thể rỗng). Dòng 3: các thuộc tính `ten=gia_tri` cách nhau bởi dấu cách (có thể rỗng).",
+   "outputFormat": "Một dòng: chuỗi HTML.",
+   "starter": "def make_tag(tag, *children, **attrs):\n    pass\n\ntag = input().strip()\nchildren = [c for c in input().split(\"|\") if c]\nattrs = dict(p.split(\"=\") for p in input().split())\nprint(make_tag(tag, *children, **attrs))\n",
+   "solution": "def make_tag(tag, *children, **attrs):\n    parts = \"\".join(f' {k}=\"{v}\"' for k, v in sorted(attrs.items()))\n    return f\"<{tag}{parts}>{''.join(children)}</{tag}>\"\n\ntag = input().strip()\nchildren = [c for c in input().split(\"|\") if c]\nattrs = dict(p.split(\"=\") for p in input().split())\nprint(make_tag(tag, *children, **attrs))\n",
+   "pitfall": "Thứ tự **kwargs theo thứ tự truyền vào; đề yêu cầu sắp xếp theo tên.",
+   "hint": "sorted(attrs.items()).",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "function"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "<a href=\"/x\">Xem</a>",
+     "hidden": false,
+     "boundary": false,
+     "input": "a\nXem\nhref=/x\n"
+    },
+    {
+     "expected": "<p class=\"intro\" id=\"p1\">Xin chao</p>",
+     "hidden": false,
+     "boundary": false,
+     "input": "p\nXin| chao\nclass=intro id=p1\n"
+    },
+    {
+     "expected": "<br></br>",
+     "hidden": true,
+     "boundary": true,
+     "input": "br\n\n\n"
+    },
+    {
+     "expected": "<div>abc</div>",
+     "hidden": true,
+     "boundary": false,
+     "input": "div\na|b|c\n\n"
+    },
+    {
+     "expected": "<img alt=\"anh\" src=\"a.png\"></img>",
+     "hidden": true,
+     "boundary": true,
+     "input": "img\n\nsrc=a.png alt=anh\n"
+    }
+   ]
+  },
+  {
+   "id": "PY-FUNC-06-E",
+   "skill": "PY-FUNC-06",
+   "difficulty": "EASY",
+   "title": "Sắp xếp theo độ dài",
+   "description": "Viết hàm `solution(words)` trả về danh sách từ sắp xếp theo độ dài tăng dần, cùng độ dài thì theo bảng chữ cái. Dùng `sorted` với `key` là lambda.",
+   "inputFormat": "Hàm nhận danh sách chuỗi.",
+   "outputFormat": "Giá trị trả về: danh sách chuỗi.",
+   "starter": "def solution(words):\n    pass\n",
+   "solution": "def solution(words):\n    return sorted(words, key=lambda w: (len(w), w))\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "function",
+   "constraints": [],
+   "required": [
+    "lambda"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "[\"fig\", \"kiwi\", \"apple\", \"banana\"]",
+     "hidden": false,
+     "boundary": false,
+     "arguments": [
+      [
+       "banana",
+       "kiwi",
+       "apple",
+       "fig"
+      ]
+     ],
+     "callStyle": "spread"
+    },
+    {
+     "expected": "[\"c\", \"aa\", \"bb\"]",
+     "hidden": false,
+     "boundary": false,
+     "arguments": [
+      [
+       "bb",
+       "aa",
+       "c"
+      ]
+     ],
+     "callStyle": "spread"
+    },
+    {
+     "expected": "[]",
+     "hidden": true,
+     "boundary": true,
+     "arguments": [
+      []
+     ],
+     "callStyle": "spread"
+    },
+    {
+     "expected": "[\"abcd\", \"same\", \"zzzz\"]",
+     "hidden": true,
+     "boundary": false,
+     "arguments": [
+      [
+       "same",
+       "abcd",
+       "zzzz"
+      ]
+     ],
+     "callStyle": "spread"
+    }
+   ],
+   "entrypoint": "solution"
+  },
+  {
+   "id": "PY-FUNC-06-M",
+   "skill": "PY-FUNC-06",
+   "difficulty": "MEDIUM",
+   "title": "Lọc và biến đổi bằng map/filter",
+   "description": "Viết hàm `solution(numbers)` dùng `filter` giữ các số chia hết cho 3, rồi `map` nhân đôi, trả về danh sách kết quả.",
+   "inputFormat": "Hàm nhận danh sách số nguyên.",
+   "outputFormat": "Giá trị trả về: danh sách số nguyên.",
+   "starter": "def solution(numbers):\n    pass\n",
+   "solution": "def solution(numbers):\n    return list(map(lambda x: x * 2, filter(lambda x: x % 3 == 0, numbers)))\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "function",
+   "constraints": [],
+   "required": [
+    "map",
+    "filter"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "[6, 12, 18]",
+     "hidden": false,
+     "boundary": false,
+     "arguments": [
+      [
+       1,
+       3,
+       6,
+       7,
+       9
+      ]
+     ],
+     "callStyle": "spread"
+    },
+    {
+     "expected": "[]",
+     "hidden": false,
+     "boundary": false,
+     "arguments": [
+      [
+       2,
+       4
+      ]
+     ],
+     "callStyle": "spread"
+    },
+    {
+     "expected": "[]",
+     "hidden": true,
+     "boundary": true,
+     "arguments": [
+      []
+     ],
+     "callStyle": "spread"
+    },
+    {
+     "expected": "[0, -6]",
+     "hidden": true,
+     "boundary": false,
+     "arguments": [
+      [
+       0,
+       -3,
+       5
+      ]
+     ],
+     "callStyle": "spread"
+    }
+   ],
+   "entrypoint": "solution"
+  },
+  {
+   "id": "PY-EXC-02-E",
+   "skill": "PY-EXC-02",
+   "difficulty": "EASY",
+   "title": "else và finally",
+   "description": "Đọc một giá trị. Thử đổi sang số nguyên: thành công thì (trong khối `else`) in `HOP LE <số*2>`, lỗi thì in `KHONG HOP LE`. Dù thế nào, khối `finally` luôn in `KET THUC`.",
+   "inputFormat": "Một dòng.",
+   "outputFormat": "Hai dòng.",
+   "starter": "value = input()\n",
+   "solution": "value = input()\ntry:\n    number = int(value)\nexcept ValueError:\n    print(\"KHONG HOP LE\")\nelse:\n    print(\"HOP LE\", number * 2)\nfinally:\n    print(\"KET THUC\")\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "HOP LE 42\nKET THUC",
+     "hidden": false,
+     "boundary": false,
+     "input": "21"
+    },
+    {
+     "expected": "KHONG HOP LE\nKET THUC",
+     "hidden": false,
+     "boundary": false,
+     "input": "abc"
+    },
+    {
+     "expected": "HOP LE 0\nKET THUC",
+     "hidden": true,
+     "boundary": true,
+     "input": "0"
+    },
+    {
+     "expected": "HOP LE -10\nKET THUC",
+     "hidden": true,
+     "boundary": false,
+     "input": "-5"
+    },
+    {
+     "expected": "KHONG HOP LE\nKET THUC",
+     "hidden": true,
+     "boundary": true,
+     "input": " "
+    }
+   ]
+  },
+  {
+   "id": "PY-EXC-02-M",
+   "skill": "PY-EXC-02",
+   "difficulty": "MEDIUM",
+   "title": "Đóng tài nguyên dù có lỗi",
+   "description": "Mô phỏng mở kết nối: in `MO`, xử lý từng lệnh chia `a b` (in thương nguyên). Gặp lỗi chia cho 0 thì in `LOI` và dừng xử lý các lệnh còn lại. Cuối cùng, dù có lỗi hay không, phải in `DONG` (dùng finally). Nếu không có lỗi, in `XONG` trước `DONG` (dùng else).",
+   "inputFormat": "Dòng 1: q. q dòng: `a b`.",
+   "outputFormat": "Các dòng kết quả.",
+   "starter": "q = int(input())\n",
+   "solution": "q = int(input())\nprint(\"MO\")\ntry:\n    for _ in range(q):\n        a, b = map(int, input().split())\n        print(a // b)\nexcept ZeroDivisionError:\n    print(\"LOI\")\nelse:\n    print(\"XONG\")\nfinally:\n    print(\"DONG\")\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "MO\n3\n4\nXONG\nDONG",
+     "hidden": false,
+     "boundary": false,
+     "input": "2\n10 3\n8 2\n"
+    },
+    {
+     "expected": "MO\n5\nLOI\nDONG",
+     "hidden": false,
+     "boundary": false,
+     "input": "3\n5 1\n4 0\n9 3\n"
+    },
+    {
+     "expected": "MO\nLOI\nDONG",
+     "hidden": true,
+     "boundary": true,
+     "input": "1\n1 0\n"
+    },
+    {
+     "expected": "MO\n0\nXONG\nDONG",
+     "hidden": true,
+     "boundary": true,
+     "input": "1\n0 7\n"
+    }
+   ]
+  },
+  {
+   "id": "PY-OOP-05-E",
+   "skill": "PY-OOP-05",
+   "difficulty": "EASY",
+   "title": "Thuộc tính private",
+   "description": "Viết lớp `Account` lưu số dư trong thuộc tính private `__balance`, có `get_balance()` và `deposit(x)` chỉ nhận x > 0. Đọc các số tiền nạp, bỏ qua số không dương, in số dư cuối.",
+   "inputFormat": "Một dòng gồm các số nguyên.",
+   "outputFormat": "Một dòng: số dư.",
+   "starter": "class Account:\n    pass\n",
+   "solution": "class Account:\n    def __init__(self):\n        self.__balance = 0\n\n    def deposit(self, amount):\n        if amount > 0:\n            self.__balance += amount\n\n    def get_balance(self):\n        return self.__balance\n\nacc = Account()\nfor x in map(int, input().split()):\n    acc.deposit(x)\nprint(acc.get_balance())\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "class"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "30",
+     "hidden": false,
+     "boundary": false,
+     "input": "10 20 -5"
+    },
+    {
+     "expected": "0",
+     "hidden": false,
+     "boundary": true,
+     "input": "0 0"
+    },
+    {
+     "expected": "100",
+     "hidden": true,
+     "boundary": false,
+     "input": "100"
+    },
+    {
+     "expected": "100",
+     "hidden": true,
+     "boundary": true,
+     "input": "-1 50 -2 50"
+    }
+   ]
+  },
+  {
+   "id": "PY-OOP-05-M",
+   "skill": "PY-OOP-05",
+   "difficulty": "MEDIUM",
+   "title": "Property có kiểm tra",
+   "description": "Viết lớp `Temperature` với property `celsius`: setter từ chối giá trị nhỏ hơn -273.15 (giữ giá trị cũ và in `KHONG HOP LE`). Có property chỉ đọc `fahrenheit` = celsius * 9/5 + 32. Đọc dãy giá trị, gán lần lượt và in fahrenheit (1 chữ số thập phân) sau mỗi lần gán. Giá trị ban đầu là 0.",
+   "inputFormat": "Một dòng gồm các số thực.",
+   "outputFormat": "Mỗi giá trị một hoặc hai dòng.",
+   "starter": "class Temperature:\n    pass\n",
+   "solution": "class Temperature:\n    def __init__(self):\n        self._c = 0.0\n\n    @property\n    def celsius(self):\n        return self._c\n\n    @celsius.setter\n    def celsius(self, value):\n        if value < -273.15:\n            print(\"KHONG HOP LE\")\n        else:\n            self._c = value\n\n    @property\n    def fahrenheit(self):\n        return self._c * 9 / 5 + 32\n\nt = Temperature()\nfor v in map(float, input().split()):\n    t.celsius = v\n    print(f\"{t.fahrenheit:.1f}\")\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "class"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "212.0\n-40.0",
+     "hidden": false,
+     "boundary": false,
+     "input": "100 -40"
+    },
+    {
+     "expected": "KHONG HOP LE\n32.0\n77.0",
+     "hidden": false,
+     "boundary": true,
+     "input": "-300 25"
+    },
+    {
+     "expected": "-459.7",
+     "hidden": true,
+     "boundary": true,
+     "input": "-273.15"
+    },
+    {
+     "expected": "98.6\n32.0",
+     "hidden": true,
+     "boundary": false,
+     "input": "37 0"
+    }
+   ]
+  },
+  {
+   "id": "PY-OOP-06-E",
+   "skill": "PY-OOP-06",
+   "difficulty": "EASY",
+   "title": "Phương thức __str__ và __len__",
+   "description": "Viết lớp `Playlist(name, songs)` với `__len__` trả về số bài và `__str__` trả về `<name> (<số bài> bai)`. Đọc tên và danh sách bài (ngăn bởi dấu phẩy), in `str(playlist)`.",
+   "inputFormat": "Dòng 1: tên. Dòng 2: các bài ngăn bởi dấu phẩy (có thể rỗng).",
+   "outputFormat": "Một dòng.",
+   "starter": "class Playlist:\n    pass\n",
+   "solution": "class Playlist:\n    def __init__(self, name, songs):\n        self.name = name\n        self.songs = songs\n\n    def __len__(self):\n        return len(self.songs)\n\n    def __str__(self):\n        return f\"{self.name} ({len(self)} bai)\"\n\nname = input().strip()\nraw = input().strip()\nsongs = [s for s in raw.split(\",\") if s] if raw else []\nprint(Playlist(name, songs))\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "class"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "Nhac tre (3 bai)",
+     "hidden": false,
+     "boundary": false,
+     "input": "Nhac tre\nbai1,bai2,bai3\n"
+    },
+    {
+     "expected": "Trong (0 bai)",
+     "hidden": false,
+     "boundary": true,
+     "input": "Trong\n\n"
+    },
+    {
+     "expected": "Mot (1 bai)",
+     "hidden": true,
+     "boundary": false,
+     "input": "Mot\nx\n"
+    },
+    {
+     "expected": "Rock (2 bai)",
+     "hidden": true,
+     "boundary": false,
+     "input": "Rock\na,b\n"
+    }
+   ]
+  },
+  {
+   "id": "PY-OOP-06-M",
+   "skill": "PY-OOP-06",
+   "difficulty": "MEDIUM",
+   "title": "Đa hình và toán tử cộng",
+   "description": "Viết lớp `Vector(x, y)` với `__add__` (cộng vector), `__mul__` (nhân với số nguyên), `__eq__` và `__str__` dạng `(x, y)`. Đọc hai vector và số k, in `v1 + v2`, `v1 * k` và `YES`/`NO` cho `v1 == v2`.",
+   "inputFormat": "Dòng 1: x1 y1. Dòng 2: x2 y2. Dòng 3: k.",
+   "outputFormat": "Ba dòng.",
+   "starter": "class Vector:\n    pass\n",
+   "solution": "class Vector:\n    def __init__(self, x, y):\n        self.x, self.y = x, y\n\n    def __add__(self, other):\n        return Vector(self.x + other.x, self.y + other.y)\n\n    def __mul__(self, k):\n        return Vector(self.x * k, self.y * k)\n\n    def __eq__(self, other):\n        return self.x == other.x and self.y == other.y\n\n    def __str__(self):\n        return f\"({self.x}, {self.y})\"\n\nv1 = Vector(*map(int, input().split()))\nv2 = Vector(*map(int, input().split()))\nk = int(input())\nprint(v1 + v2)\nprint(v1 * k)\nprint(\"YES\" if v1 == v2 else \"NO\")\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "class"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "(4, 6)\n(2, 4)\nNO",
+     "hidden": false,
+     "boundary": false,
+     "input": "1 2\n3 4\n2\n"
+    },
+    {
+     "expected": "(0, 0)\n(0, 0)\nYES",
+     "hidden": false,
+     "boundary": true,
+     "input": "0 0\n0 0\n0\n"
+    },
+    {
+     "expected": "(-2, 10)\n(-3, 15)\nYES",
+     "hidden": true,
+     "boundary": false,
+     "input": "-1 5\n-1 5\n3\n"
+    },
+    {
+     "expected": "(3, 3)\n(-2, -2)\nNO",
+     "hidden": true,
+     "boundary": true,
+     "input": "2 2\n1 1\n-1\n"
+    }
+   ]
+  }
+ ]
+}

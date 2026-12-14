@@ -52,12 +52,11 @@ const PROFILE_ITEMS = [
 ];
 const profile = buildWeaknessProfile({ language: 'PYTHON', goalId: GOAL, graph: PY, items: PROFILE_ITEMS });
 
-/** Đề xuất "AI" hợp lệ: thứ tự topo, kỹ năng yếu sớm, mục luyện tập ngay khi đủ tiên quyết. */
-function validAiReply(catalog, practice) {
-  const order = rules.fallbackRoadmap(catalog, practice, rules.profileSignals(profile), 'x').entries;
-  return { source: 'AI', summary: 'Bạn còn yếu list và vòng lặp; nên củng cố trước.', items: order.map(entry => entry.kind === 'LESSON'
-    ? { kind: 'LESSON', lesson_id: entry.lesson.lessonId, reason: `AI: nên học «${entry.lesson.title}» để củng cố.` }
-    : { kind: 'PRACTICE', skill_id: entry.skillId, reason: `AI: luyện tập «${entry.skillName}».` }) };
+/** Nhận xét "AI" hợp lệ cho một lộ trình đã xếp: mỗi kỹ năng một câu. */
+function validCommentary(ordered) {
+  const request = rules.commentaryRequest(profile, PY, ordered);
+  return { source: 'AI', summary: 'Bạn còn yếu list và vòng lặp; nên củng cố trước.',
+    reasons: request.units.map(unit => ({ skill_id: unit.skill_id, reason: `AI: «${unit.skill_name}» là phần nên học ở bước này.` })) };
 }
 
 test('tín hiệu từ hồ sơ: STRONG > PARTIAL > WEAK, trong [0, 1], kèm số bằng chứng', () => {
@@ -82,64 +81,51 @@ test('kỹ năng chưa có bài học thành mục luyện tập, đặt sau bà
   assert.deepEqual(rules.practiceOptions(PY, 'GOAL_PY_BASICS', { ...manifest, lessons: manifest.lessons }), []);
 });
 
-test('A6: đề xuất AI hợp lệ được dùng; bịa bài, trùng, thiếu, sai tiên quyết, lý do rỗng đều bị từ chối', async () => {
+test('A6: thứ tự theo luật; AI chỉ viết lý do — lý do hỏng bị bỏ, quá nửa hỏng thì từ chối cả nhận xét', () => {
   const catalog = fakeCatalog();
-  const practice = rules.practiceOptions(PY, GOAL, catalog);
-  const signals = rules.profileSignals(profile);
-  const good = validAiReply(catalog, practice);
-  const ok = rules.validateRecommendation(good, catalog, practice, signals);
-  assert.equal(ok.engine, 'AI_ADVISOR');
-  assert.equal(ok.entries.length, catalog.lessons.length + practice.length);
-
+  const ordered = service.orderRoadmap(profile, catalog);
+  assert.equal(ordered.engine, 'RULE_BASED');
+  const request = rules.commentaryRequest(profile, PY, ordered);
+  // AI chỉ nhận bằng chứng tổng hợp theo đúng thứ tự lộ trình, không có đề hay code.
+  assert.deepEqual(Object.keys(request).sort(), ['diagnostic_score', 'goal_title', 'language', 'units']);
+  const firstSkill = entry => entry.kind === 'LESSON' ? entry.lesson.primarySkillId : entry.skillId;
+  assert.deepEqual(request.units.map(unit => unit.skill_id), [...new Set(ordered.entries.map(firstSkill))]);
+  assert.ok(request.units.every(unit => unit.skill_name !== unit.skill_id));
+  assert.ok(request.units.find(unit => unit.skill_id === 'PY-LIST-03').practice);
+  const ids = request.units.map(unit => unit.skill_id);
+  const good = validCommentary(ordered);
+  const ok = rules.validateCommentary(good, request.units);
+  assert.equal(ok.reasons.size, ids.length);
   const mutate = change => { const copy = structuredClone(good); change(copy); return copy; };
-  const firstWithPrerequisite = good.items.findIndex(item => item.kind === 'LESSON'
-    && catalog.lessons.find(lesson => lesson.lessonId === item.lesson_id).prerequisiteLessonIds.length);
-  const practiceIndex = good.items.findIndex(item => item.kind === 'PRACTICE');
-  const cases = {
-    AI_ROADMAP_UNKNOWN_OR_DUPLICATE_LESSON: [
-      mutate(copy => { copy.items[0].lesson_id = 'L-KHONG-CO'; }),
-      mutate(copy => { copy.items.splice(1, 0, structuredClone(copy.items[0])); }),
-    ],
-    AI_ROADMAP_UNKNOWN_OR_DUPLICATE_PRACTICE: [mutate(copy => { copy.items[practiceIndex].skill_id = 'PY-OOP-06'; })],
-    AI_ROADMAP_INCOMPLETE: [mutate(copy => { copy.items.pop(); }), mutate(copy => { copy.items.splice(practiceIndex, 1); })],
-    AI_ROADMAP_PREREQUISITE_ORDER: [
-      mutate(copy => { const [item] = copy.items.splice(firstWithPrerequisite, 1); copy.items.unshift(item); }),
-      mutate(copy => { const [item] = copy.items.splice(practiceIndex, 1); copy.items.unshift(item); }),
-    ],
-    AI_ROADMAP_REASON_INVALID: [mutate(copy => { copy.items[0].reason = ' '; }), mutate(copy => { copy.items[0].reason = '```py\nx\n```'; }),
-      mutate(copy => { copy.items[0].reason = 'Kỹ năng PY-BASICS-01 cần củng cố.'; }), mutate(copy => { copy.items[0].reason = 'Đang ở trạng thái WEAK.'; }),
-      mutate(copy => { copy.items[0].reason = 'Hay mắc lỗi WRONG_OUTPUT.'; })],
-    AI_ROADMAP_KIND_INVALID: [mutate(copy => { copy.items[0].kind = 'QUIZ'; })],
-    AI_ROADMAP_SUMMARY_INVALID: [mutate(copy => { copy.summary = ''; })],
-    AI_ROADMAP_INVALID: [null, { source: 'EVIDENCE', items: [] }],
-  };
-  for (const [code, replies] of Object.entries(cases)) for (const reply of replies) {
-    assert.throws(() => rules.validateRecommendation(reply, catalog, practice, signals), error => error.message.startsWith(code + ':'), code);
-    // Dịch vụ không ném lỗi: rơi về planner theo luật và ghi lý do.
-    const ordered = await service.orderRoadmap(profile, catalog, { recommend: async () => reply });
-    assert.deepEqual([ordered.engine, ordered.fallbackReason], ['RULE_BASED', code]);
-  }
-  const down = await service.orderRoadmap(profile, catalog, { recommend: async () => { throw new Error('503'); } });
-  assert.deepEqual([down.engine, down.fallbackReason], ['RULE_BASED', 'AI_ROADMAP_UNAVAILABLE']);
-  const used = await service.orderRoadmap(profile, catalog, { recommend: async request => {
-    // AI chỉ nhận bằng chứng tổng hợp, không có đề hay code.
-    assert.deepEqual(Object.keys(request).sort(), ['goal_id', 'goal_title', 'language', 'lessons', 'not_measured_skill_ids', 'practice', 'skills']);
-    return good;
-  } });
-  assert.equal(used.engine, 'AI_ADVISOR');
+  const partial = rules.validateCommentary(mutate(copy => {
+    copy.reasons[0].reason = 'Kỹ năng PY-BASICS-01 cần củng cố.'; copy.reasons[1].reason = '```x```';
+    copy.reasons.push({ skill_id: 'PY-OOP-06', reason: 'Bịa.' });
+  }), request.units);
+  assert.equal(partial.reasons.size, ids.length - 2);
+  // Lý do nói ngược kết quả chấm bị bỏ: kỹ năng chưa vững không được gọi là "đang yếu", kỹ năng chưa đo không bị phán.
+  const partialUnit = request.units.find(unit => unit.status === 'PARTIAL');
+  const unmeasured = request.units.find(unit => unit.status === 'NOT_MEASURED');
+  const contradicted = rules.validateCommentary(mutate(copy => {
+    copy.reasons.find(r => r.skill_id === partialUnit.skill_id).reason = 'Kỹ năng này đang yếu.';
+    copy.reasons.find(r => r.skill_id === unmeasured.skill_id).reason = 'Bạn đã vững phần này.';
+  }), request.units);
+  assert.ok(!contradicted.reasons.has(partialUnit.skill_id) && !contradicted.reasons.has(unmeasured.skill_id));
+  assert.ok(!partial.reasons.has(ids[0]) && !partial.reasons.has('PY-OOP-06'));
+  for (const reply of [null, mutate(copy => { copy.summary = ''; }), mutate(copy => { copy.summary = 'Bạn WEAK.'; }),
+    mutate(copy => { copy.reasons = copy.reasons.slice(0, Math.floor(ids.length / 2) - 1); })])
+    assert.throws(() => rules.validateCommentary(reply, request.units), /AI_COMMENTARY_/);
 });
 
 test('dự phòng theo luật: đúng tiên quyết, kỹ năng yếu được xếp sớm, mục luyện tập sau bài tiên quyết', () => {
   const catalog = fakeCatalog();
   const practice = rules.practiceOptions(PY, GOAL, catalog);
-  const ordered = rules.fallbackRoadmap(catalog, practice, rules.profileSignals(profile), 'AI_ROADMAP_UNAVAILABLE');
+  const ordered = rules.ruleRoadmap(catalog, practice, rules.profileSignals(profile));
   const position = new Map(ordered.entries.map((entry, index) => [entry.kind === 'LESSON' ? entry.lesson.lessonId : entry.skillId, index]));
   for (const entry of ordered.entries) {
     const before = entry.kind === 'LESSON' ? entry.lesson.prerequisiteLessonIds : entry.afterLessonIds;
     for (const id of before) assert.ok(position.get(id) < position.get(entry.kind === 'LESSON' ? entry.lesson.lessonId : entry.skillId), id);
   }
-  // Lại đúng luật validateRecommendation khi biểu diễn thành đề xuất.
-  assert.equal(rules.validateRecommendation(validAiReply(catalog, practice), catalog, practice, rules.profileSignals(profile)).entries.length, ordered.entries.length);
+  assert.equal(ordered.entries.length, catalog.lessons.length + practice.length);
   // PY-FLOW-01 (yếu, lỗi RUNTIME) lên ngay sau tiên quyết của nó, trước kỹ năng chưa đo không phụ thuộc.
   assert.ok(position.get('L-PY-FLOW-01') < position.get('L-PY-BASICS-02'));
   assert.ok(position.get('PY-LIST-03') === position.get('L-PY-LIST-02') + 1, 'luyện tập ngay sau bài tiên quyết cuối');
@@ -233,14 +219,15 @@ test('A6–A7 trên Postgres: tạo lộ trình một lần qua assessment cầu
   const catalog = fakeCatalog();
   const practice = rules.practiceOptions(PY, GOAL, catalog);
   let aiCalls = 0;
+  const pending = [];
   const firstLesson = catalog.lessons[0];
   const deps = {
-    db, grade: fakeGrade, random: () => 0, background: () => {},
+    db, grade: fakeGrade, random: () => 0, background: work => pending.push(work),
     guidance: async () => ({ tone: 'thinking', source: 'AI', title: 'Nhận xét AI', reason: 'Lý do.', hint: 'Gợi ý.' }),
     loadCatalog: async () => catalog,
     // Bài đầu tiên đã hoàn thành từ trước (có bằng chứng): mục đó COMPLETED, mục kế tiếp mở.
     completions: async () => new Map([[firstLesson.lessonId, { completedAt: new Date('2026-12-01T00:00:00Z'), passedExerciseCount: 3 }]]),
-    recommend: async () => { aiCalls++; return validAiReply(catalog, practice); },
+    comment: async () => { aiCalls++; return validCommentary(service.orderRoadmap(profile, catalog)); },
   };
   try {
     const user = crypto.randomUUID(), other = crypto.randomUUID();
@@ -250,7 +237,11 @@ test('A6–A7 trên Postgres: tạo lộ trình một lần qua assessment cầu
     await assert.rejects(service.createDiagnosticRoadmap(other, session, deps), e => e.code === 'DIAGNOSTIC_NOT_FOUND');
     const created = await service.createDiagnosticRoadmap(user, session, deps);
     assert.equal(created.created, true);
-    assert.equal(created.engine, 'AI_ADVISOR');
+    assert.deepEqual([created.engine, created.commentary], ['RULE_BASED', 'PENDING'], 'lộ trình có ngay, nhận xét AI chạy nền');
+    const before = (await pg.query('SELECT reason,description FROM roadmap_items i JOIN roadmaps r ON r.id=i.roadmap_id WHERE i.roadmap_id=$1 ORDER BY order_index LIMIT 1', [created.roadmapId])).rows[0];
+    assert.match(before.description, /điểm \d+%/);
+    assert.ok(!before.reason.startsWith('AI:'), 'trước khi AI xong: lý do mẫu');
+    assert.equal((await Promise.all(pending))[0] > 0, true);
     const again = await service.createDiagnosticRoadmap(user, session, deps);
     assert.deepEqual([again.roadmapId, again.created, aiCalls], [created.roadmapId, false, 1], 'gọi lại không tạo mới, không gọi AI lại');
 
@@ -269,8 +260,15 @@ test('A6–A7 trên Postgres: tạo lộ trình một lần qua assessment cầu
     assert.equal(roadmap.completed_items, 1);
     assert.deepEqual(items.map(item => item.ls).slice(0, 3), ['COMPLETED', 'AVAILABLE', 'LOCKED']);
     assert.equal(items.filter(item => item.ls === 'AVAILABLE').length, 1);
-    assert.ok(items.every(item => item.selection_evidence.source === 'DIAGNOSTIC' && item.selection_evidence.engine === 'AI_ADVISOR'));
-    assert.ok(items[1].reason.startsWith('AI:'));
+    assert.ok(items.every(item => item.selection_evidence.source === 'DIAGNOSTIC' && item.selection_evidence.engine === 'RULE_BASED'));
+    assert.equal(roadmap.description, 'Bạn còn yếu list và vòng lặp; nên củng cố trước.');
+    // Mục đầu của mỗi kỹ năng nhận lý do AI; mục sau cùng kỹ năng giữ "Phần tiếp theo…".
+    const firstOfSkill = new Set();
+    for (const item of items) {
+      const first = !firstOfSkill.has(item.skill_id); firstOfSkill.add(item.skill_id);
+      assert.equal(item.reason.startsWith('AI:'), first, item.reason);
+      assert.equal(item.selection_evidence.reasonSource === 'AI', first);
+    }
     const practiceItems = items.filter(item => item.lesson_id === null);
     assert.deepEqual(practiceItems.map(item => [item.skill_id, item.selection_evidence.kind, item.cs]),
       [['PY-LIST-03', 'AI_PRACTICE', 'PLANNED'], ['PY-DICT-03', 'AI_PRACTICE', 'PLANNED']]);
@@ -317,7 +315,9 @@ test('AI lỗi: vẫn tạo lộ trình theo luật; lượt chưa xong hoặc m
   const { pg, db } = env;
   const catalog = fakeCatalog();
   const deps = { db, grade: fakeGrade, random: () => 0, background: () => {}, guidance: async () => ({}),
-    loadCatalog: async () => catalog, completions: async () => new Map(), recommend: async () => { throw new Error('timeout'); } };
+    loadCatalog: async () => catalog, completions: async () => new Map(), comment: async () => { throw new Error('timeout'); } };
+  const failures = [];
+  deps.background = work => failures.push(work.then(() => 'ok', error => error.message));
   try {
     const user = crypto.randomUUID();
     const { session } = await seedCompletedSession(pg, db, user);
@@ -332,10 +332,12 @@ test('AI lỗi: vẫn tạo lộ trình theo luật; lượt chưa xong hoặc m
     assert.equal(a.roadmapId, b.roadmapId);
     assert.equal((await pg.query('SELECT count(*)::int AS n FROM roadmaps')).rows[0].n, 1);
     const created = a.created ? a : b;
-    assert.deepEqual([created.engine, created.fallbackReason], ['RULE_BASED', 'AI_ROADMAP_UNAVAILABLE']);
-    const items = (await pg.query('SELECT learning_status::text AS ls, selection_evidence FROM roadmap_items ORDER BY order_index')).rows;
+    assert.equal(created.engine, 'RULE_BASED');
+    assert.deepEqual(await Promise.all(failures), ['timeout'], 'AI lỗi chỉ ở việc nền');
+    const items = (await pg.query('SELECT learning_status::text AS ls, reason, selection_evidence FROM roadmap_items ORDER BY order_index')).rows;
     assert.equal(items[0].ls, 'AVAILABLE');
-    assert.ok(items.every(item => item.selection_evidence.engine === 'RULE_BASED' && item.selection_evidence.fallback === 'AI_ROADMAP_UNAVAILABLE'));
+    assert.ok(items.every(item => item.selection_evidence.engine === 'RULE_BASED' && !item.selection_evidence.reasonSource));
+    assert.ok(items.every(item => item.reason && !rules.INTERNAL_CODE.test(item.reason)), 'giữ lý do mẫu');
   } finally { await pg.close(); }
 });
 
@@ -363,21 +365,22 @@ test('ràng buộc số câu: chỉ nới cho bản ghi chẩn đoán, Pre-test 
 test('lý do cho học viên dùng tên kỹ năng, không lộ mã nội bộ (cả dự phòng lẫn yêu cầu gửi AI)', () => {
   const catalog = fakeCatalog();
   const practice = rules.practiceOptions(PY, GOAL, catalog);
-  const ordered = rules.fallbackRoadmap(catalog, practice, rules.profileSignals(profile), 'AI_ROADMAP_UNAVAILABLE');
+  const ordered = rules.ruleRoadmap(catalog, practice, rules.profileSignals(profile));
   for (const entry of ordered.entries) assert.ok(!rules.INTERNAL_CODE.test(entry.reason), entry.reason);
   const items = rules.diagnosticRoadmapItems(ordered, new Map(), { assessmentId: crypto.randomUUID(), sessionId: crypto.randomUUID(), catalog, graph: PY, profile });
   for (const item of items) assert.ok(!rules.INTERNAL_CODE.test(item.objective) && !rules.INTERNAL_CODE.test(item.reason), item.objective + ' | ' + item.reason);
-  const request = rules.recommendationRequest(profile, PY, catalog, practice);
-  assert.ok(request.lessons.every(lesson => lesson.skill_name && lesson.skill_name !== lesson.skill_id));
+  const request = rules.commentaryRequest(profile, PY, ordered);
+  assert.ok(request.units.every(unit => unit.skill_name && unit.skill_name !== unit.skill_id));
 });
 
 test('lý do dự phòng đúng với kết quả từng kỹ năng: vững thì không bị gọi là cần củng cố', () => {
   const catalog = fakeCatalog();
   const practice = rules.practiceOptions(PY, GOAL, catalog);
-  const ordered = rules.fallbackRoadmap(catalog, practice, rules.profileSignals(profile), 'AI_ROADMAP_UNAVAILABLE');
+  const ordered = rules.ruleRoadmap(catalog, practice, rules.profileSignals(profile));
   const reasonOf = skillId => ordered.entries.find(entry => entry.kind === 'LESSON' && entry.lesson.primarySkillId === skillId).reason;
-  assert.match(reasonOf('PY-BASICS-01'), /đã làm đúng/);      // PASSED
-  assert.match(reasonOf('PY-FLOW-01'), /đang yếu/);           // FAILED
+  assert.match(reasonOf('PY-BASICS-01'), /đã làm đúng bài mức Dễ/); // chỉ đạt bài Dễ
+  assert.match(reasonOf('PY-BASICS-03'), /đã làm đúng bài chẩn đoán mức Trung bình/);
+  assert.match(reasonOf('PY-FLOW-01'), /chưa đạt/);           // FAILED
   assert.match(reasonOf('PY-BASICS-02'), /chưa được kiểm tra/); // không đo
   assert.doesNotMatch(reasonOf('PY-BASICS-01'), /củng cố/);
 });

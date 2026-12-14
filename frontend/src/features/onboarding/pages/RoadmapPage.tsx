@@ -157,7 +157,7 @@ export default function RoadmapPage() {
                 {roadmap.diagnosticSessionId
                   ? current.recommendation.engine === 'AI_ADVISOR'
                     ? 'AI xếp thứ tự lộ trình từ kết quả bài chẩn đoán của bạn, luôn giữ bài nền học trước bài nâng cao. Mỗi cửa ải có lý do riêng.'
-                    : 'Lộ trình xếp theo kết quả bài chẩn đoán: phần còn yếu được ưu tiên, các bài vẫn theo thứ tự chương trình.'
+                    : 'Lộ trình xếp theo kết quả bài chẩn đoán: phần còn yếu học trước, bài nền luôn trước bài nâng cao. AI viết nhận xét cho từng kỹ năng (có thể mất ít giây sau khi tạo).'
                   : current.recommendation.engine === 'PALNET_ADVISORY'
                   ? 'Gợi ý thử nghiệm PAL-Net dựa trên lịch sử code đã chấm. Đây là hỗ trợ chọn bài, chưa phải đánh giá năng lực.'
                   : roadmap.language === 'PYTHON'

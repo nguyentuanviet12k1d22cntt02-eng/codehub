@@ -1,0 +1,1727 @@
+{
+ "bankVersion": "diagnostic-bank-v1",
+ "language": "CPP",
+ "items": [
+  {
+   "id": "CPP-SYNTAX-01-E",
+   "skill": "CPP-SYNTAX-01",
+   "difficulty": "EASY",
+   "title": "Lời chào",
+   "description": "Đọc một tên (một từ) và in `Xin chao, <ten>!`.",
+   "inputFormat": "Một dòng chứa tên.",
+   "outputFormat": "Một dòng.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Viết chương trình ở đây\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    string name;\n    cin >> name;\n    cout << \"Xin chao, \" << name << \"!\" << endl;\n    return 0;\n}\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "Xin chao, An!",
+     "hidden": false,
+     "boundary": false,
+     "input": "An"
+    },
+    {
+     "expected": "Xin chao, Binh!",
+     "hidden": false,
+     "boundary": false,
+     "input": "Binh"
+    },
+    {
+     "expected": "Xin chao, X!",
+     "hidden": true,
+     "boundary": true,
+     "input": "X"
+    },
+    {
+     "expected": "Xin chao, Nguyen!",
+     "hidden": true,
+     "boundary": false,
+     "input": "Nguyen"
+    },
+    {
+     "expected": "Xin chao, a1!",
+     "hidden": true,
+     "boundary": true,
+     "input": "a1"
+    }
+   ]
+  },
+  {
+   "id": "CPP-SYNTAX-01-M",
+   "skill": "CPP-SYNTAX-01",
+   "difficulty": "MEDIUM",
+   "title": "Đọc cả dòng có khoảng trắng",
+   "description": "Dòng 1 là số nguyên n. Dòng 2 là họ tên đầy đủ (có khoảng trắng). In `<ho ten> - <n> tuoi`. Chú ý xử lý ký tự xuống dòng còn sót sau khi đọc n.",
+   "inputFormat": "Dòng 1: n. Dòng 2: họ tên.",
+   "outputFormat": "Một dòng.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Viết chương trình ở đây\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    cin.ignore(numeric_limits<streamsize>::max(), '\\n');\n    string name;\n    getline(cin, name);\n    cout << name << \" - \" << n << \" tuoi\" << endl;\n    return 0;\n}\n",
+   "pitfall": "Sau `cin >> n` vẫn còn ký tự xuống dòng; gọi getline ngay sẽ đọc phải dòng rỗng.",
+   "hint": "cin.ignore() trước getline.",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "Nguyen Van An - 17 tuoi",
+     "hidden": false,
+     "boundary": false,
+     "input": "17\nNguyen Van An\n"
+    },
+    {
+     "expected": "Le Thi B - 20 tuoi",
+     "hidden": false,
+     "boundary": false,
+     "input": "20\nLe Thi B\n"
+    },
+    {
+     "expected": "Be - 0 tuoi",
+     "hidden": true,
+     "boundary": true,
+     "input": "0\nBe\n"
+    },
+    {
+     "expected": "Tran   Hai - 99 tuoi",
+     "hidden": true,
+     "boundary": true,
+     "input": "99\nTran   Hai\n"
+    },
+    {
+     "expected": "Pham Minh Chau - 35 tuoi",
+     "hidden": true,
+     "boundary": false,
+     "input": "35\nPham Minh Chau\n"
+    }
+   ]
+  },
+  {
+   "id": "CPP-SYNTAX-01-H",
+   "skill": "CPP-SYNTAX-01",
+   "difficulty": "HARD",
+   "title": "Bảng điểm căn lề",
+   "description": "Đọc n học sinh, mỗi dòng `ten diem` (điểm là số thực). In bảng: tên căn trái rộng 10, điểm căn phải rộng 6 với 2 chữ số thập phân, ngăn bởi `|`. Dòng cuối in `TB|` rồi điểm trung bình (cùng định dạng rộng 6).",
+   "inputFormat": "Dòng 1: n (1 <= n <= 20). n dòng tiếp: `ten diem`.",
+   "outputFormat": "n + 1 dòng.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Viết chương trình ở đây\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    double sum = 0;\n    cout << fixed << setprecision(2);\n    for (int i = 0; i < n; i++) {\n        string name;\n        double score;\n        cin >> name >> score;\n        sum += score;\n        cout << left << setw(10) << name << \"|\" << right << setw(6) << score << \"\\n\";\n    }\n    cout << \"TB|\" << setw(6) << sum / n << \"\\n\";\n    return 0;\n}\n",
+   "pitfall": "left/right và fixed là thao tác 'dính', ảnh hưởng mọi lần in sau.",
+   "hint": "<iomanip>: setw, setprecision, left, right.",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "An        |  8.50\nBinh      |  7.00\nTB|  7.75",
+     "hidden": false,
+     "boundary": false,
+     "input": "2\nAn 8.5\nBinh 7\n"
+    },
+    {
+     "expected": "Chi       | 10.00\nTB| 10.00",
+     "hidden": false,
+     "boundary": true,
+     "input": "1\nChi 10\n"
+    },
+    {
+     "expected": "A         |  0.00\nBB        |  5.50\nCCC       | 10.00\nTB|  5.17",
+     "hidden": true,
+     "boundary": false,
+     "input": "3\nA 0\nBB 5.5\nCCC 9.999\n"
+    },
+    {
+     "expected": "NguyenVanAn|  6.25\nB         |  3.75\nTB|  5.00",
+     "hidden": true,
+     "boundary": true,
+     "input": "2\nNguyenVanAn 6.25\nB 3.75\n"
+    }
+   ]
+  },
+  {
+   "id": "CPP-TYPE-01-E",
+   "skill": "CPP-TYPE-01",
+   "difficulty": "EASY",
+   "title": "Chia nguyên và chia thực",
+   "description": "Đọc hai số nguyên a, b (b khác 0). In `a / b` dạng số nguyên, rồi dạng số thực với 3 chữ số thập phân.",
+   "inputFormat": "Một dòng: a b.",
+   "outputFormat": "Một dòng: `thuong_nguyen thuong_thuc`.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Viết chương trình ở đây\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int a, b;\n    cin >> a >> b;\n    cout << a / b << \" \" << fixed << setprecision(3) << (double)a / b << endl;\n    return 0;\n}\n",
+   "pitfall": "Chia hai số int cho kết quả int; ép kiểu trước khi chia.",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "3 3.500",
+     "hidden": false,
+     "boundary": false,
+     "input": "7 2"
+    },
+    {
+     "expected": "2 2.000",
+     "hidden": false,
+     "boundary": false,
+     "input": "10 5"
+    },
+    {
+     "expected": "-3 -3.500",
+     "hidden": true,
+     "boundary": true,
+     "input": "-7 2"
+    },
+    {
+     "expected": "0 0.333",
+     "hidden": true,
+     "boundary": false,
+     "input": "1 3"
+    },
+    {
+     "expected": "0 0.000",
+     "hidden": true,
+     "boundary": true,
+     "input": "0 9"
+    }
+   ]
+  },
+  {
+   "id": "CPP-TYPE-01-M",
+   "skill": "CPP-TYPE-01",
+   "difficulty": "MEDIUM",
+   "title": "Tràn số nguyên",
+   "description": "Đọc hai số nguyên a, b (|a|, |b| <= 2·10^9). In tổng và tích chính xác. Kiểu int không đủ chứa, cần dùng long long.",
+   "inputFormat": "Một dòng: a b.",
+   "outputFormat": "Một dòng: `tong tich`.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Viết chương trình ở đây\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    long long a, b;\n    cin >> a >> b;\n    cout << a + b << \" \" << a * b << endl;\n    return 0;\n}\n",
+   "pitfall": "int tối đa khoảng 2,1·10^9.",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "4000000000 4000000000000000000",
+     "hidden": false,
+     "boundary": false,
+     "input": "2000000000 2000000000"
+    },
+    {
+     "expected": "7 12",
+     "hidden": false,
+     "boundary": false,
+     "input": "3 4"
+    },
+    {
+     "expected": "0 -4000000000000000000",
+     "hidden": true,
+     "boundary": true,
+     "input": "-2000000000 2000000000"
+    },
+    {
+     "expected": "123 0",
+     "hidden": true,
+     "boundary": true,
+     "input": "0 123"
+    },
+    {
+     "expected": "1111111110 121932631112635269",
+     "hidden": true,
+     "boundary": false,
+     "input": "123456789 987654321"
+    }
+   ]
+  },
+  {
+   "id": "CPP-TYPE-01-H",
+   "skill": "CPP-TYPE-01",
+   "difficulty": "HARD",
+   "title": "Làm tròn tiền tệ",
+   "description": "Đọc n giá tiền dạng số thực có tối đa 2 chữ số thập phân (ví dụ `0.1`, `19.99`). Tính tổng chính xác tới đồng xu: đổi mỗi giá sang số xu (long long) bằng cách làm tròn `llround(x * 100)`, cộng lại rồi in dạng `X.YY`. Không cộng trực tiếp số thực.",
+   "inputFormat": "Dòng 1: n (1 <= n <= 1000). Dòng 2: n giá tiền.",
+   "outputFormat": "Một dòng: tổng dạng `X.YY`.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Viết chương trình ở đây\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    long long cents = 0;\n    for (int i = 0; i < n; i++) {\n        double x;\n        cin >> x;\n        cents += llround(x * 100);\n    }\n    cout << cents / 100 << \".\" << setw(2) << setfill('0') << cents % 100 << endl;\n    return 0;\n}\n",
+   "pitfall": "0.1 không biểu diễn chính xác trong double; cộng dồn có sai số.",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "0.60",
+     "hidden": false,
+     "boundary": false,
+     "input": "3\n0.1 0.2 0.3\n"
+    },
+    {
+     "expected": "20.00",
+     "hidden": false,
+     "boundary": false,
+     "input": "2\n19.99 0.01\n"
+    },
+    {
+     "expected": "0.00",
+     "hidden": true,
+     "boundary": true,
+     "input": "1\n0\n"
+    },
+    {
+     "expected": "7.00",
+     "hidden": true,
+     "boundary": false,
+     "input": "4\n1.05 2.05 3.05 0.85\n"
+    },
+    {
+     "expected": "1.00",
+     "hidden": true,
+     "boundary": true,
+     "input": "10\n0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1\n"
+    }
+   ]
+  },
+  {
+   "id": "CPP-COND-01-E",
+   "skill": "CPP-COND-01",
+   "difficulty": "EASY",
+   "title": "Chẵn hay lẻ",
+   "description": "Đọc số nguyên n (có thể âm). In `CHAN` hoặc `LE`.",
+   "inputFormat": "Một dòng: n.",
+   "outputFormat": "Một dòng.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Viết chương trình ở đây\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    long long n;\n    cin >> n;\n    if (n % 2 == 0) cout << \"CHAN\" << endl;\n    else cout << \"LE\" << endl;\n    return 0;\n}\n",
+   "pitfall": "Trong C++, -3 % 2 bằng -1, không phải 1.",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "CHAN",
+     "hidden": false,
+     "boundary": false,
+     "input": "4"
+    },
+    {
+     "expected": "LE",
+     "hidden": false,
+     "boundary": false,
+     "input": "7"
+    },
+    {
+     "expected": "CHAN",
+     "hidden": true,
+     "boundary": true,
+     "input": "0"
+    },
+    {
+     "expected": "LE",
+     "hidden": true,
+     "boundary": true,
+     "input": "-3"
+    },
+    {
+     "expected": "CHAN",
+     "hidden": true,
+     "boundary": false,
+     "input": "-8"
+    }
+   ]
+  },
+  {
+   "id": "CPP-COND-01-M",
+   "skill": "CPP-COND-01",
+   "difficulty": "MEDIUM",
+   "title": "Phân loại tam giác",
+   "description": "Đọc ba cạnh a, b, c (số nguyên dương). In `KHONG PHAI TAM GIAC` nếu không thoả bất đẳng thức tam giác; ngược lại in `DEU`, `CAN`, `VUONG` hoặc `THUONG` (ưu tiên theo thứ tự đó; tam giác vuông cân in `CAN`).",
+   "inputFormat": "Một dòng: a b c (<= 10^6).",
+   "outputFormat": "Một dòng.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Viết chương trình ở đây\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    long long a, b, c;\n    cin >> a >> b >> c;\n    if (a + b <= c || a + c <= b || b + c <= a) cout << \"KHONG PHAI TAM GIAC\";\n    else if (a == b && b == c) cout << \"DEU\";\n    else if (a == b || b == c || a == c) cout << \"CAN\";\n    else if (a*a + b*b == c*c || a*a + c*c == b*b || b*b + c*c == a*a) cout << \"VUONG\";\n    else cout << \"THUONG\";\n    cout << endl;\n    return 0;\n}\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "VUONG",
+     "hidden": false,
+     "boundary": false,
+     "input": "3 4 5"
+    },
+    {
+     "expected": "DEU",
+     "hidden": false,
+     "boundary": false,
+     "input": "2 2 2"
+    },
+    {
+     "expected": "KHONG PHAI TAM GIAC",
+     "hidden": true,
+     "boundary": true,
+     "input": "1 2 3"
+    },
+    {
+     "expected": "CAN",
+     "hidden": true,
+     "boundary": false,
+     "input": "5 5 8"
+    },
+    {
+     "expected": "THUONG",
+     "hidden": true,
+     "boundary": false,
+     "input": "4 6 7"
+    },
+    {
+     "expected": "VUONG",
+     "hidden": true,
+     "boundary": true,
+     "input": "13 5 12"
+    }
+   ]
+  },
+  {
+   "id": "CPP-COND-01-H",
+   "skill": "CPP-COND-01",
+   "difficulty": "HARD",
+   "title": "Tính tiền điện bậc thang",
+   "description": "Tính tiền điện theo bậc: 0–50 kWh: 1800/kWh; 51–100: 1900; 101–200: 2200; 201–300: 2800; trên 300: 3100. Cộng thêm 10% thuế, làm tròn xuống đến đồng. Đọc nhiều số kWh, in số tiền từng dòng; số âm in `LOI`.",
+   "inputFormat": "Dòng 1: q. Dòng 2: q số nguyên.",
+   "outputFormat": "q dòng.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Viết chương trình ở đây\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int q;\n    cin >> q;\n    const long long limit[] = {50, 100, 200, 300};\n    const long long price[] = {1800, 1900, 2200, 2800, 3100};\n    while (q--) {\n        long long kwh;\n        cin >> kwh;\n        if (kwh < 0) { cout << \"LOI\\n\"; continue; }\n        long long cost = 0, prev = 0;\n        for (int i = 0; i < 5; i++) {\n            long long top = i < 4 ? limit[i] : LLONG_MAX;\n            if (kwh > prev) cost += (min(kwh, top) - prev) * price[i];\n            prev = top;\n            if (i == 3 && kwh <= top) break;\n        }\n        cout << cost * 110 / 100 << \"\\n\";\n    }\n    return 0;\n}\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "99000\n101090",
+     "hidden": false,
+     "boundary": false,
+     "input": "2\n50 51\n"
+    },
+    {
+     "expected": "0",
+     "hidden": false,
+     "boundary": true,
+     "input": "1\n0\n"
+    },
+    {
+     "expected": "203500\n324500\n753500",
+     "hidden": true,
+     "boundary": false,
+     "input": "3\n100 150 300\n"
+    },
+    {
+     "expected": "756910\nLOI",
+     "hidden": true,
+     "boundary": true,
+     "input": "2\n301 -1\n"
+    },
+    {
+     "expected": "3140500",
+     "hidden": true,
+     "boundary": false,
+     "input": "1\n1000\n"
+    }
+   ]
+  },
+  {
+   "id": "CPP-LOOP-01-E",
+   "skill": "CPP-LOOP-01",
+   "difficulty": "EASY",
+   "title": "Tổng từ 1 đến n",
+   "description": "Đọc n và dùng vòng lặp tính tổng 1 + 2 + ... + n.",
+   "inputFormat": "Một dòng: n (0 <= n <= 10^6).",
+   "outputFormat": "Một dòng.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Viết chương trình ở đây\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    long long n, s = 0;\n    cin >> n;\n    for (long long i = 1; i <= n; i++) s += i;\n    cout << s << endl;\n    return 0;\n}\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "for"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "15",
+     "hidden": false,
+     "boundary": false,
+     "input": "5"
+    },
+    {
+     "expected": "5050",
+     "hidden": false,
+     "boundary": false,
+     "input": "100"
+    },
+    {
+     "expected": "0",
+     "hidden": true,
+     "boundary": true,
+     "input": "0"
+    },
+    {
+     "expected": "1",
+     "hidden": true,
+     "boundary": true,
+     "input": "1"
+    },
+    {
+     "expected": "500000500000",
+     "hidden": true,
+     "boundary": false,
+     "input": "1000000"
+    }
+   ]
+  },
+  {
+   "id": "CPP-LOOP-01-M",
+   "skill": "CPP-LOOP-01",
+   "difficulty": "MEDIUM",
+   "title": "Tam giác sao",
+   "description": "Đọc n và in tam giác cân gồm n dòng: dòng i (từ 1) có n - i dấu cách rồi 2i - 1 dấu `*`.",
+   "inputFormat": "Một dòng: n (1 <= n <= 30).",
+   "outputFormat": "n dòng.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Viết chương trình ở đây\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    for (int i = 1; i <= n; i++) {\n        cout << string(n - i, ' ') << string(2 * i - 1, '*') << \"\\n\";\n    }\n    return 0;\n}\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "for"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "  *\n ***\n*****",
+     "hidden": false,
+     "boundary": false,
+     "input": "3"
+    },
+    {
+     "expected": "*",
+     "hidden": false,
+     "boundary": true,
+     "input": "1"
+    },
+    {
+     "expected": "    *\n   ***\n  *****\n *******\n*********",
+     "hidden": true,
+     "boundary": false,
+     "input": "5"
+    },
+    {
+     "expected": " *\n***",
+     "hidden": true,
+     "boundary": true,
+     "input": "2"
+    }
+   ]
+  },
+  {
+   "id": "CPP-LOOP-01-H",
+   "skill": "CPP-LOOP-01",
+   "difficulty": "HARD",
+   "title": "Ước chung lớn nhất của dãy",
+   "description": "Đọc n số nguyên dương. Dùng vòng lặp `while` cài thuật toán Euclid (không dùng `__gcd` hay `std::gcd`) để in ước chung lớn nhất và bội chung nhỏ nhất của cả dãy. BCNN có thể lớn tới 10^18.",
+   "inputFormat": "Dòng 1: n (1 <= n <= 20). Dòng 2: n số (<= 10^6).",
+   "outputFormat": "Một dòng: `ucln bcnn`.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Viết chương trình ở đây\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nlong long euclid(long long a, long long b) {\n    while (b != 0) {\n        long long r = a % b;\n        a = b;\n        b = r;\n    }\n    return a;\n}\n\nint main() {\n    int n;\n    cin >> n;\n    long long g = 0, l = 1;\n    for (int i = 0; i < n; i++) {\n        long long x;\n        cin >> x;\n        g = euclid(g, x);\n        l = l / euclid(l, x) * x;\n    }\n    cout << g << \" \" << l << endl;\n    return 0;\n}\n",
+   "pitfall": "Tính a*b/gcd dễ tràn; chia trước rồi mới nhân.",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "while"
+   ],
+   "forbidden": [
+    "__gcd",
+    "gcd",
+    "lcm"
+   ],
+   "tests": [
+    {
+     "expected": "6 72",
+     "hidden": false,
+     "boundary": false,
+     "input": "3\n12 18 24\n"
+    },
+    {
+     "expected": "1 91",
+     "hidden": false,
+     "boundary": false,
+     "input": "2\n7 13\n"
+    },
+    {
+     "expected": "5 5",
+     "hidden": true,
+     "boundary": true,
+     "input": "1\n5\n"
+    },
+    {
+     "expected": "1 1",
+     "hidden": true,
+     "boundary": true,
+     "input": "4\n1 1 1 1\n"
+    },
+    {
+     "expected": "1 1999924000714",
+     "hidden": true,
+     "boundary": false,
+     "input": "3\n999983 999979 2\n"
+    }
+   ]
+  },
+  {
+   "id": "CPP-FUNC-01-E",
+   "skill": "CPP-FUNC-01",
+   "difficulty": "EASY",
+   "title": "Hàm kiểm tra số nguyên tố",
+   "description": "Viết hàm `bool isPrime(int n)`. Đọc q số và in `YES`/`NO` cho từng số.",
+   "inputFormat": "Dòng 1: q. Dòng 2: q số (<= 10^9).",
+   "outputFormat": "q dòng.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nbool isPrime(int n) {\n    // TODO\n    return false;\n}\n\nint main() {\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nbool isPrime(int n) {\n    if (n < 2) return false;\n    for (long long d = 2; d * d <= n; d++)\n        if (n % d == 0) return false;\n    return true;\n}\n\nint main() {\n    int q;\n    cin >> q;\n    while (q--) {\n        int n;\n        cin >> n;\n        cout << (isPrime(n) ? \"YES\" : \"NO\") << \"\\n\";\n    }\n    return 0;\n}\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "isPrime"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "YES\nNO\nYES",
+     "hidden": false,
+     "boundary": false,
+     "input": "3\n2 9 17\n"
+    },
+    {
+     "expected": "NO\nNO",
+     "hidden": false,
+     "boundary": true,
+     "input": "2\n1 0\n"
+    },
+    {
+     "expected": "YES\nNO",
+     "hidden": true,
+     "boundary": false,
+     "input": "2\n999999937 1000000000\n"
+    },
+    {
+     "expected": "NO",
+     "hidden": true,
+     "boundary": true,
+     "input": "1\n4\n"
+    }
+   ]
+  },
+  {
+   "id": "CPP-FUNC-01-M",
+   "skill": "CPP-FUNC-01",
+   "difficulty": "MEDIUM",
+   "title": "Hoán đổi bằng tham chiếu",
+   "description": "Viết hàm `void sortThree(int &a, int &b, int &c)` sắp xếp ba biến tăng dần bằng cách hoán đổi qua tham chiếu (không dùng mảng, không dùng `sort`). Đọc nhiều bộ ba và in kết quả.",
+   "inputFormat": "Dòng 1: q. q dòng: a b c.",
+   "outputFormat": "q dòng.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nvoid sortThree(int &a, int &b, int &c) {\n    // TODO\n}\n\nint main() {\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nvoid swapInt(int &x, int &y) {\n    int t = x;\n    x = y;\n    y = t;\n}\n\nvoid sortThree(int &a, int &b, int &c) {\n    if (a > b) swapInt(a, b);\n    if (b > c) swapInt(b, c);\n    if (a > b) swapInt(a, b);\n}\n\nint main() {\n    int q;\n    cin >> q;\n    while (q--) {\n        int a, b, c;\n        cin >> a >> b >> c;\n        sortThree(a, b, c);\n        cout << a << \" \" << b << \" \" << c << \"\\n\";\n    }\n    return 0;\n}\n",
+   "pitfall": "Truyền tham trị thì hàm chỉ sửa bản sao.",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "sortThree"
+   ],
+   "forbidden": [
+    "sort"
+   ],
+   "tests": [
+    {
+     "expected": "1 2 3\n7 8 9",
+     "hidden": false,
+     "boundary": false,
+     "input": "2\n3 1 2\n9 8 7\n"
+    },
+    {
+     "expected": "5 5 5",
+     "hidden": false,
+     "boundary": true,
+     "input": "1\n5 5 5\n"
+    },
+    {
+     "expected": "-2 -1 0\n1 2 3",
+     "hidden": true,
+     "boundary": false,
+     "input": "2\n-1 0 -2\n1 2 3\n"
+    },
+    {
+     "expected": "1 1 2",
+     "hidden": true,
+     "boundary": true,
+     "input": "1\n2 1 1\n"
+    }
+   ]
+  },
+  {
+   "id": "CPP-FUNC-01-H",
+   "skill": "CPP-FUNC-01",
+   "difficulty": "HARD",
+   "title": "Nạp chồng hàm",
+   "description": "Viết ba hàm cùng tên `describe`: `describe(int)` trả về `int:<giá trị>`, `describe(double)` trả về `double:<giá trị 2 chữ số>`, `describe(const string&)` trả về `string:<giá trị>(<độ dài>)`. Mỗi dòng đầu vào có dạng `i 5`, `d 3.14159` hoặc `s xin_chao`; gọi đúng hàm và in kết quả.",
+   "inputFormat": "Dòng 1: q. q dòng: `loai gia_tri`.",
+   "outputFormat": "q dòng.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Viết chương trình ở đây\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nstring describe(int x) { return \"int:\" + to_string(x); }\nstring describe(double x) {\n    ostringstream os;\n    os << fixed << setprecision(2) << x;\n    return \"double:\" + os.str();\n}\nstring describe(const string &s) { return \"string:\" + s + \"(\" + to_string(s.size()) + \")\"; }\n\nint main() {\n    int q;\n    cin >> q;\n    while (q--) {\n        char kind;\n        cin >> kind;\n        if (kind == 'i') { int x; cin >> x; cout << describe(x); }\n        else if (kind == 'd') { double x; cin >> x; cout << describe(x); }\n        else { string s; cin >> s; cout << describe(s); }\n        cout << \"\\n\";\n    }\n    return 0;\n}\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "describe"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "int:5\ndouble:3.14\nstring:xin_chao(8)",
+     "hidden": false,
+     "boundary": false,
+     "input": "3\ni 5\nd 3.14159\ns xin_chao\n"
+    },
+    {
+     "expected": "string:a(1)",
+     "hidden": false,
+     "boundary": true,
+     "input": "1\ns a\n"
+    },
+    {
+     "expected": "int:-42\ndouble:0.00",
+     "hidden": true,
+     "boundary": true,
+     "input": "2\ni -42\nd 0\n"
+    },
+    {
+     "expected": "double:2.50\nint:0",
+     "hidden": true,
+     "boundary": false,
+     "input": "2\nd 2.5\ni 0\n"
+    }
+   ]
+  },
+  {
+   "id": "CPP-ARRAY-01-E",
+   "skill": "CPP-ARRAY-01",
+   "difficulty": "EASY",
+   "title": "Lớn nhất và nhỏ nhất",
+   "description": "Đọc mảng n số nguyên (lưu vào mảng tĩnh). In giá trị lớn nhất, nhỏ nhất và tổng.",
+   "inputFormat": "Dòng 1: n (1 <= n <= 100). Dòng 2: n số.",
+   "outputFormat": "Một dòng: `max min tong`.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Viết chương trình ở đây\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    long long a[100];\n    for (int i = 0; i < n; i++) cin >> a[i];\n    long long mx = a[0], mn = a[0], s = 0;\n    for (int i = 0; i < n; i++) {\n        mx = max(mx, a[i]);\n        mn = min(mn, a[i]);\n        s += a[i];\n    }\n    cout << mx << \" \" << mn << \" \" << s << endl;\n    return 0;\n}\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "5 1 14",
+     "hidden": false,
+     "boundary": false,
+     "input": "5\n3 1 4 1 5\n"
+    },
+    {
+     "expected": "-7 -7 -7",
+     "hidden": false,
+     "boundary": true,
+     "input": "1\n-7\n"
+    },
+    {
+     "expected": "-1 -3 -6",
+     "hidden": true,
+     "boundary": false,
+     "input": "3\n-1 -2 -3\n"
+    },
+    {
+     "expected": "1000000000 1000000000 4000000000",
+     "hidden": true,
+     "boundary": true,
+     "input": "4\n1000000000 1000000000 1000000000 1000000000\n"
+    }
+   ]
+  },
+  {
+   "id": "CPP-ARRAY-01-M",
+   "skill": "CPP-ARRAY-01",
+   "difficulty": "MEDIUM",
+   "title": "Tổng tiền tố",
+   "description": "Đọc mảng n số và q truy vấn `l r` (chỉ số từ 1). Với mỗi truy vấn in tổng a[l..r]. Dùng mảng tổng tiền tố để mỗi truy vấn là O(1).",
+   "inputFormat": "Dòng 1: n q. Dòng 2: n số. q dòng: l r.",
+   "outputFormat": "q dòng.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Viết chương trình ở đây\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n, q;\n    cin >> n >> q;\n    vector<long long> pre(n + 1, 0);\n    for (int i = 1; i <= n; i++) {\n        long long x;\n        cin >> x;\n        pre[i] = pre[i - 1] + x;\n    }\n    while (q--) {\n        int l, r;\n        cin >> l >> r;\n        cout << pre[r] - pre[l - 1] << \"\\n\";\n    }\n    return 0;\n}\n",
+   "pitfall": "Chỉ số từ 1 trong đề, từ 0 trong mảng C++.",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "15\n9\n3",
+     "hidden": false,
+     "boundary": false,
+     "input": "5 3\n1 2 3 4 5\n1 5\n2 4\n3 3\n"
+    },
+    {
+     "expected": "-5",
+     "hidden": false,
+     "boundary": true,
+     "input": "1 1\n-5\n1 1\n"
+    },
+    {
+     "expected": "0\n0",
+     "hidden": true,
+     "boundary": false,
+     "input": "4 2\n10 -10 10 -10\n1 4\n2 3\n"
+    },
+    {
+     "expected": "3000000000",
+     "hidden": true,
+     "boundary": true,
+     "input": "3 1\n1000000000 1000000000 1000000000\n1 3\n"
+    }
+   ]
+  },
+  {
+   "id": "CPP-ARRAY-01-H",
+   "skill": "CPP-ARRAY-01",
+   "difficulty": "HARD",
+   "title": "Xoay ma trận",
+   "description": "Đọc ma trận vuông n×n (mảng hai chiều). Xoay 90 độ theo chiều kim đồng hồ k lần rồi in ma trận.",
+   "inputFormat": "Dòng 1: n k (1 <= n <= 50, 0 <= k <= 10^9). n dòng: ma trận.",
+   "outputFormat": "n dòng.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Viết chương trình ở đây\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    long long k;\n    cin >> n >> k;\n    vector<vector<int>> a(n, vector<int>(n));\n    for (auto &row : a) for (auto &x : row) cin >> x;\n    for (long long t = 0; t < k % 4; t++) {\n        vector<vector<int>> b(n, vector<int>(n));\n        for (int i = 0; i < n; i++)\n            for (int j = 0; j < n; j++)\n                b[j][n - 1 - i] = a[i][j];\n        a = b;\n    }\n    for (auto &row : a) {\n        for (int j = 0; j < n; j++) cout << row[j] << (j + 1 < n ? \" \" : \"\\n\");\n    }\n    return 0;\n}\n",
+   "pitfall": "Xoay 4 lần thì về như cũ; lặp đủ k lần sẽ quá thời gian.",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "3 1\n4 2",
+     "hidden": false,
+     "boundary": false,
+     "input": "2 1\n1 2\n3 4\n"
+    },
+    {
+     "expected": "9 8 7\n6 5 4\n3 2 1",
+     "hidden": false,
+     "boundary": false,
+     "input": "3 2\n1 2 3\n4 5 6\n7 8 9\n"
+    },
+    {
+     "expected": "5",
+     "hidden": true,
+     "boundary": true,
+     "input": "1 7\n5\n"
+    },
+    {
+     "expected": "1 2\n3 4",
+     "hidden": true,
+     "boundary": true,
+     "input": "2 1000000000\n1 2\n3 4\n"
+    },
+    {
+     "expected": "3 6 9\n2 5 8\n1 4 7",
+     "hidden": true,
+     "boundary": false,
+     "input": "3 3\n1 2 3\n4 5 6\n7 8 9\n"
+    }
+   ]
+  },
+  {
+   "id": "CPP-VECTOR-01-E",
+   "skill": "CPP-VECTOR-01",
+   "difficulty": "EASY",
+   "title": "Đọc tới hết dữ liệu",
+   "description": "Đọc mọi số nguyên trong đầu vào (không biết trước số lượng) vào một `vector`. In số lượng và các phần tử theo thứ tự ngược lại.",
+   "inputFormat": "Các số nguyên cách nhau bởi khoảng trắng hoặc xuống dòng (ít nhất 1).",
+   "outputFormat": "Dòng 1: số lượng. Dòng 2: các phần tử đảo ngược.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Viết chương trình ở đây\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    vector<int> v;\n    int x;\n    while (cin >> x) v.push_back(x);\n    cout << v.size() << \"\\n\";\n    for (int i = (int)v.size() - 1; i >= 0; i--) cout << v[i] << (i ? \" \" : \"\\n\");\n    return 0;\n}\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "vector"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "3\n3 2 1",
+     "hidden": false,
+     "boundary": false,
+     "input": "1 2 3"
+    },
+    {
+     "expected": "4\n8 7 6 5",
+     "hidden": false,
+     "boundary": false,
+     "input": "5\n6\n7 8\n"
+    },
+    {
+     "expected": "1\n42",
+     "hidden": true,
+     "boundary": true,
+     "input": "42"
+    },
+    {
+     "expected": "5\n-1 0 1 0 -1",
+     "hidden": true,
+     "boundary": false,
+     "input": "-1 0 1 0 -1"
+    },
+    {
+     "expected": "2\n9 9",
+     "hidden": true,
+     "boundary": true,
+     "input": "9 9"
+    }
+   ]
+  },
+  {
+   "id": "CPP-VECTOR-01-M",
+   "skill": "CPP-VECTOR-01",
+   "difficulty": "MEDIUM",
+   "title": "Loại bỏ trùng lặp",
+   "description": "Đọc n số. In các giá trị khác nhau theo thứ tự tăng dần, rồi dòng thứ hai là giá trị xuất hiện nhiều nhất (nếu hoà, lấy giá trị nhỏ nhất). Dùng vector, sort và unique.",
+   "inputFormat": "Dòng 1: n. Dòng 2: n số.",
+   "outputFormat": "Hai dòng.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Viết chương trình ở đây\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    vector<int> v(n);\n    for (auto &x : v) cin >> x;\n    sort(v.begin(), v.end());\n    int best = v[0], bestCount = 0;\n    for (int i = 0; i < n;) {\n        int j = i;\n        while (j < n && v[j] == v[i]) j++;\n        if (j - i > bestCount) { bestCount = j - i; best = v[i]; }\n        i = j;\n    }\n    v.erase(unique(v.begin(), v.end()), v.end());\n    for (size_t i = 0; i < v.size(); i++) cout << v[i] << (i + 1 < v.size() ? \" \" : \"\\n\");\n    cout << best << \"\\n\";\n    return 0;\n}\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "vector"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "1 2 3\n3",
+     "hidden": false,
+     "boundary": false,
+     "input": "6\n3 1 3 2 1 3\n"
+    },
+    {
+     "expected": "5\n5",
+     "hidden": false,
+     "boundary": true,
+     "input": "1\n5\n"
+    },
+    {
+     "expected": "1 2\n1",
+     "hidden": true,
+     "boundary": true,
+     "input": "4\n2 2 1 1\n"
+    },
+    {
+     "expected": "-1 0 7\n-1",
+     "hidden": true,
+     "boundary": false,
+     "input": "5\n-1 -1 0 7 7\n"
+    }
+   ]
+  },
+  {
+   "id": "CPP-VECTOR-01-H",
+   "skill": "CPP-VECTOR-01",
+   "difficulty": "HARD",
+   "title": "Sắp xếp theo nhiều tiêu chí",
+   "description": "Đọc n học sinh `ten diem tuoi`. Sắp xếp theo điểm giảm dần, cùng điểm thì tuổi tăng dần, cùng nữa thì tên tăng dần. Dùng `vector` với `sort` và một lambda so sánh. In `hang ten diem` (hạng bắt đầu từ 1; cùng điểm thì cùng hạng, hạng tiếp theo nhảy cóc như thi đấu).",
+   "inputFormat": "Dòng 1: n. n dòng: `ten diem tuoi` (điểm nguyên).",
+   "outputFormat": "n dòng.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Viết chương trình ở đây\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nstruct Student { string name; int score, age; };\n\nint main() {\n    int n;\n    cin >> n;\n    vector<Student> v(n);\n    for (auto &s : v) cin >> s.name >> s.score >> s.age;\n    sort(v.begin(), v.end(), [](const Student &a, const Student &b) {\n        if (a.score != b.score) return a.score > b.score;\n        if (a.age != b.age) return a.age < b.age;\n        return a.name < b.name;\n    });\n    int rank = 1;\n    for (int i = 0; i < n; i++) {\n        if (i > 0 && v[i].score != v[i - 1].score) rank = i + 1;\n        cout << rank << \" \" << v[i].name << \" \" << v[i].score << \"\\n\";\n    }\n    return 0;\n}\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "vector",
+    "sort"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "1 Chi 9\n1 An 9\n3 Binh 8\n3 Dung 8",
+     "hidden": false,
+     "boundary": false,
+     "input": "4\nAn 9 17\nBinh 8 16\nChi 9 16\nDung 8 16\n"
+    },
+    {
+     "expected": "1 X 5",
+     "hidden": false,
+     "boundary": true,
+     "input": "1\nX 5 10\n"
+    },
+    {
+     "expected": "1 C 7\n1 A 7\n1 B 7",
+     "hidden": true,
+     "boundary": true,
+     "input": "3\nB 7 15\nA 7 15\nC 7 14\n"
+    },
+    {
+     "expected": "1 B 3\n1 C 3\n3 D 2\n4 A 1\n4 E 1",
+     "hidden": true,
+     "boundary": false,
+     "input": "5\nE 1 1\nD 2 1\nC 3 1\nB 3 1\nA 1 1\n"
+    }
+   ]
+  },
+  {
+   "id": "CPP-STRUCT-01-E",
+   "skill": "CPP-STRUCT-01",
+   "difficulty": "EASY",
+   "title": "Cấu trúc điểm",
+   "description": "Khai báo `struct Point { double x, y; }`. Đọc hai điểm và in khoảng cách giữa chúng với 3 chữ số thập phân.",
+   "inputFormat": "Hai dòng, mỗi dòng `x y`.",
+   "outputFormat": "Một dòng.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Viết chương trình ở đây\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nstruct Point { double x, y; };\n\ndouble dist(const Point &a, const Point &b) {\n    return sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));\n}\n\nint main() {\n    Point a, b;\n    cin >> a.x >> a.y >> b.x >> b.y;\n    cout << fixed << setprecision(3) << dist(a, b) << endl;\n    return 0;\n}\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "struct"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "5.000",
+     "hidden": false,
+     "boundary": false,
+     "input": "0 0\n3 4\n"
+    },
+    {
+     "expected": "0.000",
+     "hidden": false,
+     "boundary": true,
+     "input": "1 1\n1 1\n"
+    },
+    {
+     "expected": "5.000",
+     "hidden": true,
+     "boundary": false,
+     "input": "-1 -1\n2 3\n"
+    },
+    {
+     "expected": "1.414",
+     "hidden": true,
+     "boundary": false,
+     "input": "0.5 0.5\n1.5 1.5\n"
+    }
+   ]
+  },
+  {
+   "id": "CPP-STRUCT-01-M",
+   "skill": "CPP-STRUCT-01",
+   "difficulty": "MEDIUM",
+   "title": "Học sinh giỏi nhất",
+   "description": "Khai báo struct `Student { string name; double math, lit, eng; double avg() const; }`. Đọc n học sinh và in tên cùng điểm trung bình (2 chữ số) của học sinh có điểm trung bình cao nhất (nếu hoà, lấy người xuất hiện trước).",
+   "inputFormat": "Dòng 1: n. n dòng: `ten toan van anh`.",
+   "outputFormat": "Một dòng.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Viết chương trình ở đây\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nstruct Student {\n    string name;\n    double math, lit, eng;\n    double avg() const { return (math + lit + eng) / 3; }\n};\n\nint main() {\n    int n;\n    cin >> n;\n    Student best;\n    for (int i = 0; i < n; i++) {\n        Student s;\n        cin >> s.name >> s.math >> s.lit >> s.eng;\n        if (i == 0 || s.avg() > best.avg()) best = s;\n    }\n    cout << best.name << \" \" << fixed << setprecision(2) << best.avg() << endl;\n    return 0;\n}\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "struct"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "Binh 9.00",
+     "hidden": false,
+     "boundary": false,
+     "input": "2\nAn 8 7 9\nBinh 9 9 9\n"
+    },
+    {
+     "expected": "Chi 0.00",
+     "hidden": false,
+     "boundary": true,
+     "input": "1\nChi 0 0 0\n"
+    },
+    {
+     "expected": "A 6.00",
+     "hidden": true,
+     "boundary": true,
+     "input": "3\nA 6 6 6\nB 6 6 6\nC 5 5 5\n"
+    },
+    {
+     "expected": "X 9.17",
+     "hidden": true,
+     "boundary": false,
+     "input": "2\nX 10 9.5 8\nY 9 9 9.5\n"
+    }
+   ]
+  },
+  {
+   "id": "CPP-STRUCT-01-H",
+   "skill": "CPP-STRUCT-01",
+   "difficulty": "HARD",
+   "title": "Quản lý kho hàng",
+   "description": "Struct `Item { string code; int qty; long long price; }`. Thực hiện các lệnh: `add code qty price` (mã mới thì thêm, mã cũ thì cộng số lượng và cập nhật giá), `sell code qty` (không đủ hàng hoặc không có mã in `LOI`), `report` (in các mặt hàng còn số lượng > 0 theo mã tăng dần dạng `code qty giatri` rồi `TONG <tổng giá trị>`).",
+   "inputFormat": "Dòng 1: q. q dòng lệnh.",
+   "outputFormat": "Kết quả của lệnh sell lỗi và report.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Viết chương trình ở đây\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nstruct Item { string code; int qty; long long price; };\n\nint main() {\n    int q;\n    cin >> q;\n    map<string, Item> stock;\n    while (q--) {\n        string cmd;\n        cin >> cmd;\n        if (cmd == \"add\") {\n            Item it;\n            cin >> it.code >> it.qty >> it.price;\n            auto f = stock.find(it.code);\n            if (f == stock.end()) stock[it.code] = it;\n            else { f->second.qty += it.qty; f->second.price = it.price; }\n        } else if (cmd == \"sell\") {\n            string code;\n            int qty;\n            cin >> code >> qty;\n            auto f = stock.find(code);\n            if (f == stock.end() || f->second.qty < qty) cout << \"LOI\\n\";\n            else f->second.qty -= qty;\n        } else {\n            long long total = 0;\n            for (auto &[code, it] : stock) {\n                if (it.qty <= 0) continue;\n                cout << code << \" \" << it.qty << \" \" << it.qty * it.price << \"\\n\";\n                total += it.qty * it.price;\n            }\n            cout << \"TONG \" << total << \"\\n\";\n        }\n    }\n    return 0;\n}\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "struct"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "A1 2 200000\nB1 7 35000\nTONG 235000",
+     "hidden": false,
+     "boundary": false,
+     "input": "4\nadd B1 10 5000\nadd A1 2 100000\nsell B1 3\nreport\n"
+    },
+    {
+     "expected": "LOI\nTONG 0",
+     "hidden": false,
+     "boundary": true,
+     "input": "2\nsell X 1\nreport\n"
+    },
+    {
+     "expected": "LOI\nTONG 0",
+     "hidden": true,
+     "boundary": true,
+     "input": "5\nadd C 1 10\nadd C 4 20\nsell C 5\nsell C 1\nreport\n"
+    },
+    {
+     "expected": "Y 1 1\nZ 3 21\nTONG 22\nZ 4 32\nTONG 32",
+     "hidden": true,
+     "boundary": false,
+     "input": "6\nadd Z 3 7\nadd Y 1 1\nreport\nsell Y 1\nadd Z 1 8\nreport\n"
+    }
+   ]
+  },
+  {
+   "id": "CPP-PTR-01-E",
+   "skill": "CPP-PTR-01",
+   "difficulty": "EASY",
+   "title": "Hoán đổi bằng con trỏ",
+   "description": "Viết hàm `void swapPtr(int *a, int *b)`. Đọc hai số, hoán đổi bằng hàm này và in kết quả.",
+   "inputFormat": "Một dòng: a b.",
+   "outputFormat": "Một dòng: `b a`.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nvoid swapPtr(int *a, int *b) {\n    // TODO\n}\n\nint main() {\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nvoid swapPtr(int *a, int *b) {\n    int t = *a;\n    *a = *b;\n    *b = t;\n}\n\nint main() {\n    int a, b;\n    cin >> a >> b;\n    swapPtr(&a, &b);\n    cout << a << \" \" << b << endl;\n    return 0;\n}\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "swapPtr"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "2 1",
+     "hidden": false,
+     "boundary": false,
+     "input": "1 2"
+    },
+    {
+     "expected": "5 5",
+     "hidden": false,
+     "boundary": true,
+     "input": "5 5"
+    },
+    {
+     "expected": "7 -3",
+     "hidden": true,
+     "boundary": false,
+     "input": "-3 7"
+    },
+    {
+     "expected": "100 0",
+     "hidden": true,
+     "boundary": true,
+     "input": "0 100"
+    }
+   ]
+  },
+  {
+   "id": "CPP-PTR-01-M",
+   "skill": "CPP-PTR-01",
+   "difficulty": "MEDIUM",
+   "title": "Duyệt mảng bằng con trỏ",
+   "description": "Viết hàm `void reverseRange(int *first, int *last)` đảo ngược các phần tử trong [first, last) chỉ bằng thao tác con trỏ (không dùng chỉ số [] và không dùng `reverse`). Đọc mảng và q truy vấn `l r` (0-based, nửa mở), áp dụng lần lượt rồi in mảng.",
+   "inputFormat": "Dòng 1: n q. Dòng 2: n số. q dòng: l r.",
+   "outputFormat": "Một dòng.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nvoid reverseRange(int *first, int *last) {\n    // TODO\n}\n\nint main() {\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nvoid reverseRange(int *first, int *last) {\n    while (first < last) {\n        --last;\n        if (first == last) break;\n        int t = *first;\n        *first = *last;\n        *last = t;\n        ++first;\n    }\n}\n\nint main() {\n    int n, q;\n    cin >> n >> q;\n    vector<int> v(n);\n    for (auto &x : v) cin >> x;\n    while (q--) {\n        int l, r;\n        cin >> l >> r;\n        reverseRange(v.data() + l, v.data() + r);\n    }\n    for (int i = 0; i < n; i++) cout << v[i] << (i + 1 < n ? \" \" : \"\\n\");\n    return 0;\n}\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "reverseRange"
+   ],
+   "forbidden": [
+    "reverse"
+   ],
+   "tests": [
+    {
+     "expected": "5 4 3 2 1",
+     "hidden": false,
+     "boundary": false,
+     "input": "5 1\n1 2 3 4 5\n0 5\n"
+    },
+    {
+     "expected": "4 1 3 2 5",
+     "hidden": false,
+     "boundary": false,
+     "input": "5 2\n1 2 3 4 5\n1 4\n0 2\n"
+    },
+    {
+     "expected": "9",
+     "hidden": true,
+     "boundary": true,
+     "input": "1 1\n9\n0 1\n"
+    },
+    {
+     "expected": "1 2 3 4",
+     "hidden": true,
+     "boundary": true,
+     "input": "4 1\n1 2 3 4\n2 2\n"
+    }
+   ]
+  },
+  {
+   "id": "CPP-PTR-01-H",
+   "skill": "CPP-PTR-01",
+   "difficulty": "HARD",
+   "title": "Danh sách liên kết đơn",
+   "description": "Cài danh sách liên kết đơn bằng `struct Node { int val; Node *next; }` với new/delete. Lệnh: `push_front x`, `push_back x`, `remove x` (xoá nút đầu tiên có giá trị x, không có thì bỏ qua), `reverse` (đảo ngược danh sách bằng con trỏ), `print` (in danh sách hoặc `EMPTY`). Giải phóng mọi nút khi kết thúc.",
+   "inputFormat": "Dòng 1: q. q dòng lệnh.",
+   "outputFormat": "Kết quả của print.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Viết chương trình ở đây\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nstruct Node { int val; Node *next; };\n\nint main() {\n    int q;\n    cin >> q;\n    Node *head = nullptr;\n    while (q--) {\n        string cmd;\n        cin >> cmd;\n        if (cmd == \"push_front\") { int x; cin >> x; head = new Node{x, head}; }\n        else if (cmd == \"push_back\") {\n            int x; cin >> x;\n            Node *node = new Node{x, nullptr};\n            if (!head) head = node;\n            else { Node *p = head; while (p->next) p = p->next; p->next = node; }\n        }\n        else if (cmd == \"remove\") {\n            int x; cin >> x;\n            Node **pp = &head;\n            while (*pp && (*pp)->val != x) pp = &(*pp)->next;\n            if (*pp) { Node *dead = *pp; *pp = dead->next; delete dead; }\n        }\n        else if (cmd == \"reverse\") {\n            Node *prev = nullptr;\n            while (head) { Node *nx = head->next; head->next = prev; prev = head; head = nx; }\n            head = prev;\n        }\n        else {\n            if (!head) cout << \"EMPTY\";\n            for (Node *p = head; p; p = p->next) cout << p->val << (p->next ? \" \" : \"\");\n            cout << \"\\n\";\n        }\n    }\n    while (head) { Node *nx = head->next; delete head; head = nx; }\n    return 0;\n}\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "struct",
+    "new",
+    "delete"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "0 1 2",
+     "hidden": false,
+     "boundary": false,
+     "input": "5\npush_back 1\npush_back 2\npush_front 0\nprint\nreverse\n"
+    },
+    {
+     "expected": "EMPTY",
+     "hidden": false,
+     "boundary": true,
+     "input": "3\nremove 1\nreverse\nprint\n"
+    },
+    {
+     "expected": "2 1\n1 2",
+     "hidden": true,
+     "boundary": false,
+     "input": "8\npush_back 1\npush_back 2\npush_back 1\nremove 1\nprint\nreverse\nprint\nremove 9\n"
+    },
+    {
+     "expected": "EMPTY",
+     "hidden": true,
+     "boundary": true,
+     "input": "4\npush_front 5\nremove 5\nprint\npush_back 6\n"
+    },
+    {
+     "expected": "5 3",
+     "hidden": true,
+     "boundary": false,
+     "input": "6\npush_back 3\npush_back 4\npush_back 5\nreverse\nremove 4\nprint\n"
+    }
+   ]
+  },
+  {
+   "id": "CPP-RECUR-01-E",
+   "skill": "CPP-RECUR-01",
+   "difficulty": "EASY",
+   "title": "Giai thừa đệ quy",
+   "description": "Viết hàm đệ quy `long long fact(int n)`. Đọc n và in n!.",
+   "inputFormat": "Một dòng: n (0 <= n <= 20).",
+   "outputFormat": "Một dòng.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nlong long fact(int n) {\n    // TODO\n    return 0;\n}\n\nint main() {\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nlong long fact(int n) {\n    if (n <= 1) return 1;\n    return n * fact(n - 1);\n}\n\nint main() {\n    int n;\n    cin >> n;\n    cout << fact(n) << endl;\n    return 0;\n}\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "fact"
+   ],
+   "forbidden": [
+    "for",
+    "while"
+   ],
+   "tests": [
+    {
+     "expected": "120",
+     "hidden": false,
+     "boundary": false,
+     "input": "5"
+    },
+    {
+     "expected": "1",
+     "hidden": false,
+     "boundary": true,
+     "input": "0"
+    },
+    {
+     "expected": "1",
+     "hidden": true,
+     "boundary": false,
+     "input": "1"
+    },
+    {
+     "expected": "2432902008176640000",
+     "hidden": true,
+     "boundary": true,
+     "input": "20"
+    },
+    {
+     "expected": "3628800",
+     "hidden": true,
+     "boundary": false,
+     "input": "10"
+    }
+   ]
+  },
+  {
+   "id": "CPP-RECUR-01-M",
+   "skill": "CPP-RECUR-01",
+   "difficulty": "MEDIUM",
+   "title": "Tháp Hà Nội",
+   "description": "Chuyển n đĩa từ cọc A sang cọc C dùng cọc B. In số bước tối thiểu, rồi các bước dạng `X -> Y` theo lời giải đệ quy chuẩn.",
+   "inputFormat": "Một dòng: n (1 <= n <= 10).",
+   "outputFormat": "Dòng đầu: số bước; các dòng sau: từng bước.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Viết chương trình ở đây\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nvoid hanoi(int n, char from, char via, char to, vector<string> &moves) {\n    if (n == 0) return;\n    hanoi(n - 1, from, to, via, moves);\n    moves.push_back(string(1, from) + \" -> \" + to);\n    hanoi(n - 1, via, from, to, moves);\n}\n\nint main() {\n    int n;\n    cin >> n;\n    vector<string> moves;\n    hanoi(n, 'A', 'B', 'C', moves);\n    cout << moves.size() << \"\\n\";\n    for (auto &m : moves) cout << m << \"\\n\";\n    return 0;\n}\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "3\nA -> B\nA -> C\nB -> C",
+     "hidden": false,
+     "boundary": false,
+     "input": "2"
+    },
+    {
+     "expected": "1\nA -> C",
+     "hidden": false,
+     "boundary": true,
+     "input": "1"
+    },
+    {
+     "expected": "7\nA -> C\nA -> B\nC -> B\nA -> C\nB -> A\nB -> C\nA -> C",
+     "hidden": true,
+     "boundary": false,
+     "input": "3"
+    },
+    {
+     "expected": "1023\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nC -> B\nA -> B\nC -> A\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C",
+     "hidden": true,
+     "boundary": true,
+     "input": "10"
+    }
+   ]
+  },
+  {
+   "id": "CPP-RECUR-01-H",
+   "skill": "CPP-RECUR-01",
+   "difficulty": "HARD",
+   "title": "Sinh tổ hợp",
+   "description": "Đọc n và k. Bằng đệ quy quay lui, in mọi tổ hợp k phần tử của {1..n} theo thứ tự từ điển, mỗi tổ hợp một dòng; dòng cuối in `TONG <số tổ hợp>`.",
+   "inputFormat": "Một dòng: n k (0 <= k <= n <= 12).",
+   "outputFormat": "Các tổ hợp rồi dòng tổng.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Viết chương trình ở đây\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nint n, k, total = 0;\nvector<int> cur;\n\nvoid gen(int start) {\n    if ((int)cur.size() == k) {\n        for (int i = 0; i < k; i++) cout << cur[i] << (i + 1 < k ? \" \" : \"\");\n        cout << \"\\n\";\n        total++;\n        return;\n    }\n    for (int x = start; x <= n; x++) {\n        cur.push_back(x);\n        gen(x + 1);\n        cur.pop_back();\n    }\n}\n\nint main() {\n    cin >> n >> k;\n    gen(1);\n    cout << \"TONG \" << total << \"\\n\";\n    return 0;\n}\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "1 2\n1 3\n1 4\n2 3\n2 4\n3 4\nTONG 6",
+     "hidden": false,
+     "boundary": false,
+     "input": "4 2"
+    },
+    {
+     "expected": "1 2 3\nTONG 1",
+     "hidden": false,
+     "boundary": true,
+     "input": "3 3"
+    },
+    {
+     "expected": "1\n2\n3\n4\n5\nTONG 5",
+     "hidden": true,
+     "boundary": false,
+     "input": "5 1"
+    },
+    {
+     "expected": "1 2 3 4\nTONG 1",
+     "hidden": true,
+     "boundary": true,
+     "input": "4 4"
+    },
+    {
+     "expected": "1 2 3\n1 2 4\n1 2 5\n1 2 6\n1 3 4\n1 3 5\n1 3 6\n1 4 5\n1 4 6\n1 5 6\n2 3 4\n2 3 5\n2 3 6\n2 4 5\n2 4 6\n2 5 6\n3 4 5\n3 4 6\n3 5 6\n4 5 6\nTONG 20",
+     "hidden": true,
+     "boundary": false,
+     "input": "6 3"
+    }
+   ]
+  },
+  {
+   "id": "CPP-BUILD-01-E",
+   "skill": "CPP-BUILD-01",
+   "difficulty": "EASY",
+   "title": "Khai báo trước, định nghĩa sau",
+   "description": "Chương trình gọi hàm `square` và `cube` trong main nhưng định nghĩa chúng ở cuối tệp. Hãy thêm khai báo nguyên mẫu (prototype) phía trên main để chương trình biên dịch được. Đọc n, in n² và n³.",
+   "inputFormat": "Một dòng: n (|n| <= 10^5).",
+   "outputFormat": "Một dòng.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    long long n;\n    cin >> n;\n    cout << square(n) << \" \" << cube(n) << endl;\n    return 0;\n}\n\nlong long square(long long x) { return x * x; }\nlong long cube(long long x) { return x * x * x; }\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nlong long square(long long x);\nlong long cube(long long x);\n\nint main() {\n    long long n;\n    cin >> n;\n    cout << square(n) << \" \" << cube(n) << endl;\n    return 0;\n}\n\nlong long square(long long x) { return x * x; }\nlong long cube(long long x) { return x * x * x; }\n",
+   "pitfall": "C++ yêu cầu khai báo hàm trước khi dùng.",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "square",
+    "cube"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "9 27",
+     "hidden": false,
+     "boundary": false,
+     "input": "3"
+    },
+    {
+     "expected": "4 -8",
+     "hidden": false,
+     "boundary": false,
+     "input": "-2"
+    },
+    {
+     "expected": "0 0",
+     "hidden": true,
+     "boundary": true,
+     "input": "0"
+    },
+    {
+     "expected": "10000000000 1000000000000000",
+     "hidden": true,
+     "boundary": true,
+     "input": "100000"
+    },
+    {
+     "expected": "49 343",
+     "hidden": true,
+     "boundary": false,
+     "input": "7"
+    }
+   ]
+  },
+  {
+   "id": "CPP-BUILD-01-M",
+   "skill": "CPP-BUILD-01",
+   "difficulty": "MEDIUM",
+   "title": "Hằng số biên dịch và namespace",
+   "description": "Khai báo `namespace geo` chứa hằng `constexpr double PI = 3.14159265358979` và hàm `circleArea(double r)`. Đọc q bán kính, in diện tích (3 chữ số thập phân); bán kính âm in `LOI`.",
+   "inputFormat": "Dòng 1: q. Dòng 2: q số thực.",
+   "outputFormat": "q dòng.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Viết chương trình ở đây\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nnamespace geo {\nconstexpr double PI = 3.14159265358979;\ndouble circleArea(double r) { return PI * r * r; }\n}\n\nint main() {\n    int q;\n    cin >> q;\n    cout << fixed << setprecision(3);\n    while (q--) {\n        double r;\n        cin >> r;\n        if (r < 0) cout << \"LOI\\n\";\n        else cout << geo::circleArea(r) << \"\\n\";\n    }\n    return 0;\n}\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "namespace",
+    "constexpr"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "3.142\n19.635",
+     "hidden": false,
+     "boundary": false,
+     "input": "2\n1 2.5\n"
+    },
+    {
+     "expected": "0.000",
+     "hidden": false,
+     "boundary": true,
+     "input": "1\n0\n"
+    },
+    {
+     "expected": "LOI\n314.159\n0.031",
+     "hidden": true,
+     "boundary": true,
+     "input": "3\n-1 10 0.1\n"
+    },
+    {
+     "expected": "31415.927",
+     "hidden": true,
+     "boundary": false,
+     "input": "1\n100\n"
+    }
+   ]
+  },
+  {
+   "id": "CPP-BUILD-01-H",
+   "skill": "CPP-BUILD-01",
+   "difficulty": "HARD",
+   "title": "Macro bảo vệ và static",
+   "description": "Mô phỏng một tệp tiêu đề được include hai lần: định nghĩa struct `Counter` bên trong khối `#ifndef COUNTER_H / #define COUNTER_H / #endif` và lặp lại khối đó hai lần trong cùng tệp (chương trình phải vẫn biên dịch được). Counter có biến thành viên `static int created` đếm số đối tượng đã tạo. Đọc n, tạo n đối tượng trong vòng lặp (mỗi đối tượng sống trong một lần lặp) và in `created` cùng tổng id (id của đối tượng thứ i là i, bắt đầu từ 1).",
+   "inputFormat": "Một dòng: n (0 <= n <= 10^5).",
+   "outputFormat": "Một dòng: `created tong_id`.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\n// TODO: khối include guard chứa struct Counter (lặp lại hai lần)\n\nint main() {\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\n#ifndef COUNTER_H\n#define COUNTER_H\nstruct Counter {\n    static int created;\n    int id;\n    Counter() : id(++created) {}\n};\nint Counter::created = 0;\n#endif\n\n#ifndef COUNTER_H\n#define COUNTER_H\nstruct Counter {\n    static int created;\n    int id;\n    Counter() : id(++created) {}\n};\nint Counter::created = 0;\n#endif\n\nint main() {\n    int n;\n    cin >> n;\n    long long sum = 0;\n    for (int i = 0; i < n; i++) {\n        Counter c;\n        sum += c.id;\n    }\n    cout << Counter::created << \" \" << sum << endl;\n    return 0;\n}\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "static",
+    "ifndef"
+   ],
+   "forbidden": [],
+   "tests": [
+    {
+     "expected": "3 6",
+     "hidden": false,
+     "boundary": false,
+     "input": "3"
+    },
+    {
+     "expected": "0 0",
+     "hidden": false,
+     "boundary": true,
+     "input": "0"
+    },
+    {
+     "expected": "1 1",
+     "hidden": true,
+     "boundary": false,
+     "input": "1"
+    },
+    {
+     "expected": "100000 5000050000",
+     "hidden": true,
+     "boundary": true,
+     "input": "100000"
+    }
+   ]
+  },
+  {
+   "id": "CPP-SMARTPTR-01-E",
+   "skill": "CPP-SMARTPTR-01",
+   "difficulty": "EASY",
+   "title": "unique_ptr cơ bản",
+   "description": "Tạo đối tượng `struct Box { int w, h; int area() const; }` bằng `make_unique`. Đọc w, h, in diện tích. Không dùng `new`/`delete` trực tiếp.",
+   "inputFormat": "Một dòng: w h.",
+   "outputFormat": "Một dòng.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Viết chương trình ở đây\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nstruct Box {\n    int w, h;\n    int area() const { return w * h; }\n};\n\nint main() {\n    int w, h;\n    cin >> w >> h;\n    auto box = make_unique<Box>(Box{w, h});\n    cout << box->area() << endl;\n    return 0;\n}\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "make_unique"
+   ],
+   "forbidden": [
+    "new",
+    "delete"
+   ],
+   "tests": [
+    {
+     "expected": "12",
+     "hidden": false,
+     "boundary": false,
+     "input": "3 4"
+    },
+    {
+     "expected": "0",
+     "hidden": false,
+     "boundary": true,
+     "input": "0 9"
+    },
+    {
+     "expected": "100",
+     "hidden": true,
+     "boundary": false,
+     "input": "10 10"
+    },
+    {
+     "expected": "1",
+     "hidden": true,
+     "boundary": true,
+     "input": "1 1"
+    }
+   ]
+  },
+  {
+   "id": "CPP-SMARTPTR-01-M",
+   "skill": "CPP-SMARTPTR-01",
+   "difficulty": "MEDIUM",
+   "title": "Đếm tham chiếu shared_ptr",
+   "description": "Tạo một `shared_ptr<int>` chứa giá trị x. Với các lệnh: `copy` (thêm một bản sao vào vector), `drop` (bỏ bản sao cuối nếu có), `count` (in `use_count()` của con trỏ gốc). Không dùng new/delete.",
+   "inputFormat": "Dòng 1: x. Dòng 2: q. q dòng lệnh.",
+   "outputFormat": "Kết quả của count.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Viết chương trình ở đây\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int x, q;\n    cin >> x >> q;\n    auto root = make_shared<int>(x);\n    vector<shared_ptr<int>> copies;\n    while (q--) {\n        string cmd;\n        cin >> cmd;\n        if (cmd == \"copy\") copies.push_back(root);\n        else if (cmd == \"drop\") { if (!copies.empty()) copies.pop_back(); }\n        else cout << root.use_count() << \"\\n\";\n    }\n    return 0;\n}\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "shared_ptr"
+   ],
+   "forbidden": [
+    "new",
+    "delete"
+   ],
+   "tests": [
+    {
+     "expected": "3",
+     "hidden": false,
+     "boundary": false,
+     "input": "7\n4\ncopy\ncopy\ncount\ndrop\n"
+    },
+    {
+     "expected": "1",
+     "hidden": false,
+     "boundary": true,
+     "input": "1\n1\ncount\n"
+    },
+    {
+     "expected": "1\n2",
+     "hidden": true,
+     "boundary": true,
+     "input": "5\n6\ncopy\ndrop\ndrop\ncount\ncopy\ncount\n"
+    },
+    {
+     "expected": "4\n4",
+     "hidden": true,
+     "boundary": false,
+     "input": "0\n5\ncopy\ncopy\ncopy\ncount\ncount\n"
+    }
+   ]
+  },
+  {
+   "id": "CPP-SMARTPTR-01-H",
+   "skill": "CPP-SMARTPTR-01",
+   "difficulty": "HARD",
+   "title": "Cây thư mục với weak_ptr",
+   "description": "Mỗi thư mục là `struct Dir` có `name`, danh sách con `vector<shared_ptr<Dir>>` và con trỏ về cha `weak_ptr<Dir>` (tránh vòng tham chiếu). Lệnh: `mkdir ten` (tạo thư mục con trong thư mục hiện tại, trùng tên thì bỏ qua), `cd ten` (vào con; `..` để lên cha, ở gốc thì đứng yên; không có thì in `LOI`), `pwd` (in đường dẫn từ gốc, gốc là `/`).",
+   "inputFormat": "Dòng 1: q. q dòng lệnh.",
+   "outputFormat": "Kết quả của pwd và lỗi.",
+   "starter": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Viết chương trình ở đây\n    return 0;\n}\n",
+   "solution": "#include <bits/stdc++.h>\nusing namespace std;\n\nstruct Dir {\n    string name;\n    vector<shared_ptr<Dir>> children;\n    weak_ptr<Dir> parent;\n};\n\nint main() {\n    int q;\n    cin >> q;\n    auto root = make_shared<Dir>();\n    shared_ptr<Dir> cur = root;\n    while (q--) {\n        string cmd, arg;\n        cin >> cmd;\n        if (cmd == \"mkdir\") {\n            cin >> arg;\n            bool exists = false;\n            for (auto &c : cur->children) if (c->name == arg) exists = true;\n            if (!exists) { auto d = make_shared<Dir>(); d->name = arg; d->parent = cur; cur->children.push_back(d); }\n        } else if (cmd == \"cd\") {\n            cin >> arg;\n            if (arg == \"..\") { if (auto p = cur->parent.lock()) cur = p; }\n            else {\n                shared_ptr<Dir> next;\n                for (auto &c : cur->children) if (c->name == arg) next = c;\n                if (next) cur = next; else cout << \"LOI\\n\";\n            }\n        } else {\n            vector<string> parts;\n            for (auto d = cur; d != root; d = d->parent.lock()) parts.push_back(d->name);\n            string path;\n            for (auto it = parts.rbegin(); it != parts.rend(); ++it) path += \"/\" + *it;\n            cout << (path.empty() ? \"/\" : path) << \"\\n\";\n        }\n    }\n    return 0;\n}\n",
+   "pitfall": "",
+   "hint": "",
+   "mode": "stdio",
+   "constraints": [],
+   "required": [
+    "weak_ptr",
+    "shared_ptr"
+   ],
+   "forbidden": [
+    "new",
+    "delete"
+   ],
+   "tests": [
+    {
+     "expected": "/home/an",
+     "hidden": false,
+     "boundary": false,
+     "input": "5\nmkdir home\ncd home\nmkdir an\ncd an\npwd\n"
+    },
+    {
+     "expected": "/",
+     "hidden": false,
+     "boundary": true,
+     "input": "2\ncd ..\npwd\n"
+    },
+    {
+     "expected": "LOI\n/",
+     "hidden": true,
+     "boundary": true,
+     "input": "6\nmkdir a\ncd b\ncd a\ncd ..\ncd ..\npwd\n"
+    },
+    {
+     "expected": "/x",
+     "hidden": true,
+     "boundary": false,
+     "input": "7\nmkdir x\nmkdir x\ncd x\nmkdir y\ncd y\ncd ..\npwd\n"
+    }
+   ]
+  }
+ ]
+}

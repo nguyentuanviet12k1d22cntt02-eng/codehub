@@ -17,7 +17,7 @@ import { poolConfigFromEnv, type PoolDifficulty } from './diagnosticPool';
 import { GATEWAYS } from '../onboarding/pretestBankGate';
 import {
     MIN_MEASURED_SKILLS, buildWeaknessProfile, caseCounts, difficultyForSlot, errorCategory, isGraderFailure, pickPoolItem, planDiagnostic,
-    publicDiagnosticItem, type DiagnosticPlan, type GradedItem, type ProfileFeedback,
+    publicDiagnosticItem, type DiagnosticPlan, type GradedItem, type PoolCandidate, type ProfileFeedback,
 } from './diagnosticSession';
 
 export interface DiagnosticDb {
@@ -63,6 +63,11 @@ export async function ensureStorage(db: DiagnosticDb) {
 export const isUniqueViolation = (error: any) =>
     /23505|duplicate key value|Unique constraint failed/i.test(`${error?.code || ''} ${error?.meta?.code || ''} ${error?.message || ''}`);
 
+export const poolCandidate = (row: any): PoolCandidate => ({
+    id: String(row.id), difficulty: row.difficulty, servedToUser: Number(row.served),
+    bank: row.bank === true, createdAt: row.created_at ? new Date(row.created_at).getTime() : 0,
+});
+
 const toGraded = (row: any): GradedItem => ({
     position: Number(row.position), moduleId: row.module_id, skillId: row.skill_id,
     difficulty: row.difficulty, status: row.status,
@@ -93,19 +98,20 @@ async function advance(deps: DiagnosticDeps, session: any): Promise<void> {
         const slot = plan.slots.find(candidate => !created.has(candidate.position));
         if (!slot) {
             const graph = getLanguageGraphConfig(session.language);
-            const profile = buildWeaknessProfile({ language: session.language, goalId: session.goal_id, graph, items: items.map(toGraded) });
+            const profile = buildWeaknessProfile({ language: session.language, goalId: session.goal_id, graph, items: items.map(toGraded), plan });
             await deps.db.query("UPDATE diagnostic_sessions SET status='COMPLETED',profile=$2::jsonb,completed_at=now() WHERE id=$1::uuid AND status='ACTIVE'",
                 session.id, JSON.stringify(profile));
             return;
         }
         const desired = difficultyForSlot(plan, slot, items.map(toGraded));
         const candidates = await deps.db.query(
-            'SELECT p.id,p.difficulty,(SELECT count(*) FROM diagnostic_session_items i JOIN diagnostic_sessions s ON s.id=i.session_id ' +
+            "SELECT p.id,p.difficulty,p.created_at,(p.generator_trace_id LIKE 'bank:%') AS bank," +
+            '(SELECT count(*) FROM diagnostic_session_items i JOIN diagnostic_sessions s ON s.id=i.session_id ' +
             'WHERE i.pool_item_id=p.id AND s.user_id=$3::uuid)::int AS served FROM diagnostic_pool_items p ' +
             "WHERE p.language=$1 AND p.skill_id=$2 AND p.status='ACTIVE' AND NOT EXISTS " +
             '(SELECT 1 FROM diagnostic_session_items i WHERE i.session_id=$4::uuid AND i.pool_item_id=p.id)',
             session.language, slot.skillId, session.user_id, session.id);
-        const pick = pickPoolItem(candidates.map(row => ({ id: row.id, difficulty: row.difficulty, servedToUser: Number(row.served) })), desired, deps.random);
+        const pick = pickPoolItem(candidates.map(poolCandidate), desired);
         if (pick) {
             await deps.db.query(
                 'INSERT INTO diagnostic_session_items(session_id,position,module_id,skill_id,difficulty,pool_item_id,artifact) ' +
@@ -300,7 +306,7 @@ export async function getDiagnosticProfile(userId: string, sessionId: string, de
     });
     const items = (await loadItems(deps.db, sessionId)).map(toGraded);
     return buildWeaknessProfile({ language: session.language, goalId: session.goal_id,
-        graph: getLanguageGraphConfig(session.language), items, feedback });
+        graph: getLanguageGraphConfig(session.language), items, feedback, plan: session.plan });
 }
 
 export type { PoolDifficulty };

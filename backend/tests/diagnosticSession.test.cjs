@@ -37,6 +37,49 @@ test('độ khó khởi điểm theo tự đánh giá và kinh nghiệm; thích 
   assert.equal(rules.nextDifficulty('EASY', false, 0, 4), 'EASY');
 });
 
+test('khảo sát → điểm %: 70% tự đánh giá, 30% kinh nghiệm; điểm → 1 trong 10 bộ đề', () => {
+  const mods = ['A', 'B'];
+  assert.equal(rules.surveyScore({}, 'NONE', mods), 0);
+  assert.equal(rules.surveyScore({ A: 3, B: 3 }, 'OVER_1_YEAR', mods), 100);
+  assert.equal(rules.surveyScore({ A: 2, B: 2 }, 'NONE', mods), 35);
+  assert.equal(rules.surveyScore({ A: 1, B: 3 }, '3_TO_12_MONTHS', mods), 55);
+  assert.equal(rules.surveyScore({ A: 3 }, 'LESS_THAN_3_MONTHS', mods), 45, 'module không trả lời tính 0');
+  assert.equal(rules.surveyScore({ A: 9 }, 'KHAC', mods), 0, 'giá trị lạ tính 0');
+  assert.deepEqual([0, 1, 10, 11, 35, 55, 90, 91, 100].map(rules.bandFromScore), [1, 1, 1, 2, 4, 6, 9, 10, 10]);
+});
+
+test('10 bộ đề: tỉ lệ Dễ/TB/Khó tăng dần, độ khó theo vị trí cố định', () => {
+  assert.equal(rules.BAND_MIX.length, 10);
+  for (const mix of rules.BAND_MIX) assert.equal(mix.EASY + mix.MEDIUM + mix.HARD, 100);
+  const mean = band => rules.BAND_MIX[band - 1].MEDIUM + 2 * rules.BAND_MIX[band - 1].HARD;
+  for (let band = 2; band <= 10; band++) assert.ok(mean(band) > mean(band - 1), `bộ ${band} phải khó hơn bộ ${band - 1}`);
+  const seq = band => Array.from({ length: 8 }, (_, i) => rules.bandDifficulty(band, i));
+  assert.deepEqual(seq(1), Array(8).fill('EASY'));
+  assert.ok(!seq(10).includes('EASY'));
+  assert.ok(seq(10).filter(d => d === 'HARD').length >= 6);
+  assert.deepEqual(seq(4), seq(4), 'cùng bộ ra cùng dãy');
+  const counts = seq(6).reduce((acc, d) => ({ ...acc, [d]: (acc[d] || 0) + 1 }), {});
+  assert.ok(counts.EASY >= 1 && counts.MEDIUM >= 3 && counts.HARD >= 1, JSON.stringify(counts));
+});
+
+test('thích ứng theo cặp bài: đạt cả hai thì lên bộ, điểm cặp < 40% thì xuống bộ', () => {
+  const g = (position, difficulty, passed, total = 4) => ({ position, moduleId: 'M', skillId: 'S', difficulty,
+    status: passed === total ? 'PASSED' : 'FAILED', passedCases: passed, totalCases: total, errorCategory: null });
+  assert.equal(rules.currentBand({ startBand: 5 }, [g(1, 'EASY', 4)]).band, 5, 'chưa đủ cặp');
+  assert.equal(rules.currentBand({ startBand: 5 }, [g(1, 'EASY', 4), g(2, 'MEDIUM', 4)]).band, 6);
+  assert.equal(rules.currentBand({ startBand: 5 }, [g(1, 'EASY', 4), g(2, 'MEDIUM', 0)]).band, 4, '1/3 < 40%');
+  assert.equal(rules.currentBand({ startBand: 5 }, [g(1, 'EASY', 4), g(2, 'MEDIUM', 2)]).band, 5, '2/3 giữ nguyên');
+  assert.equal(rules.currentBand({ startBand: 10 }, [g(1, 'HARD', 4), g(2, 'HARD', 4)]).band, 10);
+  assert.equal(rules.currentBand({ startBand: 1 }, [g(1, 'EASY', 0), g(2, 'EASY', 0)]).band, 1);
+  const { history } = rules.currentBand({ startBand: 3 }, [g(2, 'EASY', 4), g(1, 'EASY', 4), g(3, 'MEDIUM', 0), g(4, 'EASY', 0)]);
+  assert.deepEqual(history.map(h => [h.afterPosition, h.from, h.to]), [[2, 3, 4], [4, 4, 3]]);
+  const plan = { startBand: 1, slots: [], startDifficulty: {} };
+  assert.equal(rules.difficultyForSlot(plan, { position: 3, moduleId: 'M', skillId: 'S' }, []), 'EASY');
+  // Plan cũ (không có startBand) vẫn dùng luật theo module.
+  const legacy = { slots: [], startDifficulty: { M: 'MEDIUM' } };
+  assert.equal(rules.difficultyForSlot(legacy, { position: 1, moduleId: 'M', skillId: 'S' }, []), 'MEDIUM');
+});
+
 test('lập đề: mỗi module có bài, 6–8 bài, kỹ năng chưa đo được ưu tiên trước khi lặp lại', () => {
   const survey = goalId => ({ language: 'PYTHON', goalId, selfAssessment: {}, externalExperience: 'NONE' });
   const basics = rules.planDiagnostic(survey('GOAL_PY_BASICS'), PY, allSkills(PY));
@@ -64,6 +107,12 @@ test('chọn bài: đúng độ khó, thiếu thì bậc dưới rồi bậc tr�
   assert.equal(rules.pickPoolItem([item('h', 'HARD')], 'EASY').id, 'h');
   assert.equal(rules.pickPoolItem([item('a', 'EASY', 2), item('b', 'EASY', 0)], 'EASY').id, 'b');
   assert.equal(rules.pickPoolItem([], 'EASY'), null);
+  // Cùng số lần gặp: bài soạn tay trước, rồi bài cũ nhất; luôn cùng kết quả.
+  const ai = { id: 'ai', difficulty: 'EASY', servedToUser: 0, bank: false, createdAt: 1 };
+  const bank = { id: 'bank', difficulty: 'EASY', servedToUser: 0, bank: true, createdAt: 5 };
+  assert.equal(rules.pickPoolItem([ai, bank], 'EASY').id, 'bank');
+  assert.equal(rules.pickPoolItem([{ ...bank, servedToUser: 1 }, ai], 'EASY').id, 'ai', 'làm lại thì gặp bài khác');
+  assert.equal(rules.pickPoolItem([{ ...ai, id: 'z', createdAt: 9 }, ai], 'EASY').id, 'ai');
 });
 
 test('loại lỗi suy ra từ kết quả chấm', () => {
@@ -146,6 +195,8 @@ test('luồng chẩn đoán đầy đủ: tạo lượt, chấm, thích ứng đ
     let view = await service.createDiagnosticSession(user, survey, deps);
     assert.equal((await service.createDiagnosticSession(user, survey, deps)).id, view.id, 'cùng khảo sát trả cùng lượt');
     assert.equal(view.totalItems, 6);
+    const plan = (await db.query('SELECT plan FROM diagnostic_sessions WHERE id=$1', view.id))[0].plan;
+    assert.deepEqual([plan.surveyScore, plan.startBand], [55, 6], 'tự đánh giá (0 + 1)/2, kinh nghiệm 3–12 tháng');
     assert.deepEqual([view.currentItem.skillId, view.currentItem.difficulty], ['PY-BASICS-01', 'EASY']);
     await assert.rejects(service.getDiagnosticSession(other, view.id, deps), e => e.code === 'DIAGNOSTIC_NOT_FOUND');
 
@@ -165,23 +216,25 @@ test('luồng chẩn đoán đầy đủ: tạo lượt, chấm, thích ứng đ
     await assert.rejects(service.submitDiagnosticItem(user, view.id, { submissionId: crypto.randomUUID(), itemId: firstItemId, code: 'PASS' }, deps),
       e => e.code === 'ITEM_ALREADY_GRADED');
 
-    assert.deepEqual([view.currentItem.skillId, view.currentItem.difficulty], ['PY-BASICS-03', 'MEDIUM'], 'đạt → lên một bậc');
+    assert.deepEqual([view.currentItem.skillId, view.currentItem.difficulty], ['PY-BASICS-03', 'MEDIUM'], 'bộ 6, bài thứ 2');
     await submit('FAIL');
-    assert.deepEqual([view.currentItem.skillId, view.currentItem.difficulty], ['PY-STRING-02', 'EASY'], 'trượt hẳn → hạ một bậc');
+    // Cặp 1: 1/3 điểm < 40% → xuống bộ 5.
+    assert.deepEqual([view.currentItem.skillId, view.currentItem.difficulty], ['PY-STRING-02', 'EASY']);
     const half = await submit('HALF');
     assert.equal(half.grading.errorCategory, 'WRONG_OUTPUT');
-    assert.deepEqual([view.currentItem.skillId, view.currentItem.difficulty], ['PY-FLOW-01', 'HARD'], 'module mới: theo khảo sát (tự viết code + ≥ 3 tháng)');
+    assert.deepEqual([view.currentItem.skillId, view.currentItem.difficulty], ['PY-FLOW-01', 'MEDIUM']);
 
     // Máy chấm lỗi: không tính bài, nộp lại được.
     await assert.rejects(submit('INFRA'), e => e.code === 'GRADER_UNAVAILABLE');
     assert.equal(view.currentItem.position, 4);
     const crash = await submit('CRASH');
     assert.equal(crash.grading.errorCategory, 'RUNTIME');
-    assert.deepEqual([view.currentItem.skillId, view.currentItem.difficulty], ['PY-FLOW-03', 'MEDIUM'], 'cùng module, trượt → hạ');
+    // Cặp 2: 0.5/3 điểm → xuống bộ 4 (Dễ/TB 50/50).
+    assert.deepEqual([view.currentItem.skillId, view.currentItem.difficulty], ['PY-FLOW-03', 'EASY']);
     await submit('PASS');
-    // Ô 6 lặp PY-FLOW-01 (HARD sau khi đạt) nhưng bài HARD đã dùng ở ô 4 → lấy bậc dưới, bài khác.
+    // Ô 6 lặp PY-FLOW-01: bài ở ô 4 đã dùng nên lấy bài khác.
     const used = (await db.query("SELECT pool_item_id FROM diagnostic_session_items WHERE position=4"))[0].pool_item_id;
-    assert.deepEqual([view.currentItem.skillId, view.currentItem.difficulty], ['PY-FLOW-01', 'MEDIUM']);
+    assert.deepEqual([view.currentItem.skillId, view.currentItem.difficulty], ['PY-FLOW-01', 'EASY']);
     assert.notEqual((await db.query("SELECT pool_item_id FROM diagnostic_session_items WHERE position=6"))[0].pool_item_id, used);
     await submit('PASS');
     assert.equal(view.status, 'COMPLETED');
@@ -191,10 +244,14 @@ test('luồng chẩn đoán đầy đủ: tạo lượt, chấm, thích ứng đ
     await Promise.all(pending);
     const profile = await service.getDiagnosticProfile(user, view.id, deps);
     const status = Object.fromEntries(profile.skills.map(skill => [skill.skillId, skill.status]));
-    assert.deepEqual(status, { 'PY-BASICS-01': 'STRONG', 'PY-BASICS-03': 'WEAK', 'PY-STRING-02': 'PARTIAL', 'PY-FLOW-01': 'PARTIAL', 'PY-FLOW-03': 'STRONG' });
+    // Chỉ đạt bài Dễ → PARTIAL; STRONG cần đạt bài mức Trung bình trở lên.
+    assert.deepEqual(status, { 'PY-BASICS-01': 'PARTIAL', 'PY-BASICS-03': 'WEAK', 'PY-STRING-02': 'PARTIAL', 'PY-FLOW-01': 'PARTIAL', 'PY-FLOW-03': 'PARTIAL' });
     assert.equal(profile.weakSkillIds[0], 'PY-BASICS-03', 'yếu nhất đứng đầu');
     assert.deepEqual(profile.skills.find(s => s.skillId === 'PY-FLOW-01').errorCategories, { RUNTIME: 1 });
-    assert.equal(profile.skills.find(s => s.skillId === 'PY-FLOW-01').demonstratedLevel, 'MEDIUM');
+    assert.equal(profile.skills.find(s => s.skillId === 'PY-FLOW-01').demonstratedLevel, 'EASY');
+    // Điểm: (1 + 0 + 0.5 + 0 + 1 + 1) / (3 × 6) = 19%; cặp 3 đạt cả hai → bộ 5.
+    assert.deepEqual({ ...profile.score, bandHistory: profile.score.bandHistory.map(h => h.to) },
+      { diagnosticScore: 19, surveyScore: 55, startBand: 6, finalBand: 5, bandHistory: [5, 4, 5] });
     assert.deepEqual(profile.summary, { totalItems: 6, graded: 6, passed: 3, failed: 3, skipped: 0 });
     assert.ok(profile.notMeasuredSkillIds.includes('PY-BASICS-02'));
     assert.equal(profile.feedback.length, 3);

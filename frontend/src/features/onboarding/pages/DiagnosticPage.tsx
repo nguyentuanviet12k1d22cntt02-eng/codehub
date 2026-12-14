@@ -171,9 +171,49 @@ function ReadinessPanel({ readiness, onRetry }: { readiness: Readiness; onRetry:
   );
 }
 
+/** Điểm chẩn đoán và bộ đề: khảo sát chọn bộ khởi điểm, kết quả từng cặp bài đẩy bộ lên/xuống. */
+function ScoreCard({ score }: { score: NonNullable<WeaknessProfile['score']> }) {
+  const moved = score.startBand !== null && score.finalBand !== null ? score.finalBand - score.startBand : 0;
+  return (
+    <section aria-labelledby="score-title" className="rounded-2xl border border-border-custom bg-bg-secondary p-6">
+      <h2 id="score-title" className="text-lg font-extrabold">Kết quả chẩn đoán</h2>
+      <div className="mt-4 grid gap-4 sm:grid-cols-3">
+        <div>
+          <span className="block text-xs text-text-tertiary">Điểm năng lực</span>
+          <span className="mt-1 block text-3xl font-black">{score.diagnosticScore}%</span>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-bg-tertiary" aria-hidden="true">
+            <div className="h-full rounded-full bg-accent-custom" style={{ width: `${score.diagnosticScore}%` }} />
+          </div>
+        </div>
+        {score.surveyScore !== null && (
+          <div>
+            <span className="block text-xs text-text-tertiary">Điểm khảo sát</span>
+            <span className="mt-1 block text-3xl font-black">{score.surveyScore}%</span>
+            <span className="mt-1 block text-xs text-text-tertiary">Bắt đầu ở bộ đề {score.startBand}/10</span>
+          </div>
+        )}
+        {score.finalBand !== null && (
+          <div>
+            <span className="block text-xs text-text-tertiary">Bộ đề cuối</span>
+            <span className="mt-1 block text-3xl font-black">{score.finalBand}/10</span>
+            <span className="mt-1 block text-xs text-text-tertiary">
+              {moved > 0 ? `Lên ${moved} bộ nhờ làm đúng liên tiếp` : moved < 0 ? `Xuống ${-moved} bộ cho vừa sức` : 'Giữ nguyên bộ khởi điểm'}
+            </span>
+          </div>
+        )}
+      </div>
+      <p className="mt-4 text-xs leading-5 text-text-tertiary">
+        Điểm năng lực tính trên mọi bài đã chấm: bài Dễ 1 điểm, Trung bình 2, Khó 3, nhân với tỉ lệ test đạt, so với điểm tối đa khi làm đúng toàn bài Khó.
+        Bộ đề 1 toàn bài Dễ, bộ 10 gần như toàn bài Khó; sau mỗi 2 bài, làm đúng cả hai thì lên một bộ, dưới 40% điểm thì xuống một bộ.
+      </p>
+    </section>
+  );
+}
+
 function ProfileView({ profile, creating, onCreateRoadmap }: { profile: WeaknessProfile; creating: boolean; onCreateRoadmap: () => void }) {
   return (
     <div className="space-y-6">
+      {profile.score && <ScoreCard score={profile.score} />}
       <section className="grid gap-3 rounded-2xl border border-border-custom bg-bg-secondary p-6 sm:grid-cols-4">
         {[['Bài đã chấm', profile.summary.graded], ['Đạt', profile.summary.passed], ['Chưa đạt', profile.summary.failed], ['Bỏ qua', profile.summary.skipped]].map(([label, value]) => (
           <div key={label}><span className="block text-xs text-text-tertiary">{label}</span><span className="mt-1 block text-2xl font-black">{value}</span></div>
@@ -187,7 +227,7 @@ function ProfileView({ profile, creating, onCreateRoadmap }: { profile: Weakness
             const errors = Object.entries(skill.errorCategories).map(([key, count]) => `${ERROR_LABEL[key] ?? key} ×${count}`).join(', ');
             return (
               <li key={skill.skillId} className={`rounded-xl border p-4 ${STATUS_STYLE[skill.status]}`}>
-                <div className="flex items-center justify-between gap-2"><span className="font-bold">{skill.skillName}</span><span className="text-xs font-extrabold">{STATUS_LABEL[skill.status]}</span></div>
+                <div className="flex items-center justify-between gap-2"><span className="font-bold">{skill.skillName}</span><span className="text-xs font-extrabold">{skill.status === 'PARTIAL' && skill.demonstratedLevel === 'EASY' ? 'Nắm cơ bản' : STATUS_LABEL[skill.status]}</span></div>
                 <p className="mt-1 text-xs opacity-80">
                   {skill.attempts.map(item => `${DIFFICULTY_LABEL[item.difficulty ?? ''] ?? ''} ${item.passedCases}/${item.totalCases}`).join(' · ')}
                   {skill.demonstratedLevel ? ` · đạt mức ${DIFFICULTY_LABEL[skill.demonstratedLevel]}` : ''}

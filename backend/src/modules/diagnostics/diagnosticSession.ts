@@ -2,8 +2,9 @@
  * Quy tắc thuần của lượt chẩn đoán sau khảo sát (spec lộ trình mục 6, A3–A5). Không truy cập DB.
  *
  * - A3 Lập đề: mỗi module của mục tiêu lấy 1–2 kỹ năng gateway đã có bài trong kho; tổng 6–8 bài.
- *   Độ khó khởi điểm của module theo tự đánh giá và kinh nghiệm trong khảo sát.
- * - A4 Thích ứng: bài sau của cùng module lên một bậc khi đạt, giữ khi qua ≥ 50% test, hạ khi dưới 50%.
+ *   Khảo sát được chấm thành điểm 0–100% (surveyScore) và quy ra một trong 10 bộ đề (band 1–10).
+ *   Mỗi bộ đề là một tỉ lệ Dễ/Trung bình/Khó cố định (BAND_MIX): bộ 1 toàn bài dễ, bộ 10 gần như toàn bài khó.
+ * - A4 Thích ứng: sau mỗi cặp bài đã chấm, đạt cả hai thì lên một bộ, điểm cặp dưới 40% thì xuống một bộ.
  *   Đúng/sai do test trên EC2 quyết định; loại lỗi suy ra từ kết quả chấm, không do LLM.
  * - A5 Hồ sơ điểm yếu: tổng hợp theo kỹ năng; không chứa test ẩn, output mong đợi hay lời giải.
  */
@@ -14,8 +15,8 @@ import { POOL_DIFFICULTIES, type PoolDifficulty } from './diagnosticPool';
 import { isGraderFailure } from '../adaptive/practiceGuidance';
 import { sandboxSyntax } from '../adaptive/practiceDiagnostics';
 
-export const DIAGNOSTIC_PLAN_VERSION = 'diagnostic-plan/1.0.0';
-export const DIAGNOSTIC_PROFILE_VERSION = 'diagnostic-profile/1.0.0';
+export const DIAGNOSTIC_PLAN_VERSION = 'diagnostic-plan/2.0.0';
+export const DIAGNOSTIC_PROFILE_VERSION = 'diagnostic-profile/2.0.0';
 export const MIN_DIAGNOSTIC_ITEMS = 6;
 export const MAX_DIAGNOSTIC_ITEMS = 8;
 /** Ít hơn chừng này kỹ năng có bài trong kho thì chưa mở chẩn đoán (học viên dùng Pre-test cũ). */
@@ -25,7 +26,11 @@ export interface DiagnosticSlot { position: number; moduleId: string; skillId: s
 export interface DiagnosticPlan {
     version: string;
     slots: DiagnosticSlot[];
+    /** Chỉ dùng cho lượt cũ (plan 1.x, không có startBand): độ khó khởi điểm theo module. */
     startDifficulty: Record<string, PoolDifficulty>;
+    /** Điểm khảo sát 0–100 và bộ đề khởi điểm 1–10 (plan 2.x). */
+    surveyScore?: number;
+    startBand?: number;
 }
 
 export interface SurveyInput {
@@ -43,6 +48,81 @@ export function startDifficulty(selfLevel: number | undefined, externalExperienc
     if (selfLevel === 3) return experienced ? 'HARD' : 'MEDIUM';
     if (selfLevel === 2) return experienced ? 'MEDIUM' : 'EASY';
     return 'EASY';
+}
+
+/** Tự đánh giá mỗi module: 1 "Chưa biết" = 0, 2 "Biết lý thuyết" = 0.5, 3 "Đã tự viết code" = 1. */
+const SELF_CREDIT: Record<number, number> = { 1: 0, 2: 0.5, 3: 1 };
+/** Kinh nghiệm học/làm ngoài nền tảng. */
+const EXPERIENCE_CREDIT: Record<string, number> = { NONE: 0, LESS_THAN_3_MONTHS: 0.33, '3_TO_12_MONTHS': 0.67, OVER_1_YEAR: 1 };
+export const SELF_WEIGHT = 0.7;
+export const EXPERIENCE_WEIGHT = 0.3;
+export const BAND_COUNT = 10;
+
+/**
+ * Điểm khảo sát 0–100: 70% là trung bình tự đánh giá trên các module của mục tiêu (module không trả lời tính 0),
+ * 30% là kinh nghiệm.
+ */
+export function surveyScore(selfAssessment: Record<string, number>, externalExperience: string, moduleIds: string[]): number {
+    const self = moduleIds.length ? moduleIds.reduce((sum, id) => sum + (SELF_CREDIT[selfAssessment[id]] ?? 0), 0) / moduleIds.length : 0;
+    const experience = EXPERIENCE_CREDIT[externalExperience] ?? 0;
+    return Math.round(100 * (SELF_WEIGHT * self + EXPERIENCE_WEIGHT * experience));
+}
+
+/** Bộ đề cho một điểm %: 0–10 → 1, 11–20 → 2, …, 91–100 → 10. */
+export function bandFromScore(score: number): number {
+    return Math.max(1, Math.min(BAND_COUNT, Math.ceil(score / 10)));
+}
+
+/** Tỉ lệ Dễ/Trung bình/Khó (%) của từng bộ đề, bộ 1 → 10. */
+export const BAND_MIX: ReadonlyArray<Readonly<Record<PoolDifficulty, number>>> = [
+    { EASY: 100, MEDIUM: 0, HARD: 0 }, { EASY: 85, MEDIUM: 15, HARD: 0 }, { EASY: 70, MEDIUM: 30, HARD: 0 },
+    { EASY: 50, MEDIUM: 50, HARD: 0 }, { EASY: 30, MEDIUM: 60, HARD: 10 }, { EASY: 20, MEDIUM: 60, HARD: 20 },
+    { EASY: 10, MEDIUM: 50, HARD: 40 }, { EASY: 0, MEDIUM: 50, HARD: 50 }, { EASY: 0, MEDIUM: 30, HARD: 70 },
+    { EASY: 0, MEDIUM: 15, HARD: 85 },
+];
+
+/** Trọng số điểm của một bài theo độ khó. */
+export const DIFFICULTY_WEIGHT: Record<PoolDifficulty, number> = { EASY: 1, MEDIUM: 2, HARD: 3 };
+
+/**
+ * Độ khó của bài thứ `index` (0-based) trong bộ `band`. Dãy tỉ lệ vàng rải đều các bài trong bộ nên mọi đề
+ * dài 6–8 bài đều theo gần đúng tỉ lệ của bộ, và cùng một bộ luôn ra cùng một dãy (không ngẫu nhiên).
+ */
+export function bandDifficulty(band: number, index: number): PoolDifficulty {
+    const mix = BAND_MIX[Math.max(1, Math.min(BAND_COUNT, band)) - 1];
+    const u = ((index * 0.6180339887498949) % 1) * 100;
+    if (u < mix.EASY) return 'EASY';
+    if (u < mix.EASY + mix.MEDIUM) return 'MEDIUM';
+    return 'HARD';
+}
+
+/** Điểm một bài: trọng số độ khó × tỉ lệ test đạt. */
+export function itemCredit(item: Pick<GradedItem, 'difficulty' | 'passedCases' | 'totalCases'>): number {
+    if (!item.difficulty || !item.totalCases) return 0;
+    return DIFFICULTY_WEIGHT[item.difficulty] * (item.passedCases ?? 0) / item.totalCases;
+}
+
+export interface BandStep { afterPosition: number; from: number; to: number; pairScore: number }
+
+/**
+ * Bộ đề hiện tại: bắt đầu ở startBand; sau mỗi cặp bài đã chấm (theo thứ tự làm), đạt cả hai thì lên một bộ,
+ * điểm cặp dưới 40% điểm tối đa của cặp thì xuống một bộ, còn lại giữ nguyên.
+ */
+export function currentBand(plan: Pick<DiagnosticPlan, 'startBand'>, items: GradedItem[]): { band: number; history: BandStep[] } {
+    let band = plan.startBand ?? 1;
+    const history: BandStep[] = [];
+    const graded = items.filter(item => item.difficulty && (item.status === 'PASSED' || item.status === 'FAILED'))
+        .sort((a, b) => a.position - b.position);
+    for (let i = 0; i + 1 < graded.length; i += 2) {
+        const pair = graded.slice(i, i + 2);
+        const max = pair.reduce((sum, item) => sum + DIFFICULTY_WEIGHT[item.difficulty!], 0);
+        const pairScore = pair.reduce((sum, item) => sum + itemCredit(item), 0) / max;
+        const to = pair.every(item => item.status === 'PASSED') ? Math.min(BAND_COUNT, band + 1)
+            : pairScore < 0.4 ? Math.max(1, band - 1) : band;
+        history.push({ afterPosition: pair[1].position, from: band, to, pairScore: Math.round(pairScore * 100) / 100 });
+        band = to;
+    }
+    return { band, history };
 }
 
 const step = (difficulty: PoolDifficulty, delta: number): PoolDifficulty =>
@@ -83,11 +163,14 @@ export function planDiagnostic(survey: SurveyInput, graph: LanguageGraphConfig, 
     if (distinctSkills.size < MIN_MEASURED_SKILLS)
         throw new Error('DIAGNOSTIC_POOL_NOT_READY: Kho bài chẩn đoán chưa đủ bài cho mục tiêu này.');
     const ordered = picked.sort((a, b) => modules.indexOf(a.moduleId) - modules.indexOf(b.moduleId) || a.round - b.round);
+    const score = surveyScore(survey.selfAssessment, survey.externalExperience, modules);
     return {
         version: DIAGNOSTIC_PLAN_VERSION,
         slots: ordered.map((slot, index) => ({ position: index + 1, moduleId: slot.moduleId, skillId: slot.skillId })),
         startDifficulty: Object.fromEntries(modules.map(moduleId =>
             [moduleId, startDifficulty(survey.selfAssessment[moduleId], survey.externalExperience)])),
+        surveyScore: score,
+        startBand: bandFromScore(score),
     };
 }
 
@@ -99,8 +182,12 @@ export interface GradedItem {
     errorCategory: ErrorCategory | null;
 }
 
-/** Độ khó cho ô ở vị trí `slot`: theo bài đã chấm gần nhất của cùng module, nếu chưa có thì theo khảo sát. */
+/**
+ * Độ khó cho ô ở vị trí `slot`. Plan 2.x: theo bộ đề hiện tại (đã thích ứng) và vị trí của ô.
+ * Plan 1.x (lượt cũ): theo bài đã chấm gần nhất của cùng module, nếu chưa có thì theo khảo sát.
+ */
 export function difficultyForSlot(plan: DiagnosticPlan, slot: DiagnosticSlot, items: GradedItem[]): PoolDifficulty {
+    if (plan.startBand) return bandDifficulty(currentBand(plan, items).band, slot.position - 1);
     const previous = items
         .filter(item => item.moduleId === slot.moduleId && item.position < slot.position && item.difficulty
             && (item.status === 'PASSED' || item.status === 'FAILED'))
@@ -109,22 +196,29 @@ export function difficultyForSlot(plan: DiagnosticPlan, slot: DiagnosticSlot, it
     return nextDifficulty(previous.difficulty!, previous.status === 'PASSED', previous.passedCases ?? 0, previous.totalCases ?? 0);
 }
 
-export interface PoolCandidate { id: string; difficulty: PoolDifficulty; servedToUser: number }
+export interface PoolCandidate {
+    id: string; difficulty: PoolDifficulty; servedToUser: number;
+    /** Bài của bộ đề soạn tay (đã kiểm trên máy chấm). */
+    bank?: boolean;
+    createdAt?: number;
+}
 
 /**
- * Chọn bài trong kho: đúng độ khó mong muốn, nếu không có thì bậc dưới, rồi bậc trên, rồi bậc còn lại;
- * trong cùng độ khó ưu tiên bài học viên ít gặp nhất, hoà thì chọn ngẫu nhiên.
+ * Chọn bài trong kho: đúng độ khó mong muốn, nếu không có thì bậc dưới, rồi bậc trên, rồi bậc còn lại.
+ * Trong cùng độ khó: bài học viên ít gặp nhất (làm lại sẽ gặp bài khác), rồi bài của bộ đề soạn tay,
+ * rồi bài cũ nhất, rồi theo id. Không ngẫu nhiên: cùng tình huống luôn ra cùng bài.
  */
-export function pickPoolItem(candidates: PoolCandidate[], desired: PoolDifficulty, random: () => number = Math.random): PoolCandidate | null {
+export function pickPoolItem(candidates: PoolCandidate[], desired: PoolDifficulty): PoolCandidate | null {
     const index = POOL_DIFFICULTIES.indexOf(desired);
     const order = [index, index - 1, index + 1, index - 2, index + 2]
         .filter(i => i >= 0 && i < POOL_DIFFICULTIES.length).map(i => POOL_DIFFICULTIES[i]);
     for (const difficulty of order) {
         const level = candidates.filter(item => item.difficulty === difficulty);
         if (!level.length) continue;
-        const fewest = Math.min(...level.map(item => item.servedToUser));
-        const best = level.filter(item => item.servedToUser === fewest);
-        return best[Math.min(best.length - 1, Math.floor(random() * best.length))];
+        return [...level].sort((a, b) => a.servedToUser - b.servedToUser
+            || Number(b.bank ?? false) - Number(a.bank ?? false)
+            || (a.createdAt ?? 0) - (b.createdAt ?? 0)
+            || a.id.localeCompare(b.id))[0];
     }
     return null;
 }
@@ -159,13 +253,16 @@ export type SkillStatus = 'STRONG' | 'PARTIAL' | 'WEAK';
 export interface ProfileFeedback { position: number; skillId: string; title: string; reason: string; hint: string; source: 'AI' | 'EVIDENCE' }
 
 /**
- * Hồ sơ điểm yếu từ các bài đã chấm.
- * STRONG: mọi bài của kỹ năng đều đạt. PARTIAL: đạt ít nhất một bài, hoặc qua ≥ 50% test.
+ * Hồ sơ điểm yếu từ các bài đã chấm, theo độ khó cao nhất đã đạt của từng kỹ năng.
+ * STRONG: đạt một bài mức Trung bình hoặc Khó. PARTIAL: chỉ đạt bài Dễ, hoặc chưa đạt bài nào nhưng qua ≥ 50% test.
  * WEAK: không đạt bài nào và qua dưới 50% test. Kỹ năng của mục tiêu không có bài nào là NOT_MEASURED.
+ *
+ * Điểm chẩn đoán (0–100): tổng điểm các bài (trọng số Dễ 1, Trung bình 2, Khó 3 nhân tỉ lệ test đạt)
+ * chia cho điểm tối đa nếu mọi bài đều là bài Khó và đạt hết. Làm đúng toàn bài Dễ được khoảng 33%.
  */
 export function buildWeaknessProfile(input: {
     language: SupportedLanguage; goalId: string; graph: LanguageGraphConfig; items: GradedItem[];
-    feedback?: ProfileFeedback[];
+    feedback?: ProfileFeedback[]; plan?: Pick<DiagnosticPlan, 'surveyScore' | 'startBand'>;
 }) {
     const { graph, items } = input;
     const goal = graph.goals.find(item => item.goalId === input.goalId);
@@ -175,17 +272,17 @@ export function buildWeaknessProfile(input: {
     for (const item of graded) bySkill.set(item.skillId, [...(bySkill.get(item.skillId) ?? []), item]);
     const severity: Record<SkillStatus, number> = { WEAK: 0, PARTIAL: 1, STRONG: 2 };
     const skills = [...bySkill].map(([skillId, attempts]) => {
-        const passedAll = attempts.every(item => item.status === 'PASSED');
-        const anyPassed = attempts.some(item => item.status === 'PASSED');
         const bestRatio = Math.max(...attempts.map(item => (item.totalCases ? (item.passedCases ?? 0) / item.totalCases : 0)));
-        const status: SkillStatus = passedAll ? 'STRONG' : anyPassed || bestRatio >= 0.5 ? 'PARTIAL' : 'WEAK';
         const passedLevels = attempts.filter(item => item.status === 'PASSED').map(item => POOL_DIFFICULTIES.indexOf(item.difficulty!));
+        const highest = passedLevels.length ? Math.max(...passedLevels) : -1;
+        const status: SkillStatus = highest >= POOL_DIFFICULTIES.indexOf('MEDIUM') ? 'STRONG'
+            : highest >= 0 || bestRatio >= 0.5 ? 'PARTIAL' : 'WEAK';
         const errorCategories: Partial<Record<ErrorCategory, number>> = {};
         for (const item of attempts) if (item.errorCategory && item.errorCategory !== 'NONE')
             errorCategories[item.errorCategory] = (errorCategories[item.errorCategory] ?? 0) + 1;
         return {
             skillId, skillName: skillName(skillId), moduleId: attempts[0].moduleId, status,
-            demonstratedLevel: passedLevels.length ? POOL_DIFFICULTIES[Math.max(...passedLevels)] : null,
+            demonstratedLevel: highest >= 0 ? POOL_DIFFICULTIES[highest] : null,
             attempts: attempts.sort((a, b) => a.position - b.position).map(item => ({
                 position: item.position, difficulty: item.difficulty, passed: item.status === 'PASSED',
                 passedCases: item.passedCases ?? 0, totalCases: item.totalCases ?? 0, errorCategory: item.errorCategory,
@@ -202,8 +299,18 @@ export function buildWeaknessProfile(input: {
         return { moduleId, name: graph.modules.find(m => m.id === moduleId)?.name ?? moduleId, status,
             measuredSkillIds: measured.map(skill => skill.skillId) };
     });
+    const credit = graded.reduce((sum, item) => sum + itemCredit(item), 0);
+    const band = input.plan?.startBand ? currentBand(input.plan, items) : null;
+    const score = {
+        diagnosticScore: graded.length ? Math.round(100 * credit / (DIFFICULTY_WEIGHT.HARD * graded.length)) : 0,
+        surveyScore: input.plan?.surveyScore ?? null,
+        startBand: input.plan?.startBand ?? null,
+        finalBand: band?.band ?? null,
+        bandHistory: band?.history ?? [],
+    };
     return {
         version: DIAGNOSTIC_PROFILE_VERSION, language: input.language, goalId: input.goalId, graphVersion: graph.graphVersion,
+        score,
         summary: {
             totalItems: items.length, graded: graded.length,
             passed: graded.filter(item => item.status === 'PASSED').length,
