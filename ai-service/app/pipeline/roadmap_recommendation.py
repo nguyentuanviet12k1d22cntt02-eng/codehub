@@ -52,7 +52,7 @@ Luật bắt buộc:
 1. Mỗi lesson trong lessons xuất hiện đúng một lần; mỗi mục trong practice xuất hiện đúng một lần; không thêm mã nào khác.
 2. Mọi prerequisite_lesson_ids của một lesson phải đứng trước nó. Mục PRACTICE phải đứng sau mọi after_lesson_ids của nó.
 3. Trong giới hạn tiên quyết, đưa bài của kỹ năng WEAK lên sớm nhất, rồi PARTIAL, rồi kỹ năng chưa đo; kỹ năng STRONG để sau như ôn tập.
-4. reason: đúng một câu tiếng Việt viết cho học viên đọc, tối đa 200 ký tự, nêu bằng chứng cụ thể (kỹ năng đang yếu/chưa vững/đã vững, loại lỗi hay gặp, hoặc vì là nền tảng cho bài sau). Không bịa điểm số, không Markdown.
+4. reason: đúng một câu tiếng Việt ngắn gọn viết cho học viên đọc, tối đa 140 ký tự, nêu bằng chứng cụ thể (kỹ năng đang yếu/chưa vững/đã vững, loại lỗi hay gặp, hoặc vì là nền tảng cho bài sau). Không bịa điểm số, không Markdown.
 5. summary: tối đa 3 câu tiếng Việt, tối đa 400 ký tự, tóm tắt điểm mạnh, điểm yếu và hướng đi.
 6. Trong reason và summary TUYỆT ĐỐI không viết mã nội bộ: không viết skill_id (như PY-LIST-01), không viết STRONG/PARTIAL/WEAK, không viết mã lỗi, không viết EASY/MEDIUM/HARD.
    Gọi kỹ năng bằng skill_name (hoặc tên bài). Diễn đạt trạng thái: WEAK = "đang yếu", PARTIAL = "chưa vững", STRONG = "đã vững", chưa đo = "chưa được kiểm tra".
@@ -65,10 +65,49 @@ Luật bắt buộc:
 INTERNAL_CODE = re.compile(r"\b(?:(?:PY|JS|CPP)-[A-Z]+(?:-[A-Z]+)*-\d+|STRONG|PARTIAL|WEAK|WRONG_OUTPUT|RUNTIME|SYNTAX|TIMEOUT|CONSTRAINT|NOT_MEASURED|EASY|MEDIUM|HARD)\b")
 
 
+# Học viên chưa học các bài này; mô hình vẫn đôi khi viết "học lại"/"làm lại" dù prompt đã cấm.
+_REDO = re.compile(r"\b(học|làm|ôn) lại\b", re.IGNORECASE)
+
+
+def _plain_reason(text: str) -> str:
+    return _REDO.sub(lambda m: {"học": "học", "làm": "luyện tập", "ôn": "ôn"}[m.group(1).lower()] if m.group(1).islower()
+                     else {"học": "Học", "làm": "Luyện tập", "ôn": "Ôn"}[m.group(1).lower()], text)
+
+
+def _respect_prerequisites(items: list[dict], request: RoadmapRecommendationRequest) -> list[dict]:
+    """Giữ thứ tự AI chọn nhưng không để mục nào đứng trước tiên quyết của nó.
+
+    Mô hình hay đẩy một bài của kỹ năng yếu lên trước bài nền của nó. Bỏ cả đề xuất
+    vì vậy thì học viên mất phần cá nhân hoá; ở đây sắp xếp topo, mục sẵn sàng nào
+    AI xếp sớm hơn thì đứng trước.
+    """
+    lessons = {lesson.lesson_id: lesson for lesson in request.lessons}
+    practice = {option.skill_id: option for option in request.practice}
+
+    def key(item):
+        return ("L", item["lesson_id"]) if item["kind"] == "LESSON" else ("P", item["skill_id"])
+
+    def needs(item):
+        if item["kind"] == "LESSON":
+            return {("L", pid) for pid in lessons[item["lesson_id"]].prerequisite_lesson_ids if pid in lessons}
+        return {("L", lid) for lid in practice[item["skill_id"]].after_lesson_ids if lid in lessons}
+
+    pending = list(items)
+    placed, ordered = set(), []
+    while pending:
+        ready = next((item for item in pending if needs(item) <= placed), None)
+        if ready is None:
+            raise ValueError("ROADMAP_RECOMMENDATION_PREREQUISITE_CYCLE")
+        pending.remove(ready)
+        placed.add(key(ready))
+        ordered.append(ready)
+    return ordered
+
+
 def validate_roadmap_recommendation(raw, request: RoadmapRecommendationRequest) -> dict:
     if not isinstance(raw, dict) or not isinstance(raw.get("items"), list):
         raise ValueError("ROADMAP_RECOMMENDATION_INVALID")
-    summary = str(raw.get("summary") or "").strip()
+    summary = _plain_reason(str(raw.get("summary") or "").strip())
     if not summary or len(summary) > 500 or "```" in summary or INTERNAL_CODE.search(summary):
         raise ValueError("ROADMAP_RECOMMENDATION_SUMMARY_INVALID")
     lessons = {lesson.lesson_id: lesson for lesson in request.lessons}
@@ -77,32 +116,27 @@ def validate_roadmap_recommendation(raw, request: RoadmapRecommendationRequest) 
     for entry in raw["items"]:
         if not isinstance(entry, dict):
             raise ValueError("ROADMAP_RECOMMENDATION_ITEM_INVALID")
-        reason = str(entry.get("reason") or "").strip()
+        reason = _plain_reason(str(entry.get("reason") or "").strip())
         if not reason or len(reason) > 240 or "```" in reason or INTERNAL_CODE.search(reason):
             raise ValueError("ROADMAP_RECOMMENDATION_REASON_INVALID")
         kind = entry.get("kind")
         if kind == "LESSON":
             lesson_id = entry.get("lesson_id")
             if lesson_id not in lessons or lesson_id in seen_lessons:
-                raise ValueError("ROADMAP_RECOMMENDATION_UNKNOWN_OR_DUPLICATE_LESSON")
-            if any(prerequisite in lessons and prerequisite not in seen_lessons
-                   for prerequisite in lessons[lesson_id].prerequisite_lesson_ids):
-                raise ValueError("ROADMAP_RECOMMENDATION_PREREQUISITE_ORDER")
+                continue  # mã bịa hoặc lặp: bỏ mục đó; thiếu bài nào thì bước kiểm tra đủ bên dưới sẽ từ chối
             seen_lessons.add(lesson_id)
             items.append({"kind": "LESSON", "lesson_id": lesson_id, "reason": reason})
         elif kind == "PRACTICE":
             skill_id = entry.get("skill_id")
             if skill_id not in practice or skill_id in seen_practice:
-                raise ValueError("ROADMAP_RECOMMENDATION_UNKNOWN_OR_DUPLICATE_PRACTICE")
-            if any(lesson_id in lessons and lesson_id not in seen_lessons for lesson_id in practice[skill_id].after_lesson_ids):
-                raise ValueError("ROADMAP_RECOMMENDATION_PREREQUISITE_ORDER")
+                continue
             seen_practice.add(skill_id)
             items.append({"kind": "PRACTICE", "skill_id": skill_id, "reason": reason})
         else:
             raise ValueError("ROADMAP_RECOMMENDATION_KIND_INVALID")
     if seen_lessons != set(lessons) or seen_practice != set(practice):
         raise ValueError("ROADMAP_RECOMMENDATION_INCOMPLETE")
-    return {"source": "AI", "summary": summary, "items": items}
+    return {"source": "AI", "summary": summary, "items": _respect_prerequisites(items, request)}
 
 
 def generate_roadmap_recommendation(request: RoadmapRecommendationRequest, client: PipelineLLMClient | None = None) -> dict:

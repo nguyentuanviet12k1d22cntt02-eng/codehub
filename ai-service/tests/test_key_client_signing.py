@@ -33,3 +33,24 @@ def test_every_key_route_call_is_signed(monkeypatch):
     assert get.call_count == 1 and post.call_count == 3
     for call in [*get.call_args_list, *post.call_args_list]:
         _check(call)
+
+
+def test_keys_come_only_from_the_database_pool(monkeypatch):
+    """Backend không trả được danh sách: không lấy khoá từ biến môi trường; giữ danh sách DB lần trước."""
+    monkeypatch.setenv("ADAPTIVE_INTERNAL_SECRET", "test-secret")
+    for name in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY", "INCEPTION_API_KEY", "OPENAI_API_KEY"):
+        monkeypatch.setenv(name, "env-key-" + name)
+    pool = AIKeyPoolManager()
+    with patch("app.llm.key_admin_client.requests.get", side_effect=ConnectionError("down")):
+        assert all(keys == [] for keys in pool._fetch_keys_from_backend().values())
+
+    class _Db(_Response):
+        def json(self):
+            return {"groqKeys": ["db-groq"], "geminiKeys": ["db-gemini"]}
+    with patch("app.llm.key_admin_client.requests.get", return_value=_Db()):
+        pool._fetch_keys_from_backend()
+    pool._last_fetch_time = 0
+    with patch("app.llm.key_admin_client.requests.get", side_effect=ConnectionError("down")):
+        pools = pool._fetch_keys_from_backend()
+    assert pools["GROQ"] == ["db-groq"] and pools["GEMINI"] == ["db-gemini"]
+    assert not any(key.startswith("env-key-") for keys in pools.values() for key in keys)

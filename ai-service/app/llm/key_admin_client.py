@@ -36,25 +36,9 @@ class KeyAdminClientMixin:
         except Exception:
             pass
 
-        # Fallback từ .env nếu chưa lấy được từ backend
-        env_gemini = os.getenv("GEMINI_API_KEY", os.getenv("GOOGLE_API_KEY", "")).strip()
-        env_groq = os.getenv("GROQ_API_KEY", "").strip()
-        env_openrouter = os.getenv("OPENROUTER_API_KEY", "").strip()
-        env_inception = os.getenv("INCEPTION_API_KEY", "").strip()
-        env_openai = os.getenv("OPENAI_API_KEY", "").strip()
-
-        if env_gemini and env_gemini not in self._provider_pools["GEMINI"]:
-            self._provider_pools["GEMINI"].append(env_gemini)
-        if env_groq and env_groq not in self._provider_pools["GROQ"]:
-            self._provider_pools["GROQ"].append(env_groq)
-        if env_openrouter and env_openrouter not in self._provider_pools["OPENROUTER"]:
-            self._provider_pools["OPENROUTER"].append(env_openrouter)
-        if env_inception and env_inception not in self._provider_pools["INCEPTION"]:
-            self._provider_pools["INCEPTION"].append(env_inception)
-        if env_openai and env_openai not in self._provider_pools["OPENAI"]:
-            self._provider_pools["OPENAI"].append(env_openai)
-
-        self._last_fetch_time = now
+        # Chỉ dùng khoá trong hồ chứa (DB). Không lấy được danh sách thì giữ danh sách lần trước
+        # (cũng từ DB); không bao giờ lấy khoá từ biến môi trường. Không ghi _last_fetch_time
+        # để lần gọi sau thử lấy lại ngay.
         return self._provider_pools
 
     def mark_key_temporarily_unavailable(self, api_key: str, provider: str, cooldown_seconds: float = 60.0, error_msg: str = "provider error"):

@@ -370,3 +370,14 @@ test('lý do cho học viên dùng tên kỹ năng, không lộ mã nội bộ (
   const request = rules.recommendationRequest(profile, PY, catalog, practice);
   assert.ok(request.lessons.every(lesson => lesson.skill_name && lesson.skill_name !== lesson.skill_id));
 });
+
+test('lý do dự phòng đúng với kết quả từng kỹ năng: vững thì không bị gọi là cần củng cố', () => {
+  const catalog = fakeCatalog();
+  const practice = rules.practiceOptions(PY, GOAL, catalog);
+  const ordered = rules.fallbackRoadmap(catalog, practice, rules.profileSignals(profile), 'AI_ROADMAP_UNAVAILABLE');
+  const reasonOf = skillId => ordered.entries.find(entry => entry.kind === 'LESSON' && entry.lesson.primarySkillId === skillId).reason;
+  assert.match(reasonOf('PY-BASICS-01'), /đã làm đúng/);      // PASSED
+  assert.match(reasonOf('PY-FLOW-01'), /đang yếu/);           // FAILED
+  assert.match(reasonOf('PY-BASICS-02'), /chưa được kiểm tra/); // không đo
+  assert.doesNotMatch(reasonOf('PY-BASICS-01'), /củng cố/);
+});

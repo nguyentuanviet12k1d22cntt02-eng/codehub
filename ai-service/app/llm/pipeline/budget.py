@@ -9,14 +9,16 @@ def stage_output_limit(stage):
         "GeneralChatAgent": 900,
         "ClarificationAgent": 700,
         "PracticeFeedbackAgent": 650,
-        "RoadmapAdvisorAgent": 3000,
+        # Một mục lộ trình ~70-100 token; mục tiêu lớn nhất có 74 mục.
+        "RoadmapAdvisorAgent": 8000,
     }
     configured = os.getenv("ADAPTIVE_" + stage.upper() + "_MAX_TOKENS")
     try:
         requested = int(configured or defaults.get(stage, 1400))
     except ValueError:
         requested = defaults.get(stage, 1400)
-    return max(400, min(requested, 4000))
+    ceiling = 8000 if stage == "RoadmapAdvisorAgent" else 4000
+    return max(400, min(requested, ceiling))
 
 def stage_call_timeout(stage):
     """Use a bounded stage budget that permits a real non-streaming JSON reply."""

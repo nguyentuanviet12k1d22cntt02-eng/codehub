@@ -42,11 +42,8 @@ class RoadmapRecommendationTests(unittest.TestCase):
         def broken(change):
             reply = copy.deepcopy(GOOD); change(reply); return reply
         cases = {
-            "invented": broken(lambda r: r["items"].append({"kind": "LESSON", "lesson_id": "L9", "reason": "x"})),
-            "duplicate": broken(lambda r: r["items"].append(copy.deepcopy(r["items"][0]))),
+            "invented instead of a real lesson": broken(lambda r: r["items"][1].update(lesson_id="L9")),
             "missing practice": broken(lambda r: r["items"].pop()),
-            "prerequisite order": broken(lambda r: r["items"].reverse()),
-            "practice before its lessons": broken(lambda r: r["items"].insert(0, r["items"].pop())),
             "empty reason": broken(lambda r: r["items"][0].update(reason="")),
             "markdown": broken(lambda r: r.update(summary="```x```")),
             "bad kind": broken(lambda r: r["items"][0].update(kind="QUIZ")),
@@ -58,6 +55,49 @@ class RoadmapRecommendationTests(unittest.TestCase):
             with self.subTest(name):
                 with self.assertRaises(ValueError):
                     validate_roadmap_recommendation(reply, REQUEST)
+
+    def test_out_of_order_items_keep_ai_reasons_and_follow_prerequisites(self):
+        """AI đặt bài/luyện tập trước tiên quyết: giữ đề xuất, chỉ dời mục đó ra sau tiên quyết."""
+        for name, change in {"reversed": lambda r: r["items"].reverse(),
+                             "practice first": lambda r: r["items"].insert(0, r["items"].pop())}.items():
+            with self.subTest(name):
+                reply = copy.deepcopy(GOOD); change(reply)
+                result = validate_roadmap_recommendation(reply, REQUEST)
+                self.assertEqual([item.get("lesson_id") or item.get("skill_id") for item in result["items"]], ["L1", "L2", "PY-LIST-03"])
+                self.assertEqual({item["reason"] for item in result["items"]}, {item["reason"] for item in GOOD["items"]})
+
+    def test_extra_invented_or_duplicate_items_are_dropped_when_all_real_items_are_there(self):
+        reply = copy.deepcopy(GOOD)
+        reply["items"].insert(1, copy.deepcopy(reply["items"][0]))
+        reply["items"].append({"kind": "PRACTICE", "skill_id": "PY-XYZ-09", "reason": "Mục bịa ra."})
+        reply["items"].append({"kind": "LESSON", "lesson_id": "L9", "reason": "Bài bịa ra."})
+        result = validate_roadmap_recommendation(reply, REQUEST)
+        self.assertEqual([item.get("lesson_id") or item.get("skill_id") for item in result["items"]], ["L1", "L2", "PY-LIST-03"])
+
+    def test_redo_wording_is_rewritten_for_lessons_not_studied_yet(self):
+        reply = copy.deepcopy(GOOD)
+        reply["items"][1]["reason"] = "List đang yếu, cần học lại cách duyệt và làm lại bài tập."
+        reply["summary"] = "Học lại phần list."
+        result = validate_roadmap_recommendation(reply, REQUEST)
+        self.assertEqual(result["items"][1]["reason"], "List đang yếu, cần học cách duyệt và luyện tập bài tập.")
+        self.assertEqual(result["summary"], "Học phần list.")
+
+    def test_reorder_moves_only_what_breaks_prerequisites(self):
+        request = RoadmapRecommendationRequest.model_validate({**REQUEST.model_dump(), "lessons": [
+            {"lesson_id": "A", "title": "A", "skill_id": "PY-BASICS-01"},
+            {"lesson_id": "B", "title": "B", "skill_id": "PY-BASICS-01", "prerequisite_lesson_ids": ["A"]},
+            {"lesson_id": "C", "title": "C", "skill_id": "PY-LIST-01"},
+            {"lesson_id": "D", "title": "D", "skill_id": "PY-LIST-01", "prerequisite_lesson_ids": ["C"]}],
+            "practice": []})
+        reply = {"summary": "Tóm tắt.", "items": [{"kind": "LESSON", "lesson_id": x, "reason": "Lý do bài " + x} for x in "DCBA"]}
+        result = validate_roadmap_recommendation(reply, request)
+        self.assertEqual([item["lesson_id"] for item in result["items"]], ["C", "D", "A", "B"])
+
+    def test_output_budget_fits_the_largest_goal(self):
+        """GOAL_JS_FULL có 74 mục; trần 3000 token từng làm câu trả lời bị cắt (PROVIDER_OUTPUT_TRUNCATED)."""
+        from app.llm.pipeline.budget import stage_output_limit
+        self.assertGreaterEqual(stage_output_limit("RoadmapAdvisorAgent"), 74 * 100)
+        self.assertLessEqual(stage_output_limit("GeneralChatAgent"), 4000)
 
     def test_endpoint_requires_signature(self):
         from fastapi.testclient import TestClient

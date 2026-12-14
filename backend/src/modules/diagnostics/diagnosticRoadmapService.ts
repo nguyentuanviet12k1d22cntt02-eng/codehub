@@ -142,8 +142,8 @@ export async function createDiagnosticRoadmap(userId: string, sessionId: string,
                 userId, catalog.language, catalog.goalId, assessment.id, catalog.graphVersion, DIAGNOSTIC_PROFILE_VERSION, catalog.policyVersion,
                 catalog.mappingVersion, catalog.catalogVersion, catalog.catalogSha256, `Lộ trình ${goal?.title ?? catalog.goalId} từ bài chẩn đoán`,
                 ordered.engine === 'AI_ADVISOR'
-                    ? `AI đề xuất thứ tự từ kết quả bài chẩn đoán đã chấm, máy chủ đã kiểm tra tiên quyết. ${ordered.summary}`
-                    : 'Lộ trình xếp theo điểm yếu từ bài chẩn đoán và thứ tự chương trình (đề xuất AI không dùng được).',
+                    ? `AI sắp xếp lộ trình theo kết quả bài chẩn đoán của bạn. ${ordered.summary}`
+                    : 'Lộ trình xếp theo kết quả bài chẩn đoán của bạn: phần còn yếu được ưu tiên, các bài vẫn theo thứ tự chương trình.',
                 completed === items.length ? 'COMPLETED' : 'ACTIVE', items.length, completed);
             for (const item of items) {
                 await tx.query(

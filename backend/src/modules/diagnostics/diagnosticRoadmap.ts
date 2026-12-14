@@ -136,15 +136,21 @@ export function validateRecommendation(raw: any, catalog: LessonCatalog, practic
     return { engine: 'AI_ADVISOR', summary, fallbackReason: null, entries };
 }
 
+/** Lý do dự phòng theo đúng kết quả của kỹ năng: kỹ năng đã làm đúng không bị gọi là "cần củng cố". */
+function statusReason(name: string, status: string | undefined): string {
+    if (status === 'NEEDS_FOUNDATION') return `Bài chẩn đoán cho thấy kỹ năng «${name}» đang yếu, nên được ưu tiên củng cố.`;
+    if (status === 'DEVELOPING') return `Bài chẩn đoán cho thấy kỹ năng «${name}» chưa vững, nên củng cố thêm.`;
+    if (status === 'PROFICIENT') return `Bạn đã làm đúng bài chẩn đoán về «${name}»; bài này giúp ôn lại và làm nền cho bài sau.`;
+    return `Kỹ năng «${name}» chưa được kiểm tra trong bài chẩn đoán; học theo thứ tự chương trình.`;
+}
+
 /** Thứ tự dự phòng: planRoadmap theo điểm yếu, mỗi mục luyện tập đứng ngay sau bài tiên quyết cuối cùng của nó. */
 export function fallbackRoadmap(catalog: LessonCatalog, practice: PracticeOption[], signals: Record<string, SkillSignal>,
                                 fallbackReason: string): OrderedRoadmap {
     const graph = getLanguageGraphConfig(catalog.language);
     const plan = planRoadmap(catalog.lessons, new Set(), signals);
     const entries: RoadmapEntry[] = plan.map(item => ({ kind: 'LESSON', lesson: item.lesson, weakness: item.weakness, confidence: item.confidence,
-        reason: item.weakness !== null
-            ? `Bài chẩn đoán cho thấy kỹ năng «${skillName(graph, item.lesson.primarySkillId)}» cần được ưu tiên củng cố.`
-            : `Kỹ năng «${skillName(graph, item.lesson.primarySkillId)}» chưa được đo trong bài chẩn đoán; học theo thứ tự chương trình.` }));
+        reason: statusReason(skillName(graph, item.lesson.primarySkillId), (signals[item.lesson.primarySkillId] as { status?: string } | undefined)?.status) }));
     for (const option of practice) {
         const lastIndex = Math.max(-1, ...option.afterLessonIds.map(id => entries.findIndex(entry => entry.kind === 'LESSON' && entry.lesson.lessonId === id)));
         // Chèn sau bài tiên quyết cuối và sau các mục luyện tập đã chèn ở cùng chỗ (giữ thứ tự đồ thị).
