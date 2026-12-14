@@ -1,10 +1,12 @@
 import json
+import logging
 import queue
 import threading
 from typing import Any
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
+from app.llm.pipeline.errors import classify_provider_error
 from app.pipeline.runtime import verify_signature
 from app.pipeline.practice_feedback import PracticeFeedbackRequest, generate_practice_feedback
 from app.pipeline.roadmap_recommendation import RoadmapRecommendationRequest, generate_roadmap_recommendation
@@ -84,7 +86,11 @@ async def roadmap_recommendation(request: Request):
     try:
         from starlette.concurrency import run_in_threadpool
         return {"success": True, "recommendation": await run_in_threadpool(generate_roadmap_recommendation, payload)}
-    except Exception:
+    except Exception as exc:
+        # Chỉ ghi mã phân loại (không chứa khoá hay nội dung đề) để biết vì sao phải dùng thứ tự dự phòng.
+        logging.getLogger("uvicorn.error").warning(
+            "Roadmap recommendation failed: %s (lessons=%d practice=%d)",
+            classify_provider_error(exc), len(payload.lessons), len(payload.practice))
         raise HTTPException(503, "Roadmap recommendation provider unavailable")
     finally:
         roadmap_slots.release()

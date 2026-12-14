@@ -83,7 +83,7 @@ export default function RoadmapPage() {
             </div>
             <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Hành trình {languageName} của bạn</h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-text-secondary">
-              Chinh phục từng cửa ải theo kết quả Pre-test. Hoàn thành bài tập code để mở đường tới thử thách tiếp theo.
+              Chinh phục từng cửa ải theo kết quả {roadmap?.diagnosticSessionId ? 'bài chẩn đoán' : 'Pre-test'}. Hoàn thành bài tập code để mở đường tới thử thách tiếp theo.
             </p>
           </div>
           {roadmap && (
