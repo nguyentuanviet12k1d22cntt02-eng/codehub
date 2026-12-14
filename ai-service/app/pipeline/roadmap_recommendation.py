@@ -74,6 +74,47 @@ def _plain_reason(text: str) -> str:
                      else {"học": "Học", "làm": "Luyện tập", "ôn": "Ôn"}[m.group(1).lower()], text)
 
 
+# Một số mô hình (đo ngày 2026-12-14: Inception mercury-2) bỏ sót vài mục của lộ trình dài.
+# Thiếu ít thì tự chèn lại theo thứ tự chương trình; thiếu nhiều thì đề xuất không đáng tin, từ chối.
+MAX_MISSING_SHARE = 0.2
+MIN_MISSING_ALLOWED = 3
+
+_STATUS_REASON = {
+    "WEAK": "Bài chẩn đoán cho thấy kỹ năng «{name}» đang yếu, nên được ưu tiên củng cố.",
+    "PARTIAL": "Bài chẩn đoán cho thấy kỹ năng «{name}» chưa vững, nên củng cố thêm.",
+    "STRONG": "Bạn đã làm đúng bài chẩn đoán về «{name}»; bài này giúp ôn lại và làm nền cho bài sau.",
+}
+_NOT_MEASURED_REASON = "Kỹ năng «{name}» chưa được kiểm tra trong bài chẩn đoán; học theo thứ tự chương trình."
+
+
+def _status_reason(skill_id: str, name: str, request: RoadmapRecommendationRequest) -> str:
+    status = next((skill.status for skill in request.skills if skill.skill_id == skill_id), None)
+    return _STATUS_REASON.get(status, _NOT_MEASURED_REASON).format(name=name or "này")
+
+
+def _fill_missing(items: list[dict], request: RoadmapRecommendationRequest) -> list[dict]:
+    """Chèn mục AI bỏ sót ngay sau mục đứng trước nó trong chương trình (thứ tự topo sửa phần còn lại)."""
+    items = list(items)
+    present = {item.get("lesson_id") for item in items if item["kind"] == "LESSON"}
+    previous = None
+    for lesson in request.lessons:
+        if lesson.lesson_id not in present:
+            entry = {"kind": "LESSON", "lesson_id": lesson.lesson_id,
+                     "reason": _status_reason(lesson.skill_id, lesson.skill_name, request)}
+            at = next((i + 1 for i, item in enumerate(items) if item.get("lesson_id") == previous), 0)
+            items.insert(at, entry)
+            present.add(lesson.lesson_id)
+        previous = lesson.lesson_id
+    present_practice = {item.get("skill_id") for item in items if item["kind"] == "PRACTICE"}
+    for option in request.practice:
+        if option.skill_id not in present_practice:
+            positions = [i for i, item in enumerate(items) if item.get("lesson_id") in set(option.after_lesson_ids)]
+            items.insert(max(positions) + 1 if positions else len(items), {
+                "kind": "PRACTICE", "skill_id": option.skill_id,
+                "reason": f"Khoá học chưa có bài học cho kỹ năng «{option.skill_name}»; luyện tập bằng bài AI đã kiểm định."})
+    return items
+
+
 def _respect_prerequisites(items: list[dict], request: RoadmapRecommendationRequest) -> list[dict]:
     """Giữ thứ tự AI chọn nhưng không để mục nào đứng trước tiên quyết của nó.
 
@@ -134,9 +175,13 @@ def validate_roadmap_recommendation(raw, request: RoadmapRecommendationRequest) 
             items.append({"kind": "PRACTICE", "skill_id": skill_id, "reason": reason})
         else:
             raise ValueError("ROADMAP_RECOMMENDATION_KIND_INVALID")
-    if seen_lessons != set(lessons) or seen_practice != set(practice):
+    total = len(lessons) + len(practice)
+    missing = (len(lessons) - len(seen_lessons)) + (len(practice) - len(seen_practice))
+    if missing > min(max(MIN_MISSING_ALLOWED, int(total * MAX_MISSING_SHARE)), total // 2):
         raise ValueError("ROADMAP_RECOMMENDATION_INCOMPLETE")
-    return {"source": "AI", "summary": summary, "items": _respect_prerequisites(items, request)}
+    if missing:
+        items = _fill_missing(items, request)
+    return {"source": "AI", "summary": summary, "items": _respect_prerequisites(items, request), "filled_items": missing}
 
 
 def generate_roadmap_recommendation(request: RoadmapRecommendationRequest, client: PipelineLLMClient | None = None) -> dict:

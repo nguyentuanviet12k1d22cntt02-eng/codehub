@@ -42,8 +42,7 @@ class RoadmapRecommendationTests(unittest.TestCase):
         def broken(change):
             reply = copy.deepcopy(GOOD); change(reply); return reply
         cases = {
-            "invented instead of a real lesson": broken(lambda r: r["items"][1].update(lesson_id="L9")),
-            "missing practice": broken(lambda r: r["items"].pop()),
+            "most items missing": broken(lambda r: r.update(items=r["items"][:1])),
             "empty reason": broken(lambda r: r["items"][0].update(reason="")),
             "markdown": broken(lambda r: r.update(summary="```x```")),
             "bad kind": broken(lambda r: r["items"][0].update(kind="QUIZ")),
@@ -81,6 +80,22 @@ class RoadmapRecommendationTests(unittest.TestCase):
         result = validate_roadmap_recommendation(reply, REQUEST)
         self.assertEqual(result["items"][1]["reason"], "List đang yếu, cần học cách duyệt và luyện tập bài tập.")
         self.assertEqual(result["summary"], "Học phần list.")
+
+    def test_a_few_missing_items_are_filled_with_status_reasons(self):
+        """Inception mercury-2 bỏ sót vài bài trong lộ trình 52 mục; chèn lại thay vì bỏ cả đề xuất."""
+        lessons = [{"lesson_id": f"L{i}", "title": f"Bài {i}", "skill_id": "PY-LIST-01" if i % 2 else "PY-BASICS-01",
+                    "skill_name": "List" if i % 2 else "Biến", "prerequisite_lesson_ids": [f"L{i - 1}"] if i else []} for i in range(10)]
+        request = RoadmapRecommendationRequest.model_validate({**REQUEST.model_dump(), "lessons": lessons})
+        reply = {"summary": "Tóm tắt.", "items": [
+            {"kind": "LESSON", "lesson_id": f"L{i}", "reason": f"Lý do AI {i}."} for i in range(10) if i not in (3, 7)]}
+        result = validate_roadmap_recommendation(reply, request)
+        ids = [item.get("lesson_id") or item.get("skill_id") for item in result["items"]]
+        # Mục luyện tập PY-LIST-03 (after_lesson_ids = L2) cũng bị bỏ sót: chèn ngay sau L2.
+        self.assertEqual(ids, ["L0", "L1", "L2", "PY-LIST-03"] + [f"L{i}" for i in range(3, 10)])
+        reasons = {item.get("lesson_id"): item["reason"] for item in result["items"]}
+        self.assertIn("«List» đang yếu", reasons["L3"])        # PY-LIST-01 = WEAK
+        self.assertEqual(reasons["L4"], "Lý do AI 4.")           # lý do của AI giữ nguyên
+        self.assertEqual(result["filled_items"], 3)
 
     def test_reorder_moves_only_what_breaks_prerequisites(self):
         request = RoadmapRecommendationRequest.model_validate({**REQUEST.model_dump(), "lessons": [

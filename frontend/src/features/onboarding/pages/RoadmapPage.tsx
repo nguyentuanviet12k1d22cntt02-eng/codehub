@@ -156,8 +156,8 @@ export default function RoadmapPage() {
               <p className="mb-4 text-sm leading-6 text-text-secondary" role="status">
                 {roadmap.diagnosticSessionId
                   ? current.recommendation.engine === 'AI_ADVISOR'
-                    ? 'AI xếp thứ tự lộ trình từ kết quả bài chẩn đoán đã chấm; máy chủ đã kiểm tra điều kiện tiên quyết. Mỗi cửa ải có lý do riêng.'
-                    : 'Lộ trình xếp theo điểm yếu từ bài chẩn đoán và thứ tự chương trình (đề xuất của AI không dùng được lần này).'
+                    ? 'AI xếp thứ tự lộ trình từ kết quả bài chẩn đoán của bạn, luôn giữ bài nền học trước bài nâng cao. Mỗi cửa ải có lý do riêng.'
+                    : 'Lộ trình xếp theo kết quả bài chẩn đoán: phần còn yếu được ưu tiên, các bài vẫn theo thứ tự chương trình.'
                   : current.recommendation.engine === 'PALNET_ADVISORY'
                   ? 'Gợi ý thử nghiệm PAL-Net dựa trên lịch sử code đã chấm. Đây là hỗ trợ chọn bài, chưa phải đánh giá năng lực.'
                   : roadmap.language === 'PYTHON'

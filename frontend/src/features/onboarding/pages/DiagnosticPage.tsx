@@ -218,7 +218,7 @@ function ProfileView({ profile, creating, onCreateRoadmap }: { profile: Weakness
       <section className="flex flex-col gap-4 rounded-2xl border border-accent-custom/40 bg-accent-bg p-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="flex items-center gap-2 font-extrabold"><Sparkles className="h-5 w-5 text-accent-custom" />Lộ trình đề xuất</h2>
-          <p className="mt-1 text-sm leading-6 text-text-secondary">AI xếp thứ tự bài học từ các điểm yếu ở trên, máy chủ kiểm tra điều kiện tiên quyết. Kỹ năng chưa có bài học sẽ có bài luyện tập AI.</p>
+          <p className="mt-1 text-sm leading-6 text-text-secondary">AI xếp thứ tự bài học từ các điểm yếu ở trên, luôn giữ bài nền học trước bài nâng cao. Kỹ năng chưa có bài học sẽ có bài luyện tập AI.</p>
         </div>
         <div className="flex shrink-0 flex-col gap-2 sm:items-end">
           <button type="button" onClick={onCreateRoadmap} disabled={creating} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent-custom px-5 text-sm font-bold text-white hover:opacity-90 disabled:opacity-60">
