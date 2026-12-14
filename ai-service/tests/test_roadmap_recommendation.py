@@ -50,6 +50,9 @@ class RoadmapRecommendationTests(unittest.TestCase):
             "empty reason": broken(lambda r: r["items"][0].update(reason="")),
             "markdown": broken(lambda r: r.update(summary="```x```")),
             "bad kind": broken(lambda r: r["items"][0].update(kind="QUIZ")),
+            "skill id in reason": broken(lambda r: r["items"][0].update(reason="Kỹ năng PY-BASICS-01 cần củng cố.")),
+            "status code in reason": broken(lambda r: r["items"][1].update(reason="List đang WEAK.")),
+            "error code in summary": broken(lambda r: r.update(summary="Hay lỗi WRONG_OUTPUT.")),
         }
         for name, reply in cases.items():
             with self.subTest(name):

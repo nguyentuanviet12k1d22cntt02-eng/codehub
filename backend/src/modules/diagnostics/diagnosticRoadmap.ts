@@ -7,7 +7,7 @@
  * - A7: kỹ năng của mục tiêu không có bài học trong catalog được thay bằng một mục "Luyện tập AI";
  *   mục này hoàn thành khi học viên qua một bài AI đã kiểm định của kỹ năng đó.
  */
-import type { LanguageGraphConfig } from '../onboarding/onboardingConfig';
+import { getLanguageGraphConfig, type LanguageGraphConfig } from '../onboarding/onboardingConfig';
 import type { CatalogLesson, LessonCatalog } from '../onboarding/lessonCatalog';
 import { planRoadmap, type SkillSignal } from '../onboarding/roadmapPlanner';
 import type { WeaknessProfile } from './diagnosticSession';
@@ -74,7 +74,7 @@ export function recommendationRequest(profile: WeaknessProfile, graph: LanguageG
             demonstrated_level: skill.demonstratedLevel, error_categories: skill.errorCategories })),
         not_measured_skill_ids: profile.notMeasuredSkillIds,
         lessons: catalog.lessons.map(lesson => ({ lesson_id: lesson.lessonId, title: lesson.title, skill_id: lesson.primarySkillId,
-            prerequisite_lesson_ids: lesson.prerequisiteLessonIds })),
+            skill_name: skillName(graph, lesson.primarySkillId), prerequisite_lesson_ids: lesson.prerequisiteLessonIds })),
         practice: practice.map(option => ({ skill_id: option.skillId, skill_name: option.skillName, after_lesson_ids: option.afterLessonIds })),
     };
 }
@@ -89,6 +89,11 @@ export interface OrderedRoadmap {
     fallbackReason: string | null;
     entries: RoadmapEntry[];
 }
+
+const skillName = (graph: LanguageGraphConfig, skillId: string) => graph.skills.find(skill => skill.id === skillId)?.name ?? skillId;
+
+/** Lý do hiển thị cho học viên: không được lộ mã kỹ năng, mã trạng thái hay mã loại lỗi nội bộ. */
+export const INTERNAL_CODE = /\b(?:(?:PY|JS|CPP)-[A-Z]+(?:-[A-Z]+)*-\d+|STRONG|PARTIAL|WEAK|WRONG_OUTPUT|RUNTIME|SYNTAX|TIMEOUT|CONSTRAINT|NOT_MEASURED|EASY|MEDIUM|HARD)\b/;
 
 const weaknessOf = (signals: Record<string, SkillSignal>, skillId: string) => {
     const signal = signals[skillId];
@@ -112,7 +117,7 @@ export function validateRecommendation(raw: any, catalog: LessonCatalog, practic
     const entries: RoadmapEntry[] = [];
     for (const item of raw.items) {
         const reason = String(item?.reason ?? '').trim();
-        if (!reason || reason.length > 240 || reason.includes('```')) fail('AI_ROADMAP_REASON_INVALID');
+        if (!reason || reason.length > 240 || reason.includes('```') || INTERNAL_CODE.test(reason)) fail('AI_ROADMAP_REASON_INVALID');
         if (item?.kind === 'LESSON') {
             const lesson = lessons.get(item.lesson_id);
             if (!lesson || seenLessons.has(lesson.lessonId)) fail('AI_ROADMAP_UNKNOWN_OR_DUPLICATE_LESSON');
@@ -134,9 +139,12 @@ export function validateRecommendation(raw: any, catalog: LessonCatalog, practic
 /** Thứ tự dự phòng: planRoadmap theo điểm yếu, mỗi mục luyện tập đứng ngay sau bài tiên quyết cuối cùng của nó. */
 export function fallbackRoadmap(catalog: LessonCatalog, practice: PracticeOption[], signals: Record<string, SkillSignal>,
                                 fallbackReason: string): OrderedRoadmap {
+    const graph = getLanguageGraphConfig(catalog.language);
     const plan = planRoadmap(catalog.lessons, new Set(), signals);
     const entries: RoadmapEntry[] = plan.map(item => ({ kind: 'LESSON', lesson: item.lesson, weakness: item.weakness, confidence: item.confidence,
-        reason: item.weakness !== null ? `Kết quả bài chẩn đoán cho thấy kỹ năng ${item.lesson.primarySkillId} cần ưu tiên củng cố.` : item.reason }));
+        reason: item.weakness !== null
+            ? `Bài chẩn đoán cho thấy kỹ năng «${skillName(graph, item.lesson.primarySkillId)}» cần được ưu tiên củng cố.`
+            : `Kỹ năng «${skillName(graph, item.lesson.primarySkillId)}» chưa được đo trong bài chẩn đoán; học theo thứ tự chương trình.` }));
     for (const option of practice) {
         const lastIndex = Math.max(-1, ...option.afterLessonIds.map(id => entries.findIndex(entry => entry.kind === 'LESSON' && entry.lesson.lessonId === id)));
         // Chèn sau bài tiên quyết cuối và sau các mục luyện tập đã chèn ở cùng chỗ (giữ thứ tự đồ thị).
@@ -183,7 +191,7 @@ export function diagnosticRoadmapItems(ordered: OrderedRoadmap, completions: Rea
             const proof = completions.get(entry.lesson.lessonId);
             return {
                 orderIndex: index + 1, lessonId: entry.lesson.lessonId, skillId: entry.lesson.primarySkillId, title: entry.lesson.title,
-                objective: `Củng cố ${entry.lesson.primarySkillId} qua nội dung bài học đã phát hành.`, reason: entry.reason,
+                objective: `Củng cố kỹ năng «${skillName(graph, entry.lesson.primarySkillId)}» qua nội dung bài học đã phát hành.`, reason: entry.reason,
                 prerequisiteSkillIds: [] as string[], estimatedMinutes: Math.max(1, entry.lesson.estimatedMinutes),
                 learningStatus, contentStatus: 'READY' as const, contentId: entry.lesson.contentId,
                 completedAt: proof?.completedAt ?? null,

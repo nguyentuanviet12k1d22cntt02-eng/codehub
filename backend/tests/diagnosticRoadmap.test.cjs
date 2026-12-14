@@ -56,8 +56,8 @@ const profile = buildWeaknessProfile({ language: 'PYTHON', goalId: GOAL, graph: 
 function validAiReply(catalog, practice) {
   const order = rules.fallbackRoadmap(catalog, practice, rules.profileSignals(profile), 'x').entries;
   return { source: 'AI', summary: 'Bạn còn yếu list và vòng lặp; nên củng cố trước.', items: order.map(entry => entry.kind === 'LESSON'
-    ? { kind: 'LESSON', lesson_id: entry.lesson.lessonId, reason: `AI: ${entry.lesson.primarySkillId} cần củng cố.` }
-    : { kind: 'PRACTICE', skill_id: entry.skillId, reason: `AI: luyện tập ${entry.skillId}.` }) };
+    ? { kind: 'LESSON', lesson_id: entry.lesson.lessonId, reason: `AI: nên học «${entry.lesson.title}» để củng cố.` }
+    : { kind: 'PRACTICE', skill_id: entry.skillId, reason: `AI: luyện tập «${entry.skillName}».` }) };
 }
 
 test('tín hiệu từ hồ sơ: STRONG > PARTIAL > WEAK, trong [0, 1], kèm số bằng chứng', () => {
@@ -106,7 +106,9 @@ test('A6: đề xuất AI hợp lệ được dùng; bịa bài, trùng, thiếu
       mutate(copy => { const [item] = copy.items.splice(firstWithPrerequisite, 1); copy.items.unshift(item); }),
       mutate(copy => { const [item] = copy.items.splice(practiceIndex, 1); copy.items.unshift(item); }),
     ],
-    AI_ROADMAP_REASON_INVALID: [mutate(copy => { copy.items[0].reason = ' '; }), mutate(copy => { copy.items[0].reason = '```py\nx\n```'; })],
+    AI_ROADMAP_REASON_INVALID: [mutate(copy => { copy.items[0].reason = ' '; }), mutate(copy => { copy.items[0].reason = '```py\nx\n```'; }),
+      mutate(copy => { copy.items[0].reason = 'Kỹ năng PY-BASICS-01 cần củng cố.'; }), mutate(copy => { copy.items[0].reason = 'Đang ở trạng thái WEAK.'; }),
+      mutate(copy => { copy.items[0].reason = 'Hay mắc lỗi WRONG_OUTPUT.'; })],
     AI_ROADMAP_KIND_INVALID: [mutate(copy => { copy.items[0].kind = 'QUIZ'; })],
     AI_ROADMAP_SUMMARY_INVALID: [mutate(copy => { copy.summary = ''; })],
     AI_ROADMAP_INVALID: [null, { source: 'EVIDENCE', items: [] }],
@@ -356,4 +358,15 @@ test('ràng buộc số câu: chỉ nới cho bản ghi chẩn đoán, Pre-test 
     await insert('diagnostic-ai/1.0.0', 6);
     await assert.rejects(insert('pretest/1', 6), /pretest_attempt_question_count/);
   } finally { await pg.close(); }
+});
+
+test('lý do cho học viên dùng tên kỹ năng, không lộ mã nội bộ (cả dự phòng lẫn yêu cầu gửi AI)', () => {
+  const catalog = fakeCatalog();
+  const practice = rules.practiceOptions(PY, GOAL, catalog);
+  const ordered = rules.fallbackRoadmap(catalog, practice, rules.profileSignals(profile), 'AI_ROADMAP_UNAVAILABLE');
+  for (const entry of ordered.entries) assert.ok(!rules.INTERNAL_CODE.test(entry.reason), entry.reason);
+  const items = rules.diagnosticRoadmapItems(ordered, new Map(), { assessmentId: crypto.randomUUID(), sessionId: crypto.randomUUID(), catalog, graph: PY, profile });
+  for (const item of items) assert.ok(!rules.INTERNAL_CODE.test(item.objective) && !rules.INTERNAL_CODE.test(item.reason), item.objective + ' | ' + item.reason);
+  const request = rules.recommendationRequest(profile, PY, catalog, practice);
+  assert.ok(request.lessons.every(lesson => lesson.skill_name && lesson.skill_name !== lesson.skill_id));
 });
