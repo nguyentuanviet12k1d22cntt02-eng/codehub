@@ -114,6 +114,9 @@ test('chọn bài: đúng độ khó, thiếu thì bậc dưới rồi bậc tr�
   assert.equal(rules.pickPoolItem([{ ...bank, servedToUser: 1 }, ai], 'EASY').id, 'bank', 'bài kho vẫn trước bài AI kể cả khi đã gặp');
   const bank2 = { id: 'bank2', difficulty: 'EASY', servedToUser: 0, bank: true, createdAt: 9 };
   assert.equal(rules.pickPoolItem([{ ...bank, servedToUser: 1 }, bank2, ai], 'EASY').id, 'bank2', 'làm lại thì gặp bài kho khác nếu có');
+  const bankMedium = { id: 'bankM', difficulty: 'MEDIUM', servedToUser: 0, bank: true, createdAt: 2 };
+  assert.equal(rules.pickPoolItem([ai, bankMedium], 'EASY').id, 'bankM', 'còn bài kho mức khác thì không dùng bài AI');
+  assert.equal(rules.pickPoolItem([ai], 'EASY').id, 'ai', 'hết bài kho mới dùng bài AI');
   assert.equal(rules.pickPoolItem([{ ...ai, id: 'z', createdAt: 9 }, ai], 'EASY').id, 'ai');
 });
 

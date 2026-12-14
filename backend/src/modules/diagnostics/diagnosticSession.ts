@@ -209,6 +209,8 @@ export interface PoolCandidate {
  * rồi bài cũ nhất, rồi theo id. Không ngẫu nhiên: cùng tình huống luôn ra cùng bài.
  */
 export function pickPoolItem(candidates: PoolCandidate[], desired: PoolDifficulty): PoolCandidate | null {
+    // Còn bài kho soạn tay (ở bất kỳ mức nào) thì chỉ chọn bài kho: lệch một mức độ khó vẫn tốt hơn đề AI thiếu dữ kiện.
+    if (candidates.some(item => item.bank)) candidates = candidates.filter(item => item.bank);
     const index = POOL_DIFFICULTIES.indexOf(desired);
     const order = [index, index - 1, index + 1, index - 2, index + 2]
         .filter(i => i >= 0 && i < POOL_DIFFICULTIES.length).map(i => POOL_DIFFICULTIES[i]);
