@@ -33,7 +33,18 @@ export interface DiagnosticDeps {
     guidance(code: string, result: any, artifact: any): Promise<PracticeGuidance>;
     /** Việc chạy nền sau khi đã trả kết quả (nhận xét AI). Test có thể chờ. */
     background(work: Promise<unknown>): void;
+    /** Đánh thức AI service (Render miễn phí ngủ sau ~15 phút) để nhận xét bài chưa đạt không bị quá giờ. */
+    wakeAi?(): Promise<unknown>;
     random(): number;
+}
+
+const WAKE_INTERVAL_MS = 5 * 60 * 1000;
+let lastWake = 0;
+/** Gọi trang gốc của AI service, tối đa một lần mỗi 5 phút; lỗi bị bỏ qua (chỉ để đánh thức). */
+export async function wakeAiService(now = Date.now()): Promise<void> {
+    if (now - lastWake < WAKE_INTERVAL_MS) return;
+    lastWake = now;
+    await fetch((process.env.AI_SERVICE_URL || 'http://127.0.0.1:8000') + '/', { signal: AbortSignal.timeout(90_000) }).catch(() => undefined);
 }
 
 const prismaDb = (client: any): DiagnosticDb => ({
@@ -46,6 +57,7 @@ export const defaultDiagnosticDeps: DiagnosticDeps = {
     grade: (artifact, code) => runExercise(artifact, artifact.spec_snapshot, code),
     guidance: (code, result, artifact) => requestPracticeGuidance(code, result, { artifact }),
     background: work => { void work.catch(error => console.warn('[Diagnostics] Nhận xét AI lỗi:', error?.message || error)); },
+    wakeAi: () => wakeAiService(),
     random: Math.random,
 };
 
@@ -184,6 +196,7 @@ export async function createDiagnosticSession(userId: string, surveyId: string, 
     if (!survey) throw new DiagnosticError('SURVEY_NOT_FOUND', 404, 'Không tìm thấy bản khảo sát.');
     if (survey.user_id !== userId) throw new DiagnosticError('FORBIDDEN', 403, 'Bạn không có quyền dùng bản khảo sát này.');
     if (survey.is_draft) throw new DiagnosticError('SURVEY_IS_DRAFT', 409, 'Hãy hoàn tất khảo sát trước khi làm bài chẩn đoán.');
+    if (deps.wakeAi) deps.background(deps.wakeAi());
     const existing = (await deps.db.query('SELECT id FROM diagnostic_sessions WHERE user_id=$1::uuid AND survey_id=$2::uuid', userId, surveyId))[0];
     if (existing) return sessionView(deps, existing.id);
 
@@ -213,7 +226,10 @@ export async function getDiagnosticSession(userId: string, sessionId: string, de
     if (!z.string().uuid().safeParse(sessionId).success) throw new DiagnosticError('DIAGNOSTIC_NOT_FOUND', 404, 'Không tìm thấy lượt chẩn đoán.');
     await ensureStorage(deps.db);
     const session = await loadOwnedSession(deps.db, userId, sessionId);
-    if (session.status === 'ACTIVE') await advance(deps, session);
+    if (session.status === 'ACTIVE') {
+        if (deps.wakeAi) deps.background(deps.wakeAi());
+        await advance(deps, session);
+    }
     return sessionView(deps, sessionId);
 }
 

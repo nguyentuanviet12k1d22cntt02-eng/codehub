@@ -62,7 +62,7 @@ export class OnboardingService {
           pretestAvailable,
           diagnosticAvailable,
           availabilityMessage: diagnosticAvailable
-            ? 'Bài chẩn đoán do AI sinh, chấm bằng test trên máy chấm.'
+            ? 'Bài chẩn đoán đã kiểm định, chấm bằng test trên máy chấm.'
             : pretestAvailable ? 'Bộ đề đã được duyệt và sẵn sàng.' : 'Bộ đề cho mục tiêu này đang được hoàn thiện.',
         };
       }),

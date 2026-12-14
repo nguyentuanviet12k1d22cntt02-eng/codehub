@@ -56,7 +56,7 @@ export default function RoadmapPracticePage() {
         <header className="mb-6 mt-4">
           <p className="text-sm font-bold uppercase tracking-[0.16em] text-accent-custom">Luyện tập AI</p>
           <h1 className="mt-1 text-2xl font-extrabold">{view?.exercise?.skillName ?? 'Bài luyện tập'}</h1>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-text-secondary">Khoá học chưa có bài học cho kỹ năng này. Bài do AI sinh từ mô tả kỹ năng và đã chạy kiểm định trên máy chấm; đạt một bài là hoàn thành mục.</p>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-text-secondary">Khoá học chưa có bài học cho kỹ năng này. Bài lấy từ kho đã kiểm định trên máy chấm; đạt một bài là hoàn thành mục.</p>
         </header>
 
         {error && (

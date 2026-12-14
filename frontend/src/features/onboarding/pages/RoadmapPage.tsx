@@ -210,7 +210,7 @@ export default function RoadmapPage() {
                     {current.title}
                   </h2>
                   <p className="mt-1 text-xs text-text-secondary">
-                    {current.itemKind === 'AI_PRACTICE' ? 'Luyện tập AI' : current.lessonId} · {current.estimatedMinutes} phút
+                    {current.itemKind === 'AI_PRACTICE' ? 'Luyện tập · ' : ''}{current.estimatedMinutes} phút
                   </p>
                   <p className="mt-2 text-sm leading-6 text-text-secondary">{current.reason}</p>
                 </div>

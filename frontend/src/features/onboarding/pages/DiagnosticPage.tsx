@@ -112,9 +112,9 @@ export default function DiagnosticPage() {
       <AppNavbar />
       <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
         <header className="mb-6">
-          <p className="text-sm font-bold uppercase tracking-[0.16em] text-accent-custom">Bài chẩn đoán AI</p>
+          <p className="text-sm font-bold uppercase tracking-[0.16em] text-accent-custom">Bài chẩn đoán</p>
           <h1 className="mt-1 text-2xl font-extrabold sm:text-3xl">{profile ? 'Kết quả chẩn đoán' : 'Đánh giá năng lực bằng bài code thật'}</h1>
-          {!profile && <p className="mt-2 max-w-3xl text-sm leading-6 text-text-secondary">Bài do AI sinh theo khảo sát, đã chạy kiểm định trên máy chấm. Làm đúng thì bài sau khó hơn, sai thì dễ hơn. Mỗi bài chỉ nộp một lần.</p>}
+          {!profile && <p className="mt-2 max-w-3xl text-sm leading-6 text-text-secondary">Bài lấy từ kho đã kiểm định trên máy chấm, theo bộ đề hợp với điểm khảo sát. Làm đúng thì bài sau khó hơn, sai thì dễ hơn. Mỗi bài chỉ nộp một lần.</p>}
         </header>
 
         {error && <div role="alert" className="mb-6 flex items-center gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-950 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-100"><CircleAlert className="h-5 w-5 shrink-0" />{error}</div>}
@@ -173,7 +173,6 @@ function ReadinessPanel({ readiness, onRetry }: { readiness: Readiness; onRetry:
 
 /** Điểm chẩn đoán và bộ đề: khảo sát chọn bộ khởi điểm, kết quả từng cặp bài đẩy bộ lên/xuống. */
 function ScoreCard({ score }: { score: NonNullable<WeaknessProfile['score']> }) {
-  const moved = score.startBand !== null && score.finalBand !== null ? score.finalBand - score.startBand : 0;
   return (
     <section aria-labelledby="score-title" className="rounded-2xl border border-border-custom bg-bg-secondary p-6">
       <h2 id="score-title" className="text-lg font-extrabold">Kết quả chẩn đoán</h2>
@@ -197,13 +196,15 @@ function ScoreCard({ score }: { score: NonNullable<WeaknessProfile['score']> }) 
             <span className="block text-xs text-text-tertiary">Bộ đề cuối</span>
             <span className="mt-1 block text-3xl font-black">{score.finalBand}/10</span>
             <span className="mt-1 block text-xs text-text-tertiary">
-              {moved > 0 ? `Lên ${moved} bộ nhờ làm đúng liên tiếp` : moved < 0 ? `Xuống ${-moved} bộ cho vừa sức` : 'Giữ nguyên bộ khởi điểm'}
+              {score.bandHistory.some(step => step.from !== step.to)
+                ? `Đã đổi bộ: ${[score.startBand, ...score.bandHistory.filter(step => step.from !== step.to).map(step => step.to)].join(' → ')}`
+                : 'Giữ nguyên bộ khởi điểm'}
             </span>
           </div>
         )}
       </div>
       <p className="mt-4 text-xs leading-5 text-text-tertiary">
-        Điểm năng lực tính trên mọi bài đã chấm: bài Dễ 1 điểm, Trung bình 2, Khó 3, nhân với tỉ lệ test đạt, so với điểm tối đa khi làm đúng toàn bài Khó.
+        Điểm năng lực tính trên mọi bài đã chấm: bài Dễ 1 điểm, Vừa 2, Khó 3, nhân với tỉ lệ test đạt, so với điểm tối đa khi làm đúng toàn bài Khó.
         Bộ đề 1 toàn bài Dễ, bộ 10 gần như toàn bài Khó; sau mỗi 2 bài, làm đúng cả hai thì lên một bộ, dưới 40% điểm thì xuống một bộ.
       </p>
     </section>
@@ -258,12 +259,12 @@ function ProfileView({ profile, creating, onCreateRoadmap }: { profile: Weakness
       <section className="flex flex-col gap-4 rounded-2xl border border-accent-custom/40 bg-accent-bg p-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="flex items-center gap-2 font-extrabold"><Sparkles className="h-5 w-5 text-accent-custom" />Lộ trình đề xuất</h2>
-          <p className="mt-1 text-sm leading-6 text-text-secondary">AI xếp thứ tự bài học từ các điểm yếu ở trên, luôn giữ bài nền học trước bài nâng cao. Kỹ năng chưa có bài học sẽ có bài luyện tập AI.</p>
+          <p className="mt-1 text-sm leading-6 text-text-secondary">Lộ trình xếp theo kết quả ở trên: phần còn yếu học trước, bài nền luôn trước bài nâng cao. AI viết nhận xét cho từng kỹ năng sau khi lộ trình được tạo. Kỹ năng chưa có bài học sẽ có bài luyện tập.</p>
         </div>
         <div className="flex shrink-0 flex-col gap-2 sm:items-end">
           <button type="button" onClick={onCreateRoadmap} disabled={creating} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent-custom px-5 text-sm font-bold text-white hover:opacity-90 disabled:opacity-60">
             {creating ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <MapPinned className="h-4 w-4" />}
-            {creating ? 'AI đang đề xuất (tới ~1 phút)…' : 'Tạo lộ trình'}
+            {creating ? 'Đang tạo lộ trình…' : 'Tạo lộ trình'}
           </button>
           <Link to="/roadmap" className="text-xs font-bold text-text-secondary hover:text-accent-custom">Xem lộ trình hiện có</Link>
         </div>

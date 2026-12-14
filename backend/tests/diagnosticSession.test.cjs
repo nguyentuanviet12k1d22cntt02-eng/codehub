@@ -170,7 +170,8 @@ test('luồng chẩn đoán đầy đủ: tạo lượt, chấm, thích ứng đ
   try { env = await setupDb(); } catch { t.skip('Không có @electric-sql/pglite'); return; }
   const { pg, db } = env;
   const pending = [];
-  const deps = { db, grade: fakeGrade, random: () => 0, background: work => pending.push(work),
+  let wakes = 0;
+  const deps = { db, grade: fakeGrade, random: () => 0, background: work => pending.push(work), wakeAi: async () => { wakes++; },
     guidance: async () => ({ tone: 'thinking', source: 'AI', title: 'Nhận xét AI', reason: 'Lý do.', hint: 'Gợi ý.' }) };
   try {
     const user = crypto.randomUUID(), other = crypto.randomUUID(), survey = crypto.randomUUID();
@@ -190,10 +191,12 @@ test('luồng chẩn đoán đầy đủ: tạo lượt, chấm, thích ứng đ
     };
     for (const skill of ['PY-BASICS-01', 'PY-BASICS-03', 'PY-STRING-02', 'PY-FLOW-01', 'PY-FLOW-03'])
       for (const difficulty of ['EASY', 'MEDIUM', 'HARD']) await insertPool(skill, difficulty);
+    const wakesBefore = wakes;
 
     await assert.rejects(service.createDiagnosticSession(other, survey, deps), e => e.code === 'FORBIDDEN');
     let view = await service.createDiagnosticSession(user, survey, deps);
     assert.equal((await service.createDiagnosticSession(user, survey, deps)).id, view.id, 'cùng khảo sát trả cùng lượt');
+    assert.ok(wakes > wakesBefore, 'mở lượt chẩn đoán phải đánh thức AI service');
     assert.equal(view.totalItems, 6);
     const plan = (await db.query('SELECT plan FROM diagnostic_sessions WHERE id=$1', view.id))[0].plan;
     assert.deepEqual([plan.surveyScore, plan.startBand], [55, 6], 'tự đánh giá (0 + 1)/2, kinh nghiệm 3–12 tháng');
@@ -330,4 +333,18 @@ test('đề gửi cho học viên nêu rõ cấu trúc bị cấm hoặc bắt b
   assert.deepEqual(view.forbiddenConstructs, ['for', 'while']);
   assert.deepEqual(view.requiredConstructs, ['dict']);
   assert.ok(!JSON.stringify(view).includes('SECRET'));
+});
+
+test('wakeAiService gọi AI service tối đa một lần mỗi 5 phút và bỏ qua lỗi', async () => {
+  const calls = [];
+  const realFetch = global.fetch;
+  global.fetch = async url => { calls.push(String(url)); throw new Error('ngủ'); };
+  try {
+    const t0 = 1e15;
+    await service.wakeAiService(t0);
+    await service.wakeAiService(t0 + 60_000);
+    await service.wakeAiService(t0 + 5 * 60_000 + 1);
+    assert.equal(calls.length, 2);
+    assert.ok(calls[0].endsWith('/'));
+  } finally { global.fetch = realFetch; }
 });

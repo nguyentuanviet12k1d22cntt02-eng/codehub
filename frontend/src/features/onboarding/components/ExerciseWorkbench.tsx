@@ -28,7 +28,7 @@ export default function ExerciseWorkbench({ exercise, grading, submitting, onSub
         <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
           <span className="rounded-full bg-accent-bg px-2.5 py-1 text-accent-custom">{exercise.skillName}</span>
           {exercise.difficulty && <span className="rounded-full border border-border-custom px-2.5 py-1 text-text-secondary">{DIFFICULTY_LABEL[exercise.difficulty] ?? exercise.difficulty}</span>}
-          <span className="rounded-full border border-border-custom px-2.5 py-1 text-text-tertiary">Bài AI đã kiểm định</span>
+          <span className="rounded-full border border-border-custom px-2.5 py-1 text-text-tertiary">Bài đã kiểm định trên máy chấm</span>
         </div>
         <h2 id="exercise-title" className="mt-4 text-xl font-extrabold">{exercise.title}</h2>
         <div className="prose prose-sm mt-4 max-w-none text-text-primary dark:prose-invert">

@@ -242,7 +242,7 @@ export function bridgeAssessment(profile: WeaknessProfile) {
         totalScore: profile.summary.passed, maxPossibleScore: Math.max(profile.summary.graded, 0),
         evaluatedSkillsCount: profile.skills.length, proficientCount: count('PROFICIENT'), developingCount: count('DEVELOPING'),
         needsFoundationCount: count('NEEDS_FOUNDATION'), unknownCount: profile.notMeasuredSkillIds.length,
-        summaryFeedback: `Đã chấm ${profile.summary.graded}/${profile.summary.totalItems} bài chẩn đoán AI bằng test trên máy chấm.`,
+        summaryFeedback: `Đã chấm ${profile.summary.graded}/${profile.summary.totalItems} bài chẩn đoán bằng test trên máy chấm.`,
         rawAssessmentData: {
             source: 'DIAGNOSTIC',
             profile: { language: profile.language, goalId: profile.goalId, graphVersion: profile.graphVersion, skills: signals },
