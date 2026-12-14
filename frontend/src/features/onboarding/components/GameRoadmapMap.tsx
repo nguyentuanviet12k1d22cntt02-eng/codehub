@@ -113,13 +113,13 @@ export default function GameRoadmapMap({ roadmap }: { roadmap: RoadmapDto }) {
                           <span className="font-mono text-[10px] text-text-tertiary">#{item.orderIndex}</span>
                         </div>
                         <h3 className="mt-1 line-clamp-2 text-xs font-extrabold leading-5 text-text-primary sm:text-sm group-hover:text-accent-custom transition-colors">{item.title}</h3>
-                        <div className="mt-2 flex items-center gap-1 text-[10px] font-semibold text-text-tertiary"><Clock3 className="h-3 w-3" aria-hidden="true" />{item.estimatedMinutes} phút<span aria-hidden="true">·</span><span className="truncate">{item.skillId}</span></div>
+                        <div className="mt-2 flex items-center gap-1 text-[10px] font-semibold text-text-tertiary"><Clock3 className="h-3 w-3" aria-hidden="true" />{item.estimatedMinutes} phút</div>
                       </a>
                     ) : (
                       <article className={`absolute top-1/2 w-40 -translate-y-1/2 rounded-2xl border p-3 text-left sm:w-56 sm:p-4 ${cardOnLeft ? 'right-full mr-3 sm:mr-5' : 'left-full ml-3 sm:ml-5'} ${cardClass}`}>
                         <div className="flex items-center justify-between gap-2"><span className={`text-[10px] font-extrabold uppercase tracking-[0.12em] ${done ? 'text-emerald-600 dark:text-emerald-300' : current ? 'text-accent-custom' : 'text-text-tertiary'}`}>{statusCopy(item)}</span><span className="font-mono text-[10px] text-text-tertiary">#{item.orderIndex}</span></div>
                         <h3 className="mt-1 line-clamp-2 text-xs font-extrabold leading-5 text-text-primary sm:text-sm">{item.title}</h3>
-                        <div className="mt-2 flex items-center gap-1 text-[10px] font-semibold text-text-tertiary"><Clock3 className="h-3 w-3" aria-hidden="true" />{item.estimatedMinutes} phút<span aria-hidden="true">·</span><span className="truncate">{item.skillId}</span></div>
+                        <div className="mt-2 flex items-center gap-1 text-[10px] font-semibold text-text-tertiary"><Clock3 className="h-3 w-3" aria-hidden="true" />{item.estimatedMinutes} phút</div>
                       </article>
                     )}
                   </div>
