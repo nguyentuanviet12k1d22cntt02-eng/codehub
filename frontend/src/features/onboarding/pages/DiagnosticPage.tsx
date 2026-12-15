@@ -269,6 +269,16 @@ function ProfileView({ profile, creating, onCreateRoadmap }: { profile: Weakness
           <Link to="/roadmap" className="text-xs font-bold text-text-secondary hover:text-accent-custom">Xem lộ trình hiện có</Link>
         </div>
       </section>
+
+      <section className="flex flex-col gap-3 rounded-2xl border border-border-custom bg-bg-secondary p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="font-extrabold">Muốn làm lại từ đầu?</h2>
+          <p className="mt-1 text-sm leading-6 text-text-secondary">Khảo sát lại (chọn lại ngôn ngữ, mục tiêu, tự đánh giá) rồi làm bài chẩn đoán mới. Kết quả và lộ trình hiện tại vẫn được giữ.</p>
+        </div>
+        <Link to="/onboarding" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-border-custom bg-bg-primary px-5 text-sm font-bold text-text-primary hover:border-accent-custom hover:text-accent-custom">
+          <RefreshCcw className="h-4 w-4" />Khảo sát lại từ đầu
+        </Link>
+      </section>
     </div>
   );
 }
