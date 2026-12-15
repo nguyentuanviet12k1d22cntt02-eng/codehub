@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { authService } from '../../../services/authService';
 
 const Login: React.FC = () => {
@@ -8,6 +8,7 @@ const Login: React.FC = () => {
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -34,7 +35,11 @@ const Login: React.FC = () => {
                     console.error("Failed to parse token payload", e);
                 }
 
-                if (role === 'ADMIN' || role === 'TEACHER') {
+                // Quay lại trang đang làm dở (vd. bài chẩn đoán khi phiên hết hạn); chỉ nhận đường dẫn nội bộ.
+                const redirect = searchParams.get('redirect');
+                if (redirect && redirect.startsWith('/') && !redirect.startsWith('//') && !redirect.startsWith('/\\')) {
+                    navigate(redirect, { replace: true });
+                } else if (role === 'ADMIN' || role === 'TEACHER') {
                     navigate('/admin');
                 } else {
                     navigate('/dashboard');

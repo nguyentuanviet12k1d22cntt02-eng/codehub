@@ -165,7 +165,13 @@ export default function ExerciseWorkbench({
   footer,
 }: Props) {
   const starterCode = exercise.starterCode ?? '';
-  const [code, setCode] = useState(starterCode);
+  // Giữ bản nháp trong tab này: phiên đăng nhập hết hạn giữa chừng thì đăng nhập lại không mất code đang gõ.
+  const draftKey = `diagnostic-draft:${exercise.itemId}`;
+  const [code, setCodeState] = useState(() => readDraft(draftKey) ?? starterCode);
+  const setCode = (next: string) => {
+    setCodeState(next);
+    writeDraft(draftKey, next === starterCode ? null : next);
+  };
   const [copiedTestId, setCopiedTestId] = useState<string | null>(null);
   const locked = submitting || (!!lockedAfterGrading && !!grading);
 
@@ -528,6 +534,17 @@ export default function ExerciseWorkbench({
       </section>
     </div>
   );
+}
+
+function readDraft(key: string): string | null {
+  try { return window.sessionStorage.getItem(key); } catch { return null; }
+}
+
+function writeDraft(key: string, value: string | null) {
+  try {
+    if (value === null) window.sessionStorage.removeItem(key);
+    else window.sessionStorage.setItem(key, value);
+  } catch { /* bộ nhớ tab bị chặn: bỏ qua, chỉ mất tiện ích giữ nháp */ }
 }
 
 function GradingPanel({ grading }: { grading: GradingResult }) {

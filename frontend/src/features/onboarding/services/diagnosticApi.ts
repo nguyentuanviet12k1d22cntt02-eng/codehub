@@ -105,6 +105,8 @@ export class DiagnosticApiError extends Error {
   }
 }
 
+export const AUTH_EXPIRED_MESSAGE = 'Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại để tiếp tục; các bài đã nộp vẫn được lưu.';
+
 async function call<T>(url: string, method: 'GET' | 'POST' = 'GET', body?: object): Promise<T> {
   const token = localStorage.getItem('token');
   const response = await fetch(`${API_BASE_URL}${url}`, {
@@ -113,6 +115,11 @@ async function call<T>(url: string, method: 'GET' | 'POST' = 'GET', body?: objec
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
   const payload = await response.json().catch(() => ({}));
+  // Middleware xác thực trả 401 (không có token) hoặc 403 không kèm mã lỗi (token hết hạn/sai);
+  // 403 của chính API chẩn đoán luôn có mã (FORBIDDEN).
+  if (response.status === 401 || (response.status === 403 && !payload?.error)) {
+    throw new DiagnosticApiError(AUTH_EXPIRED_MESSAGE, response.status, 'AUTH_EXPIRED');
+  }
   if (!response.ok || payload?.success === false) {
     throw new DiagnosticApiError(payload?.message || payload?.error || 'Không thể kết nối máy chủ.', response.status,
       typeof payload?.error === 'string' ? payload.error : null);

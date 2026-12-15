@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, CircleAlert, CircleDashed, LoaderCircle, MapPinned, RefreshCcw, Sparkles } from 'lucide-react';
 import AppNavbar from '../../../components/AppNavbar';
 import ExerciseWorkbench from '../components/ExerciseWorkbench';
@@ -29,7 +29,18 @@ export default function DiagnosticPage() {
   const navigate = useNavigate();
   const [session, setSession] = useState<DiagnosticSessionView | null>(null);
   const [readiness, setReadiness] = useState<Readiness | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setErrorText] = useState<string | null>(null);
+  const [authExpired, setAuthExpired] = useState(false);
+  const errorRef = useRef<HTMLDivElement>(null);
+  const location = useLocation();
+  /** Lỗi có thể xảy ra khi người học đang ở cuối trang (nút Tạo lộ trình): luôn cuộn tới thông báo. */
+  const setError = useCallback((message: string | null, reason?: unknown) => {
+    setErrorText(message);
+    setAuthExpired(reason instanceof DiagnosticApiError && reason.code === 'AUTH_EXPIRED');
+  }, []);
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [error]);
   const [shown, setShown] = useState<{ exercise: DiagnosticExercise; grading: GradingResult | null } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [profile, setProfile] = useState<WeaknessProfile | null>(null);
@@ -50,9 +61,9 @@ export default function DiagnosticPage() {
         const language = search.get('language'), goalId = search.get('goalId');
         if (language && goalId) setReadiness(await diagnosticApi.readiness(language, goalId).catch(() => null));
         else setError(reason.message);
-      } else setError(reason instanceof Error ? reason.message : 'Không thể tạo bài chẩn đoán.');
+      } else setError(reason instanceof Error ? reason.message : 'Không thể tạo bài chẩn đoán.', reason);
     }
-  }, [surveyId, search, navigate]);
+  }, [surveyId, search, navigate, setError]);
 
   useEffect(() => {
     const initial = window.setTimeout(() => void start(), 0);
@@ -73,13 +84,13 @@ export default function DiagnosticPage() {
 
   useEffect(() => {
     if (!sessionId) return;
-    diagnosticApi.get(sessionId).then(show).catch(reason => setError(reason instanceof Error ? reason.message : 'Không thể tải bài chẩn đoán.'));
-  }, [sessionId, show]);
+    diagnosticApi.get(sessionId).then(show).catch(reason => setError(reason instanceof Error ? reason.message : 'Không thể tải bài chẩn đoán.', reason));
+  }, [sessionId, show, setError]);
 
   useEffect(() => {
     if (!session?.profileReady || shown) return;
-    diagnosticApi.profile(session.id).then(setProfile).catch(reason => setError(reason instanceof Error ? reason.message : 'Không thể tải hồ sơ.'));
-  }, [session, shown]);
+    diagnosticApi.profile(session.id).then(setProfile).catch(reason => setError(reason instanceof Error ? reason.message : 'Không thể tải hồ sơ.', reason));
+  }, [session, shown, setError]);
 
   const submit = async (code: string) => {
     if (!session || !shown) return;
@@ -90,7 +101,7 @@ export default function DiagnosticPage() {
       setSession(next);
       setShown({ exercise: shown.exercise, grading });
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Không thể nộp bài.');
+      setError(reason instanceof Error ? reason.message : 'Không thể nộp bài.', reason);
     } finally { setSubmitting(false); }
   };
 
@@ -102,7 +113,7 @@ export default function DiagnosticPage() {
       const { roadmapId } = await diagnosticApi.createRoadmap(session.id);
       navigate(`/roadmap/${roadmapId}`);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Không thể tạo lộ trình.');
+      setError(reason instanceof Error ? reason.message : 'Không thể tạo lộ trình.', reason);
       setCreatingRoadmap(false);
     }
   };
@@ -117,7 +128,17 @@ export default function DiagnosticPage() {
           {!profile && <p className="mt-2 max-w-3xl text-sm leading-6 text-text-secondary">Bài lấy từ kho đã kiểm định trên máy chấm, theo bộ đề hợp với điểm khảo sát. Làm đúng thì bài sau khó hơn, sai thì dễ hơn. Mỗi bài chỉ nộp một lần.</p>}
         </header>
 
-        {error && <div role="alert" className="mb-6 flex items-center gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-950 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-100"><CircleAlert className="h-5 w-5 shrink-0" />{error}</div>}
+        {error && (
+          <div ref={errorRef} role="alert" className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-950 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-100">
+            <CircleAlert className="h-5 w-5 shrink-0" /><span className="min-w-0 flex-1">{error}</span>
+            {authExpired && (
+              <Link to={`/login?redirect=${encodeURIComponent(location.pathname + location.search)}`}
+                className="inline-flex min-h-10 items-center rounded-xl bg-accent-custom px-4 text-sm font-bold text-white hover:opacity-90">
+                Đăng nhập lại
+              </Link>
+            )}
+          </div>
+        )}
 
         {readiness && !readiness.ready && <ReadinessPanel readiness={readiness} onRetry={() => void start()} />}
 
