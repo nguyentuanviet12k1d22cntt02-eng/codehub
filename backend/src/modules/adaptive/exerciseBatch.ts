@@ -82,8 +82,8 @@ export function isBatchRoot(parent:any):boolean {
 }
 
 /** A position that failed this many times stops the batch instead of being generated again. */
-export const MAX_POSITION_FAILURES=2;
-/** The backend continues a batch for this long after its first exercise (4 positions x 2 attempts x provider retries fit well inside); older unfinished batches are closed as failed. */
+export const MAX_POSITION_FAILURES=3;
+/** The backend continues a batch for this long after its first exercise (4 positions x 3 attempts x provider retries fit well inside); older unfinished batches are closed as failed. */
 export const BATCH_CONTINUE_WINDOW_MS=3*60*60*1000;
 
 export type BatchAction=

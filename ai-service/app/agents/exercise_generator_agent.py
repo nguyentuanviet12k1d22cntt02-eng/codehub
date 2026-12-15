@@ -112,6 +112,22 @@ Nếu có previous_draft và feedback, sửa đúng lỗi trên bản đó, khô
             if batch_index in distinct_tasks:
                 guidance.append("Mẫu kỹ năng riêng bắt buộc của bài này: " + distinct_tasks[batch_index]
                     + " Không dùng hàm tự định nghĩa, list comprehension hoặc cấu trúc chưa học.")
+        if spec.target_concept == "PY-BASICS-01" and spec.execution.get("mode") == "stdio":
+            # Production 2026-12-15: bộ 5 bài "Biến" bị đóng vì mô hình tự nghĩ ra bài kiểm tra chuỗi cần for/any()/def
+            # (bị AST từ chối 3 lần liên tiếp). Chỉ định sẵn kỹ năng đơn giản cho từng vị trí.
+            basics_tasks = {
+                1: "Đọc 2–3 giá trị (mỗi giá trị một dòng), gán vào biến có tên rõ nghĩa, ép kiểu int/float khi cần rồi in ra.",
+                2: "Đọc hai giá trị và hoán đổi nội dung hai biến (a, b = b, a) rồi in kết quả sau khi hoán đổi.",
+                3: "Đọc một cụm từ có chữ hoa/dấu cách và in tên biến theo quy tắc snake_case bằng .lower() và .replace(' ', '_').",
+                4: "Đọc một số nguyên và một số thực, in kiểu dữ liệu của từng giá trị (type(x).__name__) và tổng của chúng.",
+                5: "Đọc đơn giá và số lượng, gán nhiều biến, dùng phép gán tăng (+=) để cộng phí rồi in tổng tiền.",
+            }
+            index = batch_index if isinstance(batch_index, int) and batch_index in basics_tasks else 1
+            guidance.append(
+                "Chủ đề Biến dành cho người mới: bài chỉ gồm gán biến, kiểu dữ liệu, phép toán, input() và print() tuần tự. "
+                "Không for/while, comprehension, any()/all(), def/lambda, try/except, import hay thụt đầu dòng. "
+                "Mẫu kỹ năng riêng bắt buộc của bài này: " + basics_tasks[index]
+            )
         if spec.language == "python" and "for" in forbidden:
             guidance.append(
                 "Python: list/set/dict comprehension cũng là vòng lặp for và sẽ bị AST từ chối. "

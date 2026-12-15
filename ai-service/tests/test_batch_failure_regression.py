@@ -46,6 +46,18 @@ class BatchFailureRegressionTests(unittest.TestCase):
                 self.assertNotEqual(spec.target_sub_skills, [])
                 self.assertIn('range' if index > 1 else 'trực tiếp', spec.target_sub_skills[0])
 
+    def test_variable_batch_positions_get_simple_skills_without_loops_or_functions(self):
+        router = IntentRouterAgent()
+        for index, marker in ((1, 'ép kiểu'), (2, 'hoán đổi'), (3, 'snake_case'), (4, '__name__'), (5, '+=')):
+            with self.subTest(index=index):
+                route = RoutingDecision(intent='REQUEST_ADAPTIVE_EXERCISE', language='python',
+                    topic='PY-BASICS-01', topic_match='matched', user_text='Tạo 1 bài thực hành khác')
+                spec = AdaptiveExercisePlanner(router.kg).plan_exercise(route, 'u', 'PY-BASICS-01',
+                    {'batch_continuation': index > 1, 'batch_index': index, 'batch_total': 5})
+                guidance = ' '.join(ExerciseGeneratorAgent._generation_guidance(spec, None))
+                self.assertIn(marker, guidance)
+                self.assertIn('Không for/while', guidance)
+
     def test_critic_reviews_one_artifact_in_a_multi_exercise_batch(self):
         class Capture:
             system = None

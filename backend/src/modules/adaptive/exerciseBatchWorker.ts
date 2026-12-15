@@ -17,8 +17,8 @@ import { getTutorAvailability } from '../ai-tutor/tutorAvailability';
 const TICK_MS=10000;
 /** Batches advanced at once by this process (each runs one AI pipeline at a time). */
 const MAX_PARALLEL=Math.max(1,Number(process.env.ADAPTIVE_BATCH_WORKER_CONCURRENCY)||2);
-/** Upper bound on actions in one advanceBatch call: 4 positions x 2 failures + publish. */
-const MAX_STEPS=10;
+/** Upper bound on actions in one advanceBatch call: 4 positions x 3 failures + publish. */
+const MAX_STEPS=14;
 
 const inFlight=new Set<string>();
 let scanning=false;

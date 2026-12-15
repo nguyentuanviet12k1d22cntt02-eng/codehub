@@ -31,9 +31,10 @@ test('a position generating or waiting for a provider retry blocks the batch (no
 });
 
 test('one failure retries the position; MAX_POSITION_FAILURES failures stop the batch',()=>{
-    assert.equal(MAX_POSITION_FAILURES,2);
+    assert.equal(MAX_POSITION_FAILURES,3);
     assert.deepEqual(action([child(2,'FAILED')]),{kind:'generate',index:2});
-    assert.deepEqual(action([child(2,'FAILED'),child(2,'FAILED',{n:'b'})]),{kind:'fail',reason:'POSITION_FAILED'});
+    assert.deepEqual(action([child(2,'FAILED'),child(2,'FAILED',{n:'b'})]),{kind:'generate',index:2});
+    assert.deepEqual(action([child(2,'FAILED'),child(2,'FAILED',{n:'b'}),child(2,'FAILED',{n:'c'})]),{kind:'fail',reason:'POSITION_FAILED'});
     // Failures at a position that later succeeded do not count against the next one.
     assert.deepEqual(action([child(2,'FAILED'),child(2,'FAILED',{n:'b'}),child(2,'SUCCEEDED')]),{kind:'generate',index:3});
 });
