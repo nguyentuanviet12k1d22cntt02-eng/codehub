@@ -284,9 +284,12 @@ body {
 
 /* Pre block reset - clean monospaced ASCII & Code */
 .prose pre {
-  margin: 1.25rem 0;
-  padding: 1rem 1.25rem;
+  margin: 0.75rem 0;
+  padding: 0.875rem 1rem;
   border-radius: 0.75rem;
+  background-color: var(--pre-bg);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
   overflow-x: auto;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   line-height: 1.6;
