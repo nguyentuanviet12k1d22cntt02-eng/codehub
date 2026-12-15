@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Flag } from 'lucide-react';
 
+export interface LoaderMessage {
+    from: number;
+    text: string;
+}
+
 interface DashboardLoaderProps {
     /** True once the dashboard data has arrived (or failed); the runner then sprints to the flag. */
     finished: boolean;
@@ -8,6 +13,7 @@ interface DashboardLoaderProps {
     onFinish: () => void;
     eyebrow?: string;
     title?: string;
+    messages?: LoaderMessage[];
 }
 
 /** While waiting, progress creeps towards this value and never passes it. */
@@ -16,16 +22,16 @@ const WAIT_CEILING = 92;
 const WAIT_TIME_CONSTANT = 1.6;
 const CELEBRATE_MS = 700;
 
-const MESSAGES = [
+const DEFAULT_MESSAGES: LoaderMessage[] = [
     { from: 0, text: 'Đang đếm học viên…' },
     { from: 30, text: 'Đang gom lượt nộp bài…' },
     { from: 60, text: 'Đang vẽ biểu đồ…' },
     { from: 85, text: 'Sắp xong rồi…' },
 ];
 
-function messageFor(progress: number, done: boolean) {
+function messageFor(progress: number, done: boolean, messages: LoaderMessage[]) {
     if (done) return 'Xong rồi!';
-    return [...MESSAGES].reverse().find((message) => progress >= message.from)?.text ?? MESSAGES[0].text;
+    return [...messages].reverse().find((message) => progress >= message.from)?.text ?? messages[0]?.text ?? 'Đang tải…';
 }
 
 const RUN_SHEET = `${import.meta.env.BASE_URL}mascots/rabbit/run/run-sheet.webp`;
@@ -44,7 +50,13 @@ function RunnerRabbit() {
  * First-load screen for the admin overview: a mascot runs along the progress bar.
  * The bar only reaches the flag after the data has actually arrived.
  */
-export function DashboardLoader({ finished, onFinish, eyebrow = 'Trung tâm điều hành', title = 'Đang chuẩn bị bảng điều khiển' }: DashboardLoaderProps) {
+export function DashboardLoader({
+    finished,
+    onFinish,
+    eyebrow = 'Trung tâm điều hành',
+    title = 'Đang chuẩn bị bảng điều khiển',
+    messages = DEFAULT_MESSAGES,
+}: DashboardLoaderProps) {
     const [progress, setProgress] = useState(0);
     const [celebrating, setCelebrating] = useState(false);
     const finishedRef = useRef(finished);
@@ -147,7 +159,7 @@ export function DashboardLoader({ finished, onFinish, eyebrow = 'Trung tâm đi�
                             <span className="text-lg">%</span>
                         </span>
                     </div>
-                    <p className="mt-1 text-sm font-semibold text-slate-500 dark:text-slate-300">{messageFor(progress, celebrating)}</p>
+                    <p className="mt-1 text-sm font-semibold text-slate-500 dark:text-slate-300">{messageFor(progress, celebrating, messages)}</p>
                 </div>
             </div>
         </div>

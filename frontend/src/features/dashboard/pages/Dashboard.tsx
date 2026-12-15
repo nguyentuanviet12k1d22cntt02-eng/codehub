@@ -20,6 +20,7 @@ import { authService } from '../../../services/authService';
 import { CourseCard } from '../../course/components/CourseCard';
 import AppNavbar from '../../../components/AppNavbar';
 import { API_BASE_URL } from '../../../config/api';
+import { DashboardLoader } from '../../admin/components/dashboard/DashboardLoader';
 
 const decodeToken = (token: string) => {
     try {
@@ -99,12 +100,21 @@ const formatPercent = (value?: number) => (
         : 'Chưa đủ dữ liệu'
 );
 
+const LEARNER_LOADER_MESSAGES = [
+    { from: 0, text: 'Đang tải không gian học tập…' },
+    { from: 30, text: 'Đang tổng hợp tiến trình kỹ năng…' },
+    { from: 60, text: 'Đang chuẩn bị gợi ý bài học…' },
+    { from: 85, text: 'Sắp xong rồi…' },
+];
+
 const Dashboard: React.FC = () => {
     const navigate = useNavigate();
     const [recommendations, setRecommendations] = useState<RecommendationItem[]>([]);
     const [recsLoading, setRecsLoading] = useState(true);
     const [serviceEngine, setServiceEngine] = useState('');
     const [learningStats, setLearningStats] = useState<LearningEvidenceStats | null>(null);
+    const [statsLoading, setStatsLoading] = useState(true);
+    const [revealed, setRevealed] = useState(false);
     const selectedAlgo = 'PAL-Net';
     const token = useMemo(() => localStorage.getItem('token'), []);
     const authenticatedUser = useMemo(() => token ? decodeToken(token) : null, [token]);
@@ -133,6 +143,7 @@ const Dashboard: React.FC = () => {
     }, [token]);
 
     const fetchLearningStats = useCallback(async (authToken: string) => {
+        setStatsLoading(true);
         try {
             const response = await axios.get(`${API_BASE_URL}/api/auth/user-mastery`, {
                 params: { language: 'PYTHON' },
@@ -145,6 +156,8 @@ const Dashboard: React.FC = () => {
         } catch (error) {
             console.error('Error fetching verified learning statistics:', error);
             setLearningStats(null);
+        } finally {
+            setStatsLoading(false);
         }
     }, []);
 
@@ -202,6 +215,29 @@ const Dashboard: React.FC = () => {
             iconClass: 'bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300',
         },
     ];
+
+    const initialLoading = isLoading || recsLoading || statsLoading;
+
+    if (!token) {
+        return null;
+    }
+
+    if (initialLoading || !revealed) {
+        return (
+            <div className="dashboard-shell min-h-screen bg-bg-primary text-text-primary transition-colors duration-200">
+                <AppNavbar />
+                <main className="relative z-10 mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+                    <DashboardLoader
+                        finished={!initialLoading}
+                        onFinish={() => setRevealed(true)}
+                        eyebrow="Không gian học tập"
+                        title="Đang chuẩn bị trang tổng quan"
+                        messages={LEARNER_LOADER_MESSAGES}
+                    />
+                </main>
+            </div>
+        );
+    }
 
     return (
         <div className="dashboard-shell min-h-screen bg-bg-primary text-text-primary transition-colors duration-200">
