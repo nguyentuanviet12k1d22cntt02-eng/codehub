@@ -40,6 +40,25 @@ class RouterTopicEvidenceTests(unittest.TestCase):
         self.assertEqual(fold("về"), "")
         self.assertEqual(fold("lập trình hướng đối tượng"), "huong doi tuong")
 
+    def test_initialise_variable_evidence_routes_to_variables(self):
+        """Lỗi production 2026-12-15: "tôi muốn học khởi tạo biến" (sau "học lập trình trong python") bị từ chối
+        ROUTING_TARGET_UNSUPPORTED dù mô hình chọn đúng PY-BASICS-01 hai lần."""
+        fold = lambda text: _evidence_core(_fold_topic(text))
+        self.assertEqual(fold("khởi tạo biến"), "bien")
+        self.assertEqual(fold("khai báo biến"), "bien")
+        request = "tôi muốn học lập trình trong python\nNgười học bổ sung: tôi muốn học khởi tạo biến"
+        route = IntentRouterAgent(FixedClient(decision("PY-BASICS-01", ["khởi tạo biến"], None))).route(
+            request, {"language": "python", "language_source": "previous", "pending_confirmation": {
+                "type": "ROUTING_CLARIFICATION", "language": "python", "original_intent": "CLARIFY_LEARNING_MODE",
+                "requested_topic": None, "original_user_request": "tôi muốn học lập trình trong python"}})
+        self.assertEqual(route.topic, "PY-BASICS-01")
+        self.assertEqual(route.language, "python")
+
+    def test_initialise_does_not_route_to_an_unrelated_topic(self):
+        with self.assertRaises(PipelineError):
+            IntentRouterAgent(FixedClient(decision("PY-FLOW-01", ["khởi tạo biến"], None))).route(
+                "Tôi muốn học khởi tạo biến trong python")
+
     def test_if_elif_else_request_routes_to_conditionals(self):
         request = "Cho tôi 1 bài tập Python mức trung bình về câu lệnh if-elif-else"
         route = IntentRouterAgent(FixedClient(decision("PY-FLOW-01", ["câu lệnh if-elif-else"], "câu lệnh if-elif-else"))).route(request)

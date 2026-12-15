@@ -14,7 +14,9 @@ from app.services.knowledge_graph_service import KnowledgeGraphService, TOPIC_AL
 # Chữ chung chung đứng đầu một dẫn chứng chủ đề ("câu lệnh if-elif-else", "viết hàm", "bài tập về list"):
 # không mang nghĩa chủ đề nên được bỏ trước khi so với học liệu. Chỉ bỏ ở đầu cụm; phần còn lại vẫn phải khớp.
 _EVIDENCE_FILLER = ("bai tap ve", "bai tap", "chu de", "kien thuc ve", "kien thuc", "cau lenh", "lenh",
-                    "lap trinh", "viet", "su dung", "cach dung", "cach", "ve")
+                    "lap trinh", "viet", "su dung", "cach dung", "cach", "ve",
+                    # Động từ thao tác với chủ đề: "khởi tạo biến", "khai báo biến", "gán biến".
+                    "khoi tao", "khai bao", "gan")
 
 
 def _evidence_core(folded: str) -> str:
