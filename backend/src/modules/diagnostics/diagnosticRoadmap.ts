@@ -68,9 +68,14 @@ export function practiceOptions(graph: LanguageGraphConfig, goalId: string, cata
         });
 }
 
+/** Vì sao một kỹ năng được tính là đã qua: tự làm đúng bài chẩn đoán, hoặc là kỹ năng nền của một kỹ năng như vậy. */
+export type SkillProof =
+    | { basis: 'DEMONSTRATED'; level: PoolDifficulty | null }
+    | { basis: 'INFERRED'; viaSkillId: string };
+
 export type RoadmapEntry =
-    | { kind: 'LESSON'; lesson: CatalogLesson; reason: string; weakness: number | null; confidence: number | null }
-    | { kind: 'PRACTICE'; skillId: string; skillName: string; afterLessonIds: string[]; reason: string };
+    | { kind: 'LESSON'; lesson: CatalogLesson; reason: string; weakness: number | null; confidence: number | null; proven?: SkillProof }
+    | { kind: 'PRACTICE'; skillId: string; skillName: string; afterLessonIds: string[]; reason: string; proven?: SkillProof };
 
 export interface OrderedRoadmap {
     /** Lộ trình cũ có thể là AI_ADVISOR (AI xếp thứ tự); lộ trình mới luôn RULE_BASED. */
@@ -85,7 +90,7 @@ const skillName = (graph: LanguageGraphConfig, skillId: string) => graph.skills.
 /** Lý do hiển thị cho học viên: không được lộ mã kỹ năng, mã trạng thái hay mã loại lỗi nội bộ. */
 export const INTERNAL_CODE = /\b(?:(?:PY|JS|CPP)-[A-Z]+(?:-[A-Z]+)*-\d+|STRONG|PARTIAL|WEAK|WRONG_OUTPUT|RUNTIME|SYNTAX|TIMEOUT|CONSTRAINT|NOT_MEASURED|EASY|MEDIUM|HARD)\b/;
 
-const LEVEL_LABEL: Record<PoolDifficulty, string> = { EASY: 'Dễ', MEDIUM: 'Trung bình', HARD: 'Khó' };
+const LEVEL_LABEL: Record<PoolDifficulty, string> = { EASY: 'Dễ', MEDIUM: 'Vừa', HARD: 'Khó' };
 
 /**
  * Lý do mẫu theo đúng kết quả của kỹ năng (kỹ năng đã làm đúng không bị gọi là "cần củng cố"). Bài đầu của kỹ năng
@@ -101,10 +106,58 @@ export function templateReason(name: string, signal: Pick<ProfileSignal, 'status
     return `Kỹ năng «${name}» chưa được kiểm tra trong bài chẩn đoán; học theo thứ tự chương trình.`;
 }
 
-/** Thứ tự lộ trình: planRoadmap theo điểm yếu, mỗi mục luyện tập đứng ngay sau bài tiên quyết cuối cùng của nó. */
+/**
+ * Kỹ năng được tính là đã qua, không bắt học lại:
+ * - DEMONSTRATED: làm đúng bài chẩn đoán mức Vừa hoặc Khó (trạng thái PROFICIENT);
+ * - INFERRED: kỹ năng chưa đo nằm trong chuỗi tiên quyết (trực tiếp hay gián tiếp) của một kỹ năng DEMONSTRATED —
+ *   làm đúng kỹ năng nâng cao thì đã dùng được kỹ năng nền của nó.
+ * Kỹ năng đã đo mà chưa vững (DEVELOPING, NEEDS_FOUNDATION) không bao giờ được suy ra là đã qua.
+ */
+export function provenSkills(graph: LanguageGraphConfig, signals: Record<string, SkillSignal>): Map<string, SkillProof> {
+    const proven = new Map<string, SkillProof>();
+    const byId = new Map(graph.skills.map(skill => [skill.id, skill]));
+    const status = (skillId: string) => (signals[skillId] as ProfileSignal | undefined)?.status;
+    const demonstrated = graph.skills.filter(skill => status(skill.id) === 'PROFICIENT');
+    for (const skill of demonstrated) proven.set(skill.id, { basis: 'DEMONSTRATED', level: (signals[skill.id] as ProfileSignal).level ?? null });
+    for (const skill of demonstrated) {
+        const stack = [...skill.prerequisites];
+        const visited = new Set<string>();
+        while (stack.length) {
+            const next = stack.pop()!;
+            if (visited.has(next)) continue;
+            visited.add(next);
+            if (!signals[next] && !proven.has(next)) proven.set(next, { basis: 'INFERRED', viaSkillId: skill.id });
+            stack.push(...(byId.get(next)?.prerequisites ?? []));
+        }
+    }
+    return proven;
+}
+
+/** Lý do cho mục được tính là đã qua (mục vẫn mở để ôn lại). */
+export function provenReason(name: string, proof: SkillProof, graph: LanguageGraphConfig): string {
+    if (proof.basis === 'DEMONSTRATED')
+        return `Bạn đã làm đúng bài chẩn đoán${proof.level ? ` mức ${LEVEL_LABEL[proof.level]}` : ''} về «${name}» nên phần này được tính là đã qua; có thể mở lại để ôn.`;
+    return `Bạn đã làm đúng «${skillName(graph, proof.viaSkillId)}», kỹ năng cần nền «${name}», nên phần này được tính là đã qua; có thể mở lại để ôn.`;
+}
+
+/**
+ * Thứ tự lộ trình:
+ * 1. Bài và mục luyện tập của kỹ năng đã qua (provenSkills) đứng đầu, theo thứ tự chương trình, và được đánh dấu hoàn thành.
+ * 2. Phần còn lại: planRoadmap theo điểm yếu (chưa đạt → đạt một phần → chưa đo), luôn đúng tiên quyết;
+ *    mỗi mục luyện tập đứng ngay sau bài tiên quyết cuối cùng của nó.
+ */
 export function ruleRoadmap(catalog: LessonCatalog, practice: PracticeOption[], signals: Record<string, SkillSignal>): OrderedRoadmap {
     const graph = getLanguageGraphConfig(catalog.language);
-    const plan = planRoadmap(catalog.lessons, new Set(), signals);
+    const proven = provenSkills(graph, signals);
+    const graphOrder = new Map(graph.skills.map((skill, index) => [skill.id, index]));
+    const provenLessons = catalog.lessons.filter(lesson => proven.has(lesson.primarySkillId))
+        .sort((a, b) => a.curriculumOrder - b.curriculumOrder || a.lessonId.localeCompare(b.lessonId));
+    const head: RoadmapEntry[] = provenLessons.map(lesson => {
+        const proof = proven.get(lesson.primarySkillId)!;
+        return { kind: 'LESSON', lesson, weakness: null, confidence: null, proven: proof,
+            reason: provenReason(skillName(graph, lesson.primarySkillId), proof, graph) };
+    });
+    const plan = planRoadmap(catalog.lessons, new Set(provenLessons.map(lesson => lesson.lessonId)), signals);
     const parts = new Map<string, number>();
     for (const item of plan) parts.set(item.lesson.primarySkillId, (parts.get(item.lesson.primarySkillId) ?? 0) + 1);
     const seen = new Map<string, number>();
@@ -115,14 +168,24 @@ export function ruleRoadmap(catalog: LessonCatalog, practice: PracticeOption[], 
             reason: templateReason(skillName(graph, skillId), signals[skillId] as ProfileSignal | undefined, seen.get(skillId), parts.get(skillId)) };
     });
     for (const option of practice) {
+        const proof = proven.get(option.skillId);
+        if (proof) {
+            head.push({ kind: 'PRACTICE', ...option, proven: proof, reason: provenReason(option.skillName, proof, graph) });
+            continue;
+        }
         const lastIndex = Math.max(-1, ...option.afterLessonIds.map(id => entries.findIndex(entry => entry.kind === 'LESSON' && entry.lesson.lessonId === id)));
+        // Không sớm hơn kỹ năng đứng trước nó trong chương trình: khi mọi bài tiên quyết đã qua (nằm ở phần đầu),
+        // mục luyện tập không được nhảy lên trước các bài cơ bản còn phải học.
+        const order = graphOrder.get(option.skillId) ?? Number.MAX_SAFE_INTEGER;
+        const laterIndex = entries.findIndex(entry => entry.kind === 'LESSON' && (graphOrder.get(entry.lesson.primarySkillId) ?? -1) > order);
         // Chèn sau bài tiên quyết cuối và sau các mục luyện tập đã chèn ở cùng chỗ (giữ thứ tự đồ thị).
-        let at = lastIndex + 1;
+        let at = Math.max(lastIndex + 1, laterIndex < 0 ? entries.length : laterIndex);
         while (at < entries.length && entries[at].kind === 'PRACTICE') at++;
         entries.splice(at, 0, { kind: 'PRACTICE', ...option,
             reason: `Khoá học chưa có bài học cho kỹ năng ${option.skillName}; luyện tập bằng bài AI đã kiểm định.` });
     }
-    return { engine: 'RULE_BASED', summary: 'Lộ trình xếp theo điểm yếu từ bài chẩn đoán và thứ tự chương trình.', fallbackReason: null, entries };
+    return { engine: 'RULE_BASED', summary: 'Lộ trình xếp theo điểm yếu từ bài chẩn đoán và thứ tự chương trình.', fallbackReason: null,
+        entries: [...head, ...entries] };
 }
 
 /** Một kỹ năng trong lộ trình (theo thứ tự xuất hiện) để AI viết lý do; chỉ bằng chứng tổng hợp, không có đề hay code. */
@@ -131,6 +194,8 @@ export function commentaryRequest(profile: WeaknessProfile, graph: LanguageGraph
     const units = new Map<string, { skill_id: string; skill_name: string; status: string; demonstrated_level: PoolDifficulty | null;
         error_categories: Record<string, number>; lessons: string[]; practice: boolean }>();
     for (const entry of ordered.entries) {
+        // Mục đã qua có lý do cố định; AI chỉ viết cho phần còn phải học.
+        if (entry.proven) continue;
         const skillId = entry.kind === 'LESSON' ? entry.lesson.primarySkillId : entry.skillId;
         if (!units.has(skillId)) {
             const skill = profile.skills.find(item => item.skillId === skillId);
@@ -193,12 +258,18 @@ export function diagnosticRoadmapItems(ordered: OrderedRoadmap, completions: Rea
                                        context: { assessmentId: string; sessionId: string; catalog: LessonCatalog;
                                            graph: LanguageGraphConfig; profile: WeaknessProfile }) {
     const { catalog, graph, profile } = context;
-    const done = (entry: RoadmapEntry) => entry.kind === 'LESSON' && completions.has(entry.lesson.lessonId);
+    const provenLessonIds = new Set(ordered.entries.flatMap(entry => entry.kind === 'LESSON' && entry.proven ? [entry.lesson.lessonId] : []));
+    const lessonDone = (lessonId: string) => completions.has(lessonId) || provenLessonIds.has(lessonId);
+    const done = (entry: RoadmapEntry) => !!entry.proven || (entry.kind === 'LESSON' && completions.has(entry.lesson.lessonId));
     const firstOpen = ordered.entries.findIndex(entry => !done(entry));
+    // Thời điểm ghi nhận cho mục được tính là đã qua nhờ bài chẩn đoán (không có bài làm thật của bài học).
+    const provenAt = new Date();
+    const provenEvidence = (proof: SkillProof) => ({ source: 'DIAGNOSTIC_PROVEN', diagnosticSessionId: context.sessionId, basis: proof.basis,
+        ...(proof.basis === 'DEMONSTRATED' ? { level: proof.level } : { viaSkillId: proof.viaSkillId }) });
     if (firstOpen >= 0) {
         const entry = ordered.entries[firstOpen];
         const prerequisites = entry.kind === 'LESSON' ? entry.lesson.prerequisiteLessonIds : entry.afterLessonIds;
-        if (!prerequisites.every(id => completions.has(id) || !catalog.lessons.some(lesson => lesson.lessonId === id)))
+        if (!prerequisites.every(id => lessonDone(id) || !catalog.lessons.some(lesson => lesson.lessonId === id)))
             throw new Error('ROADMAP_CONTRACT_VIOLATION: Mục mở đầu chưa đủ điều kiện tiên quyết.');
     }
     const common = {
@@ -215,10 +286,11 @@ export function diagnosticRoadmapItems(ordered: OrderedRoadmap, completions: Rea
                 objective: `Củng cố kỹ năng «${skillName(graph, entry.lesson.primarySkillId)}» qua nội dung bài học đã phát hành.`, reason: entry.reason,
                 prerequisiteSkillIds: [] as string[], estimatedMinutes: Math.max(1, entry.lesson.estimatedMinutes),
                 learningStatus, contentStatus: 'READY' as const, contentId: entry.lesson.contentId,
-                completedAt: proof?.completedAt ?? null,
+                completedAt: proof?.completedAt ?? (entry.proven ? provenAt : null),
                 completionEvidence: proof ? { source: 'ALL_PASSED_SUBMISSIONS', lessonDbId: entry.lesson.contentId,
-                    passedExerciseCount: proof.passedExerciseCount } : null,
-                selectionEvidence: { ...common, kind: 'LESSON', contentSha256: entry.lesson.contentSha256, weakness: entry.weakness,
+                    passedExerciseCount: proof.passedExerciseCount } : entry.proven ? provenEvidence(entry.proven) : null,
+                selectionEvidence: { ...common, kind: 'LESSON', ...(entry.proven ? { proven: entry.proven.basis } : {}),
+                    contentSha256: entry.lesson.contentSha256, weakness: entry.weakness,
                     confidence: entry.confidence, prerequisiteLessonIds: entry.lesson.prerequisiteLessonIds },
             };
         }
@@ -227,8 +299,8 @@ export function diagnosticRoadmapItems(ordered: OrderedRoadmap, completions: Rea
             objective: `Giải đạt một bài luyện tập AI đã kiểm định về ${entry.skillName} (khoá học chưa có bài học cho kỹ năng này).`,
             reason: entry.reason, prerequisiteSkillIds: graph.skills.find(skill => skill.id === entry.skillId)?.prerequisites ?? [],
             estimatedMinutes: 20, learningStatus, contentStatus: 'PLANNED' as const, contentId: null,
-            completedAt: null, completionEvidence: null,
-            selectionEvidence: { ...common, kind: 'AI_PRACTICE', practiceDifficulty: practiceDifficulty(profile, entry.skillId),
+            completedAt: entry.proven ? provenAt : null, completionEvidence: entry.proven ? provenEvidence(entry.proven) : null,
+            selectionEvidence: { ...common, kind: 'AI_PRACTICE', ...(entry.proven ? { proven: entry.proven.basis } : {}), practiceDifficulty: practiceDifficulty(profile, entry.skillId),
                 weakness: null, confidence: null, prerequisiteLessonIds: entry.afterLessonIds },
         };
     });

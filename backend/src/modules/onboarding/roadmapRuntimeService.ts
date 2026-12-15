@@ -59,6 +59,9 @@ function serialize(roadmap: any): RoadmapDto {
       startedAt: item.startedAt?.toISOString() ?? null,
       completedAt: item.completedAt?.toISOString() ?? null,
       itemKind: record(item.selectionEvidence) && item.selectionEvidence.kind === 'AI_PRACTICE' ? 'AI_PRACTICE' : 'LESSON',
+      // Hoàn thành vì bài chẩn đoán cho thấy đã vững (không phải đã học bài); có bài làm thật thì tính là đã học.
+      provenByDiagnostic: item.learningStatus === 'COMPLETED' && record(item.completionEvidence)
+        && item.completionEvidence.source === 'DIAGNOSTIC_PROVEN',
       recommendation: {
         engine: record(item.selectionEvidence) && item.selectionEvidence.effectivePolicy === 'PALNET_ADVISORY'
           ? 'PALNET_ADVISORY'

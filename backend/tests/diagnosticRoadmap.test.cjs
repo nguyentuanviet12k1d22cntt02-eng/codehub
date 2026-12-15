@@ -89,7 +89,7 @@ test('A6: thứ tự theo luật; AI chỉ viết lý do — lý do hỏng bị 
   // AI chỉ nhận bằng chứng tổng hợp theo đúng thứ tự lộ trình, không có đề hay code.
   assert.deepEqual(Object.keys(request).sort(), ['diagnostic_score', 'goal_title', 'language', 'units']);
   const firstSkill = entry => entry.kind === 'LESSON' ? entry.lesson.primarySkillId : entry.skillId;
-  assert.deepEqual(request.units.map(unit => unit.skill_id), [...new Set(ordered.entries.map(firstSkill))]);
+  assert.deepEqual(request.units.map(unit => unit.skill_id), [...new Set(ordered.entries.filter(entry => !entry.proven).map(firstSkill))]);
   assert.ok(request.units.every(unit => unit.skill_name !== unit.skill_id));
   assert.ok(request.units.find(unit => unit.skill_id === 'PY-LIST-03').practice);
   const ids = request.units.map(unit => unit.skill_id);
@@ -121,7 +121,8 @@ test('dự phòng theo luật: đúng tiên quyết, kỹ năng yếu được x
   const practice = rules.practiceOptions(PY, GOAL, catalog);
   const ordered = rules.ruleRoadmap(catalog, practice, rules.profileSignals(profile));
   const position = new Map(ordered.entries.map((entry, index) => [entry.kind === 'LESSON' ? entry.lesson.lessonId : entry.skillId, index]));
-  for (const entry of ordered.entries) {
+  // Mục đã qua được ghi là hoàn thành nên không cần mở khoá; mọi mục còn phải học đứng sau tiên quyết của nó.
+  for (const entry of ordered.entries.filter(item => !item.proven)) {
     const before = entry.kind === 'LESSON' ? entry.lesson.prerequisiteLessonIds : entry.afterLessonIds;
     for (const id of before) assert.ok(position.get(id) < position.get(entry.kind === 'LESSON' ? entry.lesson.lessonId : entry.skillId), id);
   }
@@ -257,14 +258,23 @@ test('A6–A7 trên Postgres: tạo lộ trình một lần qua assessment cầu
     const items = (await pg.query('SELECT *,learning_status::text AS ls,content_status::text AS cs FROM roadmap_items WHERE roadmap_id=$1 ORDER BY order_index', [created.roadmapId])).rows;
     assert.equal(items.length, catalog.lessons.length + practice.length);
     assert.equal(roadmap.total_items, items.length);
-    assert.equal(roadmap.completed_items, 1);
-    assert.deepEqual(items.map(item => item.ls).slice(0, 3), ['COMPLETED', 'AVAILABLE', 'LOCKED']);
+    const ordered = service.orderRoadmap(profile, catalog);
+    const provenCount = ordered.entries.filter(entry => entry.proven).length;
+    assert.ok(provenCount > 0, 'PY-BASICS-03 làm đúng mức Vừa: được tính là đã qua');
+    // Bài đầu đã hoàn thành có bằng chứng + các mục đã qua nhờ chẩn đoán.
+    const firstLessonProven = ordered.entries.some(entry => entry.proven && entry.kind === 'LESSON' && entry.lesson.lessonId === firstLesson.lessonId);
+    assert.equal(roadmap.completed_items, provenCount + (firstLessonProven ? 0 : 1));
+    const firstOpen = items.findIndex(item => item.ls !== 'COMPLETED');
+    assert.equal(items[firstOpen].ls, 'AVAILABLE');
+    assert.ok(items.slice(firstOpen + 1).every(item => item.ls === 'LOCKED' || item.ls === 'COMPLETED'));
+    assert.equal(items.filter(item => item.ls === 'AVAILABLE').length, 1);
+    assert.ok(items.filter(item => item.selection_evidence.proven).every(item => item.ls === 'COMPLETED' && item.completion_evidence.source === 'DIAGNOSTIC_PROVEN'));
     assert.equal(items.filter(item => item.ls === 'AVAILABLE').length, 1);
     assert.ok(items.every(item => item.selection_evidence.source === 'DIAGNOSTIC' && item.selection_evidence.engine === 'RULE_BASED'));
     assert.equal(roadmap.description, 'Bạn còn yếu list và vòng lặp; nên củng cố trước.');
     // Mục đầu của mỗi kỹ năng nhận lý do AI; mục sau cùng kỹ năng giữ "Phần tiếp theo…".
     const firstOfSkill = new Set();
-    for (const item of items) {
+    for (const item of items.filter(row => !row.selection_evidence.proven)) {
       const first = !firstOfSkill.has(item.skill_id); firstOfSkill.add(item.skill_id);
       assert.equal(item.reason.startsWith('AI:'), first, item.reason);
       assert.equal(item.selection_evidence.reasonSource === 'AI', first);
@@ -335,7 +345,7 @@ test('AI lỗi: vẫn tạo lộ trình theo luật; lượt chưa xong hoặc m
     assert.equal(created.engine, 'RULE_BASED');
     assert.deepEqual(await Promise.all(failures), ['timeout'], 'AI lỗi chỉ ở việc nền');
     const items = (await pg.query('SELECT learning_status::text AS ls, reason, selection_evidence FROM roadmap_items ORDER BY order_index')).rows;
-    assert.equal(items[0].ls, 'AVAILABLE');
+    assert.equal(items.find(item => item.ls !== 'COMPLETED').ls, 'AVAILABLE');
     assert.ok(items.every(item => item.selection_evidence.engine === 'RULE_BASED' && !item.selection_evidence.reasonSource));
     assert.ok(items.every(item => item.reason && !rules.INTERNAL_CODE.test(item.reason)), 'giữ lý do mẫu');
   } finally { await pg.close(); }
@@ -379,8 +389,86 @@ test('lý do dự phòng đúng với kết quả từng kỹ năng: vững thì
   const ordered = rules.ruleRoadmap(catalog, practice, rules.profileSignals(profile));
   const reasonOf = skillId => ordered.entries.find(entry => entry.kind === 'LESSON' && entry.lesson.primarySkillId === skillId).reason;
   assert.match(reasonOf('PY-BASICS-01'), /đã làm đúng bài mức Dễ/); // chỉ đạt bài Dễ
-  assert.match(reasonOf('PY-BASICS-03'), /đã làm đúng bài chẩn đoán mức Trung bình/);
+  assert.match(reasonOf('PY-BASICS-03'), /đã làm đúng bài chẩn đoán mức Vừa.*được tính là đã qua/);
   assert.match(reasonOf('PY-FLOW-01'), /chưa đạt/);           // FAILED
   assert.match(reasonOf('PY-BASICS-02'), /chưa được kiểm tra/); // không đo
   assert.doesNotMatch(reasonOf('PY-BASICS-01'), /củng cố/);
+});
+
+// Học viên giỏi không bị bắt học lại: kỹ năng đã làm đúng mức Vừa/Khó và kỹ năng nền chưa đo của chúng được tính là đã qua.
+const STRONG_ITEMS = [
+  graded(1, 'PY-FLOW-03', 'PASSED', 'HARD'), graded(2, 'PY-LIST-01', 'PASSED', 'HARD'),
+  graded(3, 'PY-BASICS-01', 'FAILED', 'EASY', 0, 'WRONG_OUTPUT'), graded(4, 'PY-DICT-01', 'PASSED', 'EASY'),
+];
+const strongProfile = buildWeaknessProfile({ language: 'PYTHON', goalId: GOAL, graph: PY, items: STRONG_ITEMS });
+const closureOf = skillId => {
+  const byId = new Map(PY.skills.map(skill => [skill.id, skill]));
+  const found = new Set(); const stack = [...byId.get(skillId).prerequisites];
+  while (stack.length) { const next = stack.pop(); if (found.has(next)) continue; found.add(next); stack.push(...byId.get(next).prerequisites); }
+  return found;
+};
+
+test('kỹ năng đã qua: làm đúng mức Vừa/Khó, cộng kỹ năng nền chưa đo; kỹ năng đã đo mà chưa vững không bao giờ được suy ra', () => {
+  const signals = rules.profileSignals(strongProfile);
+  const proven = rules.provenSkills(PY, signals);
+  assert.deepEqual(proven.get('PY-FLOW-03'), { basis: 'DEMONSTRATED', level: 'HARD' });
+  assert.deepEqual(proven.get('PY-LIST-01'), { basis: 'DEMONSTRATED', level: 'HARD' });
+  assert.ok(!proven.has('PY-BASICS-01'), 'trượt bài Dễ: phải học dù là nền của kỹ năng đã vững');
+  assert.ok(!proven.has('PY-DICT-01'), 'chỉ đạt mức Dễ: chưa tính là đã qua');
+  for (const id of closureOf('PY-FLOW-03')) {
+    if (signals[id]) continue;
+    assert.equal(proven.get(id)?.basis, 'INFERRED', id);
+  }
+  // Kỹ năng không nằm dưới kỹ năng nào đã vững thì không được suy ra.
+  const below = new Set([...closureOf('PY-FLOW-03'), ...closureOf('PY-LIST-01'), 'PY-FLOW-03', 'PY-LIST-01']);
+  for (const [id] of proven) assert.ok(below.has(id), id);
+  // Không làm đúng bài Vừa/Khó nào thì không có gì được tính là đã qua.
+  assert.equal(rules.provenSkills(PY, rules.profileSignals(profile)).size > 0, true);
+  const weakOnly = buildWeaknessProfile({ language: 'PYTHON', goalId: GOAL, graph: PY, items: [graded(1, 'PY-FLOW-03', 'PASSED', 'EASY')] });
+  assert.equal(rules.provenSkills(PY, rules.profileSignals(weakOnly)).size, 0);
+});
+
+test('lộ trình học viên giỏi: phần đã qua đứng đầu và hoàn thành, phần còn lại không học lại kỹ năng đã qua, luyện tập không nhảy lên trước bài cơ bản', () => {
+  const catalog = fakeCatalog();
+  const practice = rules.practiceOptions(PY, GOAL, catalog);
+  const signals = rules.profileSignals(strongProfile);
+  const proven = rules.provenSkills(PY, signals);
+  const ordered = rules.ruleRoadmap(catalog, practice, signals);
+  const skillOf = entry => entry.kind === 'LESSON' ? entry.lesson.primarySkillId : entry.skillId;
+  assert.equal(ordered.entries.length, catalog.lessons.length + practice.length, 'không bỏ mục nào');
+  const firstToLearn = ordered.entries.findIndex(entry => !entry.proven);
+  assert.ok(firstToLearn > 0);
+  assert.ok(ordered.entries.slice(0, firstToLearn).every(entry => entry.proven && proven.has(skillOf(entry))));
+  assert.ok(ordered.entries.slice(firstToLearn).every(entry => !entry.proven && !proven.has(skillOf(entry))));
+  for (const entry of ordered.entries.filter(item => item.proven)) assert.match(entry.reason, /được tính là đã qua/);
+  // Kỹ năng yếu (trượt) được học đầu tiên trong phần còn lại.
+  assert.equal(skillOf(ordered.entries[firstToLearn]), 'PY-BASICS-01');
+  // Tiên quyết vẫn đúng.
+  const position = new Map(ordered.entries.map((entry, index) => [entry.kind === 'LESSON' ? entry.lesson.lessonId : entry.skillId, index]));
+  // Mục đã qua được ghi là hoàn thành nên không cần mở khoá; mọi mục còn phải học đứng sau tiên quyết của nó.
+  for (const entry of ordered.entries.filter(item => !item.proven)) {
+    const before = entry.kind === 'LESSON' ? entry.lesson.prerequisiteLessonIds : entry.afterLessonIds;
+    for (const id of before) assert.ok(position.get(id) < position.get(entry.kind === 'LESSON' ? entry.lesson.lessonId : entry.skillId), id);
+  }
+  // Mục luyện tập của kỹ năng chưa qua không đứng trước bài của kỹ năng đứng trước nó trong chương trình.
+  const order = new Map(PY.skills.map((skill, index) => [skill.id, index]));
+  const rest = ordered.entries.slice(firstToLearn);
+  rest.forEach((entry, index) => {
+    if (entry.kind !== 'PRACTICE') return;
+    for (const later of rest.slice(index + 1)) {
+      if (later.kind === 'LESSON' && !entry.afterLessonIds.length) assert.ok(order.get(skillOf(later)) >= order.get(entry.skillId), `${entry.skillId} trước ${skillOf(later)}`);
+    }
+  });
+
+  // Mục đã qua được ghi COMPLETED với bằng chứng từ bài chẩn đoán; mục đầu phần còn lại được mở.
+  const sessionId = crypto.randomUUID();
+  const items = rules.diagnosticRoadmapItems(ordered, new Map(), { assessmentId: crypto.randomUUID(), sessionId, catalog, graph: PY, profile: strongProfile });
+  assert.ok(items.slice(0, firstToLearn).every(item => item.learningStatus === 'COMPLETED' && item.completedAt instanceof Date
+    && item.completionEvidence.source === 'DIAGNOSTIC_PROVEN' && item.completionEvidence.diagnosticSessionId === sessionId));
+  assert.equal(items[firstToLearn].learningStatus, 'AVAILABLE');
+  assert.ok(items.slice(firstToLearn + 1).every(item => item.learningStatus === 'LOCKED'));
+  for (const item of items) assert.ok(!rules.INTERNAL_CODE.test(item.reason), item.reason);
+  // AI chỉ viết nhận xét cho phần còn phải học.
+  const request = rules.commentaryRequest(strongProfile, PY, ordered);
+  assert.ok(request.units.length > 0 && request.units.every(unit => !proven.has(unit.skill_id)));
 });

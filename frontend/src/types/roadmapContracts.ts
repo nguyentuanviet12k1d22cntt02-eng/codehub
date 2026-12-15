@@ -250,6 +250,8 @@ export interface CreateRoadmapDto {
 export interface RoadmapItemDto {
   /** AI_PRACTICE: kỹ năng chưa có bài học; hoàn thành khi đạt một bài luyện tập AI đã kiểm định (lessonId = null). */
   itemKind?: 'LESSON' | 'AI_PRACTICE';
+  /** Mục được tính là đã qua nhờ bài chẩn đoán (vẫn mở để ôn). */
+  provenByDiagnostic?: boolean;
   recommendation?: {
     engine: 'PALNET_ADVISORY' | 'AI_ADVISOR' | 'RULE_BASED';
     modelVersion: string | null;

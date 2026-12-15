@@ -24,7 +24,7 @@ function makePath(points: readonly MapPoint[]): string {
 }
 
 function statusCopy(item: RoadmapItemDto): string {
-  if (item.learningStatus === 'COMPLETED') return 'Đã chinh phục';
+  if (item.learningStatus === 'COMPLETED') return item.provenByDiagnostic ? 'Đã qua nhờ chẩn đoán' : 'Đã chinh phục';
   if (item.learningStatus === 'AVAILABLE' || item.learningStatus === 'IN_PROGRESS') return 'Ải hiện tại';
   return 'Chưa mở';
 }

@@ -83,7 +83,7 @@ export function orderRoadmap(profile: WeaknessProfile, catalog: LessonCatalog): 
 export function templateDescription(profile: WeaknessProfile): string {
     const score = profile.score?.diagnosticScore;
     return `Lộ trình xếp theo kết quả bài chẩn đoán${typeof score === 'number' ? ` (điểm ${score}%)` : ''}: ` +
-        'phần còn yếu được học trước, bài nền luôn đứng trước bài nâng cao.';
+        'kỹ năng đã làm đúng (và kỹ năng nền của chúng) được tính là đã qua; phần còn yếu được học trước, bài nền luôn đứng trước bài nâng cao.';
 }
 
 /**
