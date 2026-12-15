@@ -234,11 +234,11 @@ export const login = async (req: Request, res: Response, next: NextFunction): Pr
             return;
         }
 
-        // 4. Tạo JWT (hết hạn trong 1 tiếng)
+        // 4. Tạo JWT (hết hạn sau 7 ngày: đủ cho khảo sát + bài chẩn đoán dài mà không bị đăng xuất giữa chừng)
         const token = jwt.sign(
             { id: user.id, username: user.username, role: user.role },
             JWT_SECRET,
-            { expiresIn: '1h' }
+            { expiresIn: '7d' }
         );
 
         // 5. Trả về Token thống nhất dưới key 'token'

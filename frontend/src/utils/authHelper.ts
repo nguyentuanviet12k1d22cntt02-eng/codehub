@@ -1,6 +1,6 @@
 /**
  * Auth Helper Utility
- * Hỗ trợ kiểm tra, giải mã JWT và quản lý vòng đời phiên đăng nhập (1 tiếng)
+ * Hỗ trợ kiểm tra, giải mã JWT và quản lý vòng đời phiên đăng nhập (7 ngày)
  */
 import axios from 'axios';
 
