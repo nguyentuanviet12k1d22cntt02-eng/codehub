@@ -10,6 +10,13 @@ class ClarificationAgent:
         self.client = client
 
     def ask(self, request, reason, routing, catalog):
+        suggested = (catalog or {}).get("suggested_topic")
+        if reason == "topic_suggestion" and suggested:
+            language = self.LANGUAGE_NAMES.get(suggested.get("language"))
+            where = f" trong {language}" if language else ""
+            return {"question": f"Mình chưa chắc đã hiểu đúng yêu cầu. Ý bạn là chủ đề **{suggested['name']}**{where}? "
+                                "Chọn bên dưới, hoặc nói rõ hơn bạn muốn học gì.",
+                    "suggested_options": [suggested["name"]]}
         if reason == "language":
             return {"question": "Bạn muốn dùng ngôn ngữ lập trình nào?",
                     "suggested_options": list(self.LANGUAGE_OPTIONS)}

@@ -102,6 +102,26 @@ class RouterTopicEvidenceTests(unittest.TestCase):
         with self.assertRaises(PipelineError):
             IntentRouterAgent(FixedClient(decision("PY-FLOW-01", ["câu lệnh"], "câu lệnh"))).route(request)
 
+    def test_unmeaningful_evidence_is_rejected_with_a_topic_suggestion(self):
+        request = "tôi muốn học lập trình trong python\nNgười học bổ sung: tôi muốn học khởi tạo"
+        with self.assertRaises(PipelineError) as raised:
+            IntentRouterAgent(FixedClient(decision("PY-BASICS-01", ["khởi tạo"], None))).route(request)
+        suggestion = raised.exception.details["suggested_topic"]
+        self.assertEqual((suggestion["id"], suggestion["language"]), ("PY-BASICS-01", "python"))
+
+    def test_unlisted_phrasing_is_accepted_when_it_names_no_other_topic(self):
+        request = "tôi muốn học cách tạo biến trong python"
+        route = IntentRouterAgent(FixedClient(decision("PY-BASICS-01", ["cách tạo biến"], None))).route(request)
+        self.assertEqual(route.topic, "PY-BASICS-01")
+
+    def test_clarification_asks_whether_the_suggested_topic_is_meant(self):
+        from app.agents.clarification_agent import ClarificationAgent
+        out = ClarificationAgent().ask("x", "topic_suggestion", None, {"suggested_topic": {
+            "language": "python", "id": "PY-BASICS-01", "name": "Biến, Quy tắc đặt tên & Kiểu nguyên thủy"}})
+        self.assertIn("Ý bạn là chủ đề **Biến", out["question"])
+        self.assertIn("Python", out["question"])
+        self.assertEqual(out["suggested_options"], ["Biến, Quy tắc đặt tên & Kiểu nguyên thủy"])
+
 
 if __name__ == "__main__":
     unittest.main()

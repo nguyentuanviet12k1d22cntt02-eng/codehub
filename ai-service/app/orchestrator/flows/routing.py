@@ -41,7 +41,8 @@ class RoutingFlowMixin:
                     "target_concept_id": target_concept_id}, trace_id), hydrate=RoutingDecision.model_validate)
         except PipelineError as routing_error:
             if routing_error.code in {"ROUTING_TARGET_UNSUPPORTED", "ROUTING_TARGET_INVALID", "ROUTING_LANGUAGE_MISMATCH"}:
-                return clarify("routing_conflict")
+                suggestion = (routing_error.details or {}).get("suggested_topic")
+                return clarify("topic_suggestion" if suggestion else "routing_conflict", suggestion=suggestion)
             raise
         turn.intent = routing.intent
         pending_route = context.get("pending_confirmation")

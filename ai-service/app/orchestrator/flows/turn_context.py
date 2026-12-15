@@ -42,17 +42,19 @@ class TurnContext:
         value = self.evidence.step(agent, method, inputs, work, attempt)
         return value
 
-    def clarify(self, reason, routing=None):
+    def clarify(self, reason, routing=None, suggestion=None):
         source_text = routing.user_text if routing is not None else self.user_text
         selected_language = routing.language if routing is not None else None
+        if routing is None and suggestion:
+            selected_language = suggestion.get("language")
         question = self.stage("ClarificationAgent", "RULE_POLICY", {
             "request": source_text, "reason": reason,
             "routing": routing.model_dump() if routing is not None else None},
-            lambda: ClarificationAgent().ask(source_text, reason, routing, {}))
+            lambda: ClarificationAgent().ask(source_text, reason, routing, {"suggested_topic": suggestion} if suggestion else {}))
         return self.result("AWAITING_CONFIRMATION", question["question"],
             pending_confirmation={"type": "ROUTING_CLARIFICATION",
                 "original_user_request": source_text,
                 "original_intent": routing.intent if routing is not None else None,
-                "language": selected_language if routing is not None and routing.language_confirmed else None,
+                "language": selected_language if (routing is not None and routing.language_confirmed) or (routing is None and suggestion) else None,
                 "requested_topic": routing.requested_topic if routing is not None else None},
             suggested_options=question["suggested_options"])

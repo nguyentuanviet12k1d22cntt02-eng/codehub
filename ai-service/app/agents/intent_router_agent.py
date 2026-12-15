@@ -62,6 +62,14 @@ class IntentRouterAgent(RoutingContextMixin, RoutingCatalogMixin, RoutingValidat
         self.kg = kg_service or KnowledgeGraphService()
 
 
+    def _suggestion_details(self, decision):
+        """Chủ đề mô hình đề xuất, để hỏi lại học viên "Ý bạn là…?" thay vì câu chung chung."""
+        concept = self.kg.get_concept(decision.language, decision.topic) if decision.topic else None
+        if not concept:
+            return {}
+        return {"suggested_topic": {"language": decision.language, "id": decision.topic,
+                                    "name": concept.get("name", decision.topic)}}
+
     def route(self, user_text, context=None, trace_id=None):
         try:
             return self._route_once(user_text, context, trace_id)
@@ -312,9 +320,23 @@ class IntentRouterAgent(RoutingContextMixin, RoutingCatalogMixin, RoutingValidat
                     return any(f" {form} " in f" {concept_terms} "
                                or self.kg.resolve_concept_by_topic(decision.language, form) == decision.topic
                                for form in dict.fromkeys([folded, core, _singular(core)]) if form)                         or self.kg.resolve_concept_by_topic(decision.language, text) == decision.topic
-                if (not evidence or f" {evidence} " not in f" {request_terms} "
-                        or not any(matches_topic(part) for part in parts)):
-                    raise PipelineError("ROUTING_TARGET_UNSUPPORTED", "Dẫn chứng chủ đề không khớp yêu cầu và học liệu.")
+                if not evidence or f" {evidence} " not in f" {request_terms} ":
+                    raise PipelineError("ROUTING_TARGET_UNSUPPORTED", "Dẫn chứng chủ đề không khớp yêu cầu và học liệu.",
+                                        self._suggestion_details(decision))
+                if any(matches_topic(part) for part in parts):
+                    continue
+                # Mô hình đã chọn mã trong học liệu và trích đúng nguyên văn từ yêu cầu; cách diễn đạt có thể
+                # chưa có trong bảng từ khoá ("khởi tạo biến"). Chấp nhận nếu bằng chứng có nghĩa (không chỉ
+                # là chữ đệm) và không chỉ rõ sang một chủ đề KHÁC; ngược lại từ chối kèm gợi ý để hỏi lại.
+                meaningful = [part for part in parts if _evidence_core(_fold_topic(part))]
+                resolved = {self.kg.resolve_concept_by_topic(decision.language, form)
+                            for part in meaningful
+                            for form in dict.fromkeys([part, _evidence_core(_fold_topic(part)),
+                                           _singular(_evidence_core(_fold_topic(part)))])}
+                resolved.discard(None)
+                if not meaningful or (resolved - {decision.topic}):
+                    raise PipelineError("ROUTING_TARGET_UNSUPPORTED", "Dẫn chứng chủ đề không khớp yêu cầu và học liệu.",
+                                        self._suggestion_details(decision))
         elif decision.topic is not None:
             raise PipelineError("ROUTING_SCHEMA_INVALID", "Yêu cầu chưa ghép chủ đề không được tự chọn mã.")
         if decision.topic_match == "unmatched" and not decision.requested_topic:
