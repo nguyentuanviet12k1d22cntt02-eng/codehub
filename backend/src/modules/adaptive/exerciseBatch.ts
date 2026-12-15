@@ -56,6 +56,27 @@ export function batchReadyForPublish(parent:any,ordered:any[]):boolean {
                 : run.request?.batch_parent_trace_id===parentTrace&&Number(run.request?.batch_index)===index+1));
 }
 
+/**
+ * Whether the verified exercises of an unfinished batch can be published on their own:
+ * the root first, then children in increasing position, every one verified, distinct,
+ * and of the same concept and language. Used when a position keeps failing, so the
+ * learner keeps what was already verified instead of losing the whole batch.
+ */
+export function batchReadyForPartialPublish(parent:any,ordered:any[]):boolean {
+    const expected=Number(parent?.report?.exercise_count);
+    const parentTrace=parent?.trace_id;
+    if(!ordered.length||ordered.length>expected||new Set(ordered.map(run=>run.exercise_id)).size!==ordered.length) return false;
+    let lastIndex=1;
+    return ordered.every((run,index)=>{
+        if(!passedPublicationGate(run)||run.artifact?.concept_id!==parent.artifact?.concept_id||run.artifact?.language!==parent.artifact?.language) return false;
+        if(index===0) return run.trace_id===parentTrace;
+        const position=Number(run.request?.batch_index);
+        if(run.request?.batch_parent_trace_id!==parentTrace||!Number.isInteger(position)||position<=lastIndex||position>expected) return false;
+        lastIndex=position;
+        return true;
+    });
+}
+
 /** New content/metadata for the batch card after a position succeeded, or null when it must not change. */
 export function batchProgressMessage(metadata:any,summary:BatchSummary) {
     const batch=metadata?.practiceBatch;

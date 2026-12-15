@@ -58,6 +58,20 @@ class BatchFailureRegressionTests(unittest.TestCase):
                 self.assertIn(marker, guidance)
                 self.assertIn('Không for/while', guidance)
 
+    def test_unlearned_constructs_lead_the_guidance_for_any_topic(self):
+        router = IntentRouterAgent()
+        for topic in ('PY-BASICS-01', 'PY-BASICS-03'):
+            with self.subTest(topic=topic):
+                route = RoutingDecision(intent='REQUEST_ADAPTIVE_EXERCISE', language='python',
+                    topic=topic, topic_match='matched', user_text='Tạo 1 bài thực hành khác')
+                spec = AdaptiveExercisePlanner(router.kg).plan_exercise(route, 'u', topic,
+                    {'batch_continuation': True, 'batch_index': 3, 'batch_total': 5})
+                guidance = ExerciseGeneratorAgent._generation_guidance(spec, None)
+                self.assertTrue(guidance[0].startswith('HỒ SƠ NGƯỜI HỌC'))
+                self.assertIn('def, lambda, return', guidance[0])
+                self.assertIn('vòng lặp for', guidance[0])
+                self.assertIn('TRONG phạm vi kiến thức', ' '.join(guidance))
+
     def test_critic_reviews_one_artifact_in_a_multi_exercise_batch(self):
         class Capture:
             system = None

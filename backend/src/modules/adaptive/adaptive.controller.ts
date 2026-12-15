@@ -1,5 +1,5 @@
 import { Response } from 'express';
-import { SessionLock, summarizeExerciseBatch, batchPositionTaken, batchReadyForPublish, batchProgressMessage, batchStatusView, isBatchRoot, batchPositionPrompt, type BatchSummary } from './exerciseBatch';
+import { SessionLock, summarizeExerciseBatch, batchPositionTaken, batchReadyForPublish, batchReadyForPartialPublish, batchProgressMessage, batchStatusView, isBatchRoot, batchPositionPrompt, type BatchSummary } from './exerciseBatch';
 import { randomUUID, createHash } from 'crypto';
 import { z } from 'zod';
 import { prisma } from '../../infrastructure/database/prisma';
@@ -478,23 +478,42 @@ export async function getExerciseBatchStatus(req:AuthenticatedRequest,res:Respon
     } catch(error:any){res.status(error instanceof z.ZodError?400:500).json({success:false,error:'BATCH_STATUS_FAILED'});}
 }
 
-export async function publishExerciseBatch(selected:any,userId:string) {
+/**
+ * Close a batch whose missing position keeps failing: publish the exercises that were
+ * already verified so the learner can start on them; only when that is impossible is
+ * the card marked failed with nothing published.
+ */
+export async function closeUnfinishedBatch(parent:any) {
+    const expected=Number(parent.report?.exercise_count);
+    try {
+        const published=await publishExerciseBatch(parent,parent.user_id,{partial:true});
+        return {completedCount:published.exerciseCount,expectedCount:expected,pathId:published.pathId,partial:true};
+    } catch(error:any) {
+        console.warn(`[ExerciseBatch] partial publish of ${parent.trace_id} not possible:`,error?.message||error);
+        return markBatchFailed(parent);
+    }
+}
+
+export async function publishExerciseBatch(selected:any,userId:string,options:{partial?:boolean}={}) {
     const parentTrace=selected.request?.batch_parent_trace_id||selected.trace_id;
     const parent=await getRun(parentTrace,userId);
     const expected=Number(parent?.report?.exercise_count);
     if(!parent || !Number.isInteger(expected) || expected<2 || expected>5 || parent.session_id!==selected.session_id)
         throw Error('BATCH_INVALID');
     const ordered=summarizeExerciseBatch(parent,await batchRuns(parent,userId)).ordered;
-    if(!batchReadyForPublish(parent,ordered)) throw Error('BATCH_INCOMPLETE');
+    const complete=batchReadyForPublish(parent,ordered);
+    // A batch already published partially stays openable (startExercise calls this again).
+    if(!complete&&!((options.partial||parent.path_id)&&batchReadyForPartialPublish(parent,ordered))) throw Error('BATCH_INCOMPLETE');
+    const count=ordered.length;
     return prisma.$transaction(async tx=>{
         const locked:any[]=await tx.$queryRawUnsafe(
             'SELECT trace_id,path_id FROM adaptive_generation_runs WHERE trace_id=ANY($1::text[]) ORDER BY trace_id FOR UPDATE',
             ordered.map(run=>run.trace_id));
-        if(locked.length!==expected) throw Error('BATCH_INCOMPLETE');
+        if(locked.length!==count) throw Error('BATCH_INCOMPLETE');
         const published=locked.find(run=>run.path_id)?.path_id;
         if(published) {
             if(locked.some(run=>run.path_id!==published)) throw Error('BATCH_ALREADY_PUBLISHED');
-            return {pathId:published,exerciseId:selected.exercise_id,exerciseCount:expected};
+            return {pathId:published,exerciseId:selected.exercise_id,exerciseCount:count};
         }
         const first=parent.artifact;
         const path=await tx.personalizedPath.create({data:{userId,title:first.concept_name||first.title,
@@ -516,13 +535,15 @@ export async function publishExerciseBatch(selected:any,userId:string) {
         if(messages[0]) {
             const previous=messages[0].metadata||{};
             await tx.pathChatMessage.update({where:{id:messages[0].id},data:{
-                content:`Đã tạo đủ ${expected} bài thực hành về ${first.concept_name||first.title}. Mở phần Thực hành lập trình để chọn và làm từng bài.`,
+                content:complete
+                    ?`Đã tạo đủ ${expected} bài thực hành về ${first.concept_name||first.title}. Mở phần Thực hành lập trình để chọn và làm từng bài.`
+                    :`Đã kiểm định được ${count}/${expected} bài thực hành về ${first.concept_name||first.title}; các bài này đã sẵn sàng để bạn học trước. Muốn thêm bài, hãy gửi yêu cầu mới.`,
                 metadata:{...previous,exercise:null,suggestedOptions:[],step:'PRACTICE_BATCH_READY',
-                    practiceBatch:{status:'READY',expectedCount:expected,completedCount:expected,
+                    practiceBatch:{status:'READY',expectedCount:expected,completedCount:count,partial:!complete,
                         rootTraceId:parentTrace,pathId:path.id,titles:ordered.map(run=>run.artifact.title)}}}});
         }
         await tx.pathChatSession.updateMany({where:{id:parent.session_id,userId},data:{createdPathId:path.id}});
-        return {pathId:path.id,exerciseId:selected.exercise_id,exerciseCount:expected};
+        return {pathId:path.id,exerciseId:selected.exercise_id,exerciseCount:count};
     });
 }
 
@@ -546,7 +567,7 @@ export async function markExerciseBatchFailed(req:AuthenticatedRequest,res:Respo
         if(!parent || parent.path_id || !Number.isInteger(expected) || expected<2 || expected>5) {
             res.status(409).json({success:false,error:'BATCH_NOT_PENDING'});return;
         }
-        res.json({success:true,...await markBatchFailed(parent)});
+        res.json({success:true,...await closeUnfinishedBatch(parent)});
     } catch(error:any){res.status(error instanceof z.ZodError?400:500).json({success:false,error:'BATCH_UPDATE_FAILED'});}
 }
 

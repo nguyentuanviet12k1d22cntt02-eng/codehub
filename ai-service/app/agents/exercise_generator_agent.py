@@ -88,6 +88,24 @@ Nếu có previous_draft và feedback, sửa đúng lỗi trên bản đó, khô
     def _generation_guidance(spec, repair_instructions):
         guidance = []
         forbidden = set(spec.forbidden_constructs)
+        evidence = spec.learner_evidence or {}
+        # Hồ sơ kiến thức của học viên đứng ĐẦU hướng dẫn, viết thành lời, cho mọi chủ đề. Trước đây
+        # "chưa học hàm" chỉ là cờ avoid_function_syntax trong dữ liệu và một dòng điều kiện trong prompt,
+        # còn "phải khác bài trước" lại được nói rõ; mô hình chọn đa dạng và viết def → AST chặn → hỏng cả bộ.
+        construct_words = {"for": "vòng lặp for (kể cả comprehension, any()/all() với for)", "while": "vòng lặp while",
+                           "function": "tự định nghĩa hàm (def, lambda, return)", "class": "lớp (class)",
+                           "lambda": "lambda", "sort": "sort()", "sorted": "sorted()", "sum": "sum()"}
+        unlearned = list(dict.fromkeys([*(evidence.get("unlearned_constructs") or []), *spec.forbidden_constructs]))
+        if evidence.get("avoid_function_syntax") and "function" not in unlearned:
+            unlearned.append("function")
+        if unlearned:
+            guidance.append(
+                "HỒ SƠ NGƯỜI HỌC (ưu tiên cao nhất, trên cả yêu cầu đa dạng): học viên CHƯA học "
+                + "; ".join(construct_words.get(item, item) for item in unlearned)
+                + ". Chọn bài toán giải được trọn vẹn bằng kiến thức của chủ đề hiện tại và các chủ đề nền tảng; "
+                "nếu một ý tưởng cần tới cấu trúc chưa học thì bỏ ý tưởng đó, đừng cố viết. "
+                "Ràng buộc này áp dụng cho reference_solution, starter_code, đề bài và gợi ý."
+            )
         if spec.language == "python" and spec.execution.get("mode") == "stdio":
             guidance.append(
                 "Python stdin: input() với test input rỗng '' sẽ ném EOFError; nếu muốn kiểm thử "
@@ -98,7 +116,8 @@ Nếu có previous_draft và feedback, sửa đúng lỗi trên bản đó, khô
         if isinstance(batch_index, int) and 1 <= batch_index <= 5:
             guidance.append(
                 f"Đây là bài {batch_index} trong CÙNG MỘT BỘ. Phải khác bài trước về thao tác, "
-                "đầu ra và cách giải, không chỉ thay bối cảnh, tên biến hoặc dữ liệu. "
+                "đầu ra và cách giải, không chỉ thay bối cảnh, tên biến hoặc dữ liệu; nhưng chỉ đa dạng TRONG "
+                "phạm vi kiến thức học viên đã có, không tăng độ khó bằng cấu trúc chưa học. "
                 "Các tên bài trước có trong user_request; không lặp lại tiêu đề hay nghiệm mẫu."
             )
         if spec.target_concept == "PY-FLOW-03" and spec.execution.get("mode") == "stdio":

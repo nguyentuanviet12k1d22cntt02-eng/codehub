@@ -35,7 +35,7 @@ export interface ChatMessage {
         pipeline?: PipelineSummary;
         pendingConfirmation?: AdaptiveRunReport['pending_confirmation'];
         practiceBatch?: {status:'GENERATING'|'READY'|'FAILED';expectedCount:number;completedCount:number;
-            rootTraceId:string;pathId?:string;titles?:string[]};
+            rootTraceId:string;pathId?:string;titles?:string[];partial?:boolean};
         exercise?: {
             title: string;
             exercise_id?: string;
@@ -192,16 +192,20 @@ const PracticeBatchCard: React.FC<{
         }`} aria-live="polite">
             <div className={`flex items-center gap-2 font-bold ${batch.status === 'READY' ? 'text-emerald-800' : 'text-rose-800'}`}>
                 <Layers className="h-4 w-4" aria-hidden="true" />
-                {batch.status === 'READY' ? `Đã tạo đủ ${total} bài thực hành` : 'Chưa thể hoàn tất bộ bài'}
+                {batch.status !== 'READY' ? 'Chưa thể hoàn tất bộ bài'
+                    : completed < total ? `Đã kiểm định được ${completed}/${total} bài thực hành` : `Đã tạo đủ ${total} bài thực hành`}
             </div>
             {batch.status === 'READY' ? (
                 <>
                     <ol className="mt-3 list-decimal space-y-1 pl-5 text-xs text-slate-700">
                         {(batch.titles || []).map((title, index) => <li key={`${index}-${title}`}>{title}</li>)}
                     </ol>
+                    {completed < total && (
+                        <p className="mt-2 text-xs text-slate-600">Các bài này đã sẵn sàng để bạn học trước. Muốn thêm bài, hãy gửi yêu cầu mới.</p>
+                    )}
                     <button type="button" onClick={onOpen} disabled={loading}
                         className="mt-3 min-h-11 w-full rounded-xl bg-emerald-600 px-4 py-2 font-bold text-white hover:bg-emerald-700 disabled:opacity-50">
-                        Mở {total} bài trong Thực hành lập trình
+                        Mở {completed < total ? completed : total} bài trong Thực hành lập trình
                     </button>
                 </>
             ) : (

@@ -11,7 +11,7 @@
  */
 import { nextBatchAction } from './exerciseBatch';
 import { getRun, pendingBatchRoots } from './adaptiveRepository';
-import { batchCardMessage, generateBatchPosition, loadBatchSummary, markBatchFailed, publishExerciseBatch, sessionLock } from './adaptive.controller';
+import { batchCardMessage, closeUnfinishedBatch, generateBatchPosition, loadBatchSummary, publishExerciseBatch, sessionLock } from './adaptive.controller';
 import { getTutorAvailability } from '../ai-tutor/tutorAvailability';
 
 const TICK_MS=10000;
@@ -48,9 +48,9 @@ export async function advanceBatch(root:{trace_id:string,user_id:string,session_
                 return 'published';
             }
             if(action.kind==='fail') {
-                await markBatchFailed(parent);
-                console.warn(`[ExerciseBatchWorker] batch ${parent.trace_id} closed as failed (${action.reason}).`);
-                return 'failed';
+                const closed:any=await closeUnfinishedBatch(parent);
+                console.warn(`[ExerciseBatchWorker] batch ${parent.trace_id} closed (${action.reason}): ${closed.completedCount}/${closed.expectedCount} published=${Boolean(closed.pathId)}.`);
+                return closed.pathId?'published':'failed';
             }
             return action.kind;
         }

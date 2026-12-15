@@ -2,7 +2,7 @@
 // B1/B2 (validExerciseBatchContinuation) and the summary basics live in adaptive.test.cjs.
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {summarizeExerciseBatch,batchPositionTaken,batchReadyForPublish,batchProgressMessage,batchStatusView,
+const {summarizeExerciseBatch,batchPositionTaken,batchReadyForPublish,batchReadyForPartialPublish,batchProgressMessage,batchStatusView,
     isBatchRoot,SessionLock,ORPHAN_RUN_MS}=require('../dist/modules/adaptive/exerciseBatch');
 
 const NOW=Date.parse('2026-11-21T03:00:00Z');
@@ -124,4 +124,30 @@ test('B14 failure count reports how many positions were verified',()=>{
     assert.equal(s.completed,2);
     assert.equal(s.nextIndex,3);
     assert.equal(s.nextIndexFailures,2);
+});
+
+test('B11b a closed batch keeps its verified exercises: partial publish of the root and later positions',()=>{
+    // Production 2026-12-15: 4/5 verified, position 5 failed -> the 4 must stay available.
+    const runs=full().filter(r=>r.trace_id!=='c5');
+    const s=summarizeExerciseBatch(parent(),runs,NOW);
+    assert.equal(batchReadyForPublish(parent(),s.ordered),false);
+    assert.equal(batchReadyForPartialPublish(parent(),s.ordered),true);
+    // A gap in the middle is fine too: the verified positions keep their order.
+    const gap=summarizeExerciseBatch(parent(),full().filter(r=>r.trace_id!=='c3'),NOW);
+    assert.equal(batchReadyForPartialPublish(parent(),gap.ordered),true);
+    assert.equal(batchReadyForPartialPublish(parent(),[parent()]),true,'the verified root alone is still worth publishing');
+});
+
+test('B11c partial publish refuses empty, foreign, duplicated or mismatched exercises',()=>{
+    assert.equal(batchReadyForPartialPublish(parent(),[]),false);
+    const other=child('c2',2,'SUCCEEDED',50,{artifact:{...artifact('Bai 2'),concept_id:'PY-DICT-01'}});
+    assert.equal(batchReadyForPartialPublish(parent(),[parent(),other]),false);
+    const foreign=child('c2',2,'SUCCEEDED',50,{request:{batch_parent_trace_id:'trace_other',batch_index:2}});
+    assert.equal(batchReadyForPartialPublish(parent(),[parent(),foreign]),false);
+    const twice=child('c3',3,'SUCCEEDED',40,{exercise_id:'ex-1'});
+    assert.equal(batchReadyForPartialPublish(parent(),[parent(),twice]),false);
+    const out=[parent(),child('c3',3,'SUCCEEDED',40),child('c2',2,'SUCCEEDED',50)];
+    assert.equal(batchReadyForPartialPublish(parent(),out),false,'positions must stay in order');
+    const unverified=child('c2',2,'SUCCEEDED',50,{report:{}});
+    assert.equal(batchReadyForPartialPublish(parent(),[parent(),unverified]),false);
 });
