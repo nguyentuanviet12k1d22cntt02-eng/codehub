@@ -26,10 +26,18 @@ test('submission pagination retains1001attempts, including missing-event legacy;
  const db=f.fakeDB();for(let i=0;i<1001;i++)db.add(undefined,{event:null});const s=await load(db);assert.equal(practicePools(s.items,s.attempts).quarantined,1);const pages=db.state.queries.filter(x=>x.model==='submission'&&x.q.where.exerciseId);assert.equal(pages.length,3);assert.deepEqual(pages[1].q.cursor,{id:db.state.subs[499].id});assert.equal(pages[1].q.where.OR,undefined);
 });
 const items=[{id:'hard-a',title:'A',difficulty:'HARD',skillId:'PY-BASICS-01',contentVersion:'v',sourcePosition:1},{id:'easy-b',title:'B',difficulty:'EASY',skillId:'PY-BASICS-03',contentVersion:'v',sourcePosition:2},{id:'easy-a',title:'A easy',difficulty:'EASY',skillId:'PY-BASICS-01',contentVersion:'v',sourcePosition:3}];
-test('rank skill correctness first, then difficulty/catalog; graph order breaks score ties',()=>{
- const p=practicePools(items,{}),a=f.advice(f.snapshot(1),['PY-BASICS-01','PY-BASICS-03'],'id');a.probabilities={'PY-BASICS-01':.9,'PY-BASICS-03':.2};let s=selectPractice(p,f.release,a,'x');assert.equal(s.candidate.id,'easy-a');assert.equal(s.probability,.9);
- a.probabilities['PY-BASICS-03']=.9;s=selectPractice(p,f.release,a,'x');const firstSkill=f.release.skill_ids.filter(k=>k in a.probabilities)[0];assert.equal(s.candidate.skillId,firstSkill);
+test('predicted correctness sets the target difficulty: weak → EASY, strong → HARD',()=>{
+ const p=practicePools(items,{}),a=f.advice(f.snapshot(1),['PY-BASICS-01','PY-BASICS-03'],'id');
+ a.probabilities={'PY-BASICS-01':.9,'PY-BASICS-03':.2};let s=selectPractice(p,f.release,a,'x');assert.equal(s.candidate.id,'hard-a');assert.equal(s.probability,.9);
+ a.probabilities={'PY-BASICS-01':.3,'PY-BASICS-03':.35};s=selectPractice(p,f.release,a,'x');assert.equal(s.candidate.difficulty,'EASY');assert.equal(s.candidate.id,'easy-b');
+ a.probabilities={'PY-BASICS-01':.85,'PY-BASICS-03':.85};s=selectPractice(p,f.release,a,'x');assert.equal(s.candidate.id,'hard-a');
 });
+test('without an exact difficulty match the nearest difficulty wins; ties go to p nearest the ZPD target, then graph order',()=>{
+ const only=[items[1],items[2]],p=practicePools(only,{}),a=f.advice(f.snapshot(1),['PY-BASICS-01','PY-BASICS-03'],'id');
+ a.probabilities={'PY-BASICS-01':.9,'PY-BASICS-03':.6};let s=selectPractice(p,f.release,a,'x');assert.equal(s.candidate.id,'easy-b');
+ a.probabilities={'PY-BASICS-01':.4,'PY-BASICS-03':.4};s=selectPractice(p,f.release,a,'x');const firstSkill=f.release.skill_ids.filter(k=>k in a.probabilities)[0];assert.equal(s.candidate.skillId,firstSkill);
+});
+test('target difficulty bands',()=>{const {targetDifficulty}=require('../src/modules/courses/pythonModulePracticePolicy');assert.deepEqual([0,.49,.5,.74,.75,1].map(targetDifficulty),['EASY','EASY','MEDIUM','MEDIUM','HARD','HARD']);});
 test('first opportunity outranks retry; retry uses latest valid failure then catalog without model',()=>{
  const attempts={'hard-a':{passed:false,failedAt:'2026-11-03T10:00:00Z',quarantine:null},'easy-b':{passed:false,failedAt:'2026-11-03T11:00:00Z',quarantine:null}};let p=practicePools(items,attempts),s=selectPractice(p,f.release,null,'COLD_START');assert.equal(s.candidate.id,'easy-a');attempts['easy-a']={passed:true,failedAt:null,quarantine:null};p=practicePools(items,attempts);s=selectPractice(p,f.release,null,'MODEL_DISABLED');assert.equal(s.reason,'RETRY_RULE');assert.equal(s.candidate.id,'easy-b');assert.equal(s.probability,null);
 });

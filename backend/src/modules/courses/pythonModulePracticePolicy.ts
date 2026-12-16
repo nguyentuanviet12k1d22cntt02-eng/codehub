@@ -3,7 +3,18 @@ import path from 'path';
 import {moduleRelease,sha,ModuleContext,ModuleRelease} from '../onboarding/palnetModuleRelease';
 import {ModuleAdvice} from '../onboarding/palnetModuleClient';
 
-export const SELECTION_POLICY = 'palnet-module-practice-selection/1.0';
+export const SELECTION_POLICY = 'palnet-module-practice-selection/2.0';
+/**
+ * Adaptive difficulty (policy 2.0). The model predicts first-try correctness per skill;
+ * that probability sets the difficulty a learner should get next:
+ *   p < 0.50 → EASY (consolidate), 0.50 ≤ p < 0.75 → MEDIUM, p ≥ 0.75 → HARD (challenge).
+ * Items whose difficulty matches their skill's target come first, then the skill whose p is
+ * closest to ZPD_TARGET, then graph order and catalog order.
+ */
+export const ZPD_TARGET = 0.7;
+export function targetDifficulty(p:number):'EASY'|'MEDIUM'|'HARD' {
+    return p<0.5?'EASY':p<0.75?'MEDIUM':'HARD';
+}
 export interface PracticeItem {
     id:string; title:string; difficulty:string; skillId:string; contentVersion:string; sourcePosition:number;
 }
@@ -74,7 +85,10 @@ export function selectPractice(pools:PracticePools,release:ModuleRelease,advice:
         &&skills.every(s=>Number.isFinite(advice.probabilities[s])&&advice.probabilities[s]!>=0&&advice.probabilities[s]!<=1);
     if(valid){
         const order=new Map(release.skill_ids.map((s,i)=>[s,i]));
-        const candidate=[...pools.first].sort((a,b)=>advice!.probabilities[b.skillId]!-advice!.probabilities[a.skillId]!
+        const p=(i:PracticeItem)=>advice!.probabilities[i.skillId]!;
+        const fit=(i:PracticeItem)=>Math.abs(level(i.difficulty)-level(targetDifficulty(p(i))));
+        const candidate=[...pools.first].sort((a,b)=>fit(a)-fit(b)
+            ||Math.abs(p(a)-ZPD_TARGET)-Math.abs(p(b)-ZPD_TARGET)
             ||order.get(a.skillId)!-order.get(b.skillId)!||ruleOrder(a,b))[0]!;
         return {mode:'PALNET_ADVISORY' as const,reason:'FIRST_OPPORTUNITY_MODEL_RANKED',candidate,probability:advice!.probabilities[candidate.skillId]!};
     }

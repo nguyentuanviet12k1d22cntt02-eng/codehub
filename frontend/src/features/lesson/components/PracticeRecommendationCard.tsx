@@ -1,5 +1,5 @@
 import {Link} from 'react-router-dom';
-import {hasPracticeSelection,isPythonPracticeDecision,isPilotRecommendation,recommendationReason,recommendationErrorText} from '../services/modulePracticeContracts';
+import {hasPracticeSelection,isPythonPracticeDecision,isPilotRecommendation,recommendationReason,recommendationErrorText,adaptiveDifficultyNote} from '../services/modulePracticeContracts';
 import type {PracticeRecommendationState} from '../hooks/usePracticeRecommendation';
 interface Props {state:PracticeRecommendationState;onRetry:()=>void;onOpen?:()=>void;manualHref?:string;disabled?:boolean;compact?:boolean}
 const action='inline-flex min-h-11 items-center justify-center rounded-xl px-5 py-2.5 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-custom disabled:opacity-50 disabled:cursor-not-allowed';
@@ -17,6 +17,7 @@ export function PracticeRecommendationCard({state,onRetry,onOpen,manualHref,disa
                     {selected&&!compact&&<p className="text-sm text-text-secondary m-0">Mức {selected.difficulty==='EASY'?'Dễ':selected.difficulty==='MEDIUM'?'Trung bình':'Khó'}</p>}
                     <p className={`${compact?'text-xs mt-1':'text-sm mt-2'} leading-relaxed text-text-secondary mb-0`}>{value&&isPilotRecommendation(value)?'Gợi ý luyện tập từ lịch sử làm bài cùng ngôn ngữ.':recommendationReason(value&&'reason'in value?value.reason:'')}</p>
                     {!compact&&python?.mode==='PALNET_ADVISORY'&&<p className="text-xs leading-relaxed text-text-tertiary mt-3 mb-0">Dự đoán làm đúng lần đầu theo kỹ năng: <strong className="text-text-primary">{Math.round(python.predictedCorrectness!*100)}%</strong>. Điểm mang tính tham khảo, không phải mức độ thành thạo.</p>}
+                    {!compact&&python?.mode==='PALNET_ADVISORY'&&adaptiveDifficultyNote(python.predictedCorrectness,python.difficulty)&&<p className="text-xs leading-relaxed text-text-secondary mt-1 mb-0">{adaptiveDifficultyNote(python.predictedCorrectness,python.difficulty)}</p>}
                     {!compact&&python&&python.totalCount>0&&<p className="text-xs text-text-tertiary mt-2 mb-0">Đã xác minh hoàn thành {python.passedCount}/{python.totalCount} bài.{python.quarantinedCount>0?` ${python.quarantinedCount} bài cần luyện thủ công hoặc xác minh thêm.`:''}</p>}
                 </>}
             </div>
